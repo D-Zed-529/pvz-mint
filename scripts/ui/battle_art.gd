@@ -2579,7 +2579,7 @@ func _mark_defeat(zombie: MintZombie) -> void:
 		return
 	var ordinary := zombie.id == "normal" and not zombie.worker
 	if burned:
-		view["ash"] = AshFall.new()
+		view["burned"] = true
 	elif zombie.id == "imp" and zombie.lethal_source in OrdinaryExit.DIRECT_SHOTS:
 		view["imp_head"] = true
 	elif ordinary and zombie.lethal_source in OrdinaryExit.DIRECT_SHOTS:
@@ -2610,6 +2610,9 @@ func _hide_live_readouts(view: Dictionary) -> void:
 	if view.has("hypno_eyes"): (view.hypno_eyes as Node2D).hide()
 
 func _begin_defeat(view: Dictionary) -> void:
+	# A thrown imp can die between two draws. Only a visible retiring
+	# actor will parent and eventually free this Node2D.
+	if view.get("burned", false): view["ash"] = AshFall.new()
 	_hide_live_readouts(view)
 	if view.has("lead_previous"): view.lead_previous.hide()
 	if view.has("thaw_blend"): view.sprite.modulate.a = 1.0
@@ -2627,10 +2630,10 @@ func _begin_defeat(view: Dictionary) -> void:
 	view["defeat_sprite_y"] = sprite.position.y
 	view["defeat_shadow"] = view.shadow.scale
 	if view.defeat_kind == "winged": view["wing_shadow_alpha"] = view.shadow.modulate.a
-	if view.has("football_skin") and (view.has("ash") or view.get("melon_drop", false)):
+	if view.has("football_skin") and view.get("melon_drop", false):
 		view.football_skin.hide()
 		sprite.show()
-	elif view.has("football_skin"):
+	elif view.has("football_skin") and not view.has("ash"):
 		view.football_skin.begin_fall()
 	if view.get("melon_drop", false):
 		var track := MelonHead.new()
@@ -2657,7 +2660,11 @@ func _begin_defeat(view: Dictionary) -> void:
 	if view.defeat_kind in BossFinish.BOSSES or view.defeat_kind in BossFinish.SUPPORT_UNITS:
 		_finish_figure(sprite, 0.0)
 	else: _flash(sprite, 0.0)
-	if view.has("ash"): view.ash.start(actor, view.visual_height)
+	if view.has("ash"):
+		view.ash.start(actor, view.visual_height)
+		# Retain the live silhouette. The baked running cel has a different
+		# stride and hand position from the skinned mesh at the moment of impact.
+		if view.has("football_skin"): view.football_skin.mesh.material = view.ash.charred
 	if view.has("ordinary_head"):
 		view.ordinary_head.start(actor, rig, view.visual_height, view.defeat_tint)
 	retired_enemies.append(view)
