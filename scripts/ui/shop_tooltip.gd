@@ -35,6 +35,10 @@ func present(anchor: Control, badge: Texture2D, title: String, meta: String, bod
 	details.add_theme_color_override("font_color", tint)
 	details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	details.add_theme_constant_override("line_spacing", 0)
+	# Keep the purchase reason together when rarity, lock and price wrap.
+	var split := meta.rfind(" · ")
+	if split > 0 and details.get_line_count() > 1:
+		details.text = meta.left(split) + "\n" + meta.substr(split + 3)
 	details.size.y = maxf(22.0, details.get_line_count() * details.get_line_height() + 2.0)
 	description.position.y = details.get_rect().end.y + 7.0
 	description.text = body

@@ -92,6 +92,7 @@ func _leave_preview(index: int) -> void:
 
 func _reset_description() -> void:
 	$DetailTitle.text = "能力效果"
+	$Description.add_theme_font_size_override("font_size", 16)
 	$Description.text = "移到卡牌上可查看完整效果。"
 
 func _description(offer: Dictionary) -> void:
@@ -107,7 +108,12 @@ func _description(offer: Dictionary) -> void:
 			var oldest: Dictionary = state.offers[state.chosen.front()]
 			status = "选中将替换「%s」" % state.run.catalog.passives[oldest.id].name
 		$DetailTitle.text = data.name + " · " + MintGardenFinish.RANK[offer.rarity] + " · " + status
-	$Description.text = state.run.catalog.description(data, offer.rarity)
+	var copy: Label = $Description
+	copy.text = state.run.catalog.description(data, offer.rarity)
+	for font_size in [16, 15, 14]:
+		copy.add_theme_font_size_override("font_size", font_size)
+		if copy.get_line_count() <= 2: break
+	copy.size.y = 66
 
 func _gold_summary() -> void:
 	if not state.chosen.is_empty():

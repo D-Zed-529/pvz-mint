@@ -2,6 +2,13 @@ extends RefCounted
 ## Shared briefings for the forecasts, current boss clock, and pre-fight notice.
 
 const BOSS_NAMES := {"gargantuar": "巨人", "winged": "翼人", "dancer": "舞王", "miner": "矿工", "writer": "作家"}
+const BOSS_HINTS := {
+	"gargantuar": "当心重锤和飞入后排的小鬼",
+	"dancer": "伴舞倒下 3 秒后补位",
+	"winged": "玉米打不中翼人，留好对空火力",
+	"miner": "帮工从后排出土，向右进攻",
+	"writer": "作家写作时会删除植物"
+}
 const BOSS_TIPS := {
 	"gargantuar": "这关的僵尸格外耐打。巨人会蓄力砸扁植物，受伤后还会把小鬼扔进后排！",
 	"dancer": "这关的僵尸走得更快，咬得更疼。舞王自带四名伴舞，少了谁，三秒后就补上。",

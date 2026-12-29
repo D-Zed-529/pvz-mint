@@ -325,7 +325,9 @@ static func _tier_values_line(catalog: MintCatalog, id: String, def: Dictionary)
 	var vals := PackedStringArray()
 	for r: String in rarities:
 		var amount: Variant = catalog.value(def, r)
-		if amount is Array:
+		if id == "shopping_catalog" and r == "gold":
+			vals.append("全部")
+		elif amount is Array:
 			vals.append("%d～%d" % [int(amount[0]), int(amount[1])])
 		elif is_percent:
 			vals.append("%d%%" % int(roundf(float(amount) * 100.0)))

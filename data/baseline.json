@@ -3616,7 +3616,10 @@
         3,
         4
       ],
-      "description": "在商店随机替换 {value} 个未购买商品，不增加刷新次数。"
+      "description": "随机替换最多 {value} 件未锁定的在售商品，不增加刷新次数。",
+      "description_by_rarity": {
+        "gold": "替换全部未锁定的在售商品，不增加刷新次数。"
+      }
     }
   },
   "passive_plants": {

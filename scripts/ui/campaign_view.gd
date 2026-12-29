@@ -936,6 +936,8 @@ func _open_almanac() -> void:
 	if modal == null: return
 	var existing := modal.get_node_or_null("AlmanacOverlay")
 	if is_instance_valid(existing): return
+	var page: MintPausePage = modal.get_node_or_null("PausePage")
+	if page != null: page.tip.dismiss()
 	var overlay := MintAlmanacOverlay.new()
 	var earned := storage.achievements(slot) if entry_mode == "yards" else {}
 	var flags := MintBackyards.wisdom_flags(storage.load_yard(slot)) if entry_mode == "yards" else {}

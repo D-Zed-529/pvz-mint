@@ -173,7 +173,10 @@ func _ready() -> void:
 		hover_title = ELITE.title(elite_id)
 		hover_body = ELITE.detail(elite_id, stage_number)
 
-	_label(self, Rect2(283, 318, 434, 25), "悬停木牌查看 Boss 能力" if not boss_id.is_empty() else ("悬停提示牌查看本关规则" if elite_id == ELITE.MIGRATION else "悬停木牌查看本关规则"), 15, Color("#d4bd90"))
+	var hint := "悬停提示牌查看本关规则" if elite_id == ELITE.MIGRATION else "悬停木牌查看本关规则"
+	if not boss_id.is_empty():
+		hint = BOSS_BRIEFING.BOSS_HINTS.get(boss_id, "Boss 挑战") + "  ·  悬停木牌看详情"
+	_label(self, Rect2(283, 318, 434, 25), hint, 15, Color("#d4bd90"))
 	var confirm := Button.new()
 	confirm.name = "Confirm"
 	confirm.text = "确定"

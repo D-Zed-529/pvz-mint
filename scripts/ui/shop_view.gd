@@ -275,9 +275,9 @@ func _update_bag_note() -> void:
 func _build_catalog_ticket() -> void:
 	trade_ticket = NinePatchRect.new()
 	trade_ticket.texture = MintShopTrim.art("paper")
-	trade_ticket.position = Vector2(48, 102)
+	trade_ticket.position = Vector2(18, 98)
 	trade_ticket.scale = Vector2(0.28, 0.27)
-	trade_ticket.size = Vector2(186, 36) / trade_ticket.scale
+	trade_ticket.size = Vector2(246, 42) / trade_ticket.scale
 	trade_ticket.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for side: Side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
 		trade_ticket.set_patch_margin(side, 60)
@@ -286,8 +286,8 @@ func _build_catalog_ticket() -> void:
 	slip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	slip.scale = Vector2.ONE / trade_ticket.scale
 	trade_ticket.add_child(slip)
-	ticket_title = MintBattleMaterials.label(slip, Rect2(9, 4, 168, 15), 13, MintGardenText.INK, HORIZONTAL_ALIGNMENT_CENTER)
-	ticket_detail = MintBattleMaterials.label(slip, Rect2(9, 18, 168, 14), 11, Color("#60462b"), HORIZONTAL_ALIGNMENT_CENTER)
+	ticket_title = MintBattleMaterials.label(slip, Rect2(10, 11, 90, 23), 13, MintGardenText.INK, HORIZONTAL_ALIGNMENT_CENTER)
+	ticket_detail = MintBattleMaterials.label(slip, Rect2(100, 11, 134, 23), 12, Color("#60462b"), HORIZONTAL_ALIGNMENT_CENTER)
 	for copy: Label in [ticket_title, ticket_detail]: copy.add_theme_constant_override("outline_size", 0)
 	trade_ticket.hide()
 
