@@ -42,6 +42,7 @@ func _test() -> void:
 	if args.has("before"):
 		if wallet.panel.visible: return _fail("baseline unexpectedly gives a zero result")
 		print("PASS: zero roll consumed the item and was not acknowledged on-screen")
+		await preload("res://tests/scene_cleanup.gd").finish(self, stage)
 		quit()
 		return
 	if wallet.receipt.text != "0 金币" or not wallet.panel.visible: return _fail("zero result is not readable")
@@ -52,6 +53,7 @@ func _test() -> void:
 	stage.paused = false
 	for i in 48: _step()
 	if wallet.panel.visible: return _fail("zero result did not expire")
+	_wait_for_item()
 	var clone := RandomNumberGenerator.new()
 	clone.state = run.rng.state
 	var positive := clone.randi_range(50, 200)
@@ -67,13 +69,20 @@ func _test() -> void:
 	await process_frame
 	await process_frame
 	if not await _picture("gold-receipt"): return _fail("receipt frame")
+	_wait_for_item()
 	var sun := world.sun
 	if not _item(SUN_KEY, _point(Vector2i(4, 3))) or world.suns.size() != 8 or world.sun != sun or not run.active_items.is_empty():
 		return _fail("battery activation")
 	_step()
 	if not await _picture("battery"): return _fail("battery frame")
 	print("PASS: zero result, unchanged funds; positive flight and receipt; eight visible sunlight drops")
+	await preload("res://tests/scene_cleanup.gd").finish(self, stage)
 	quit()
+
+func _wait_for_item() -> void:
+	for tick in ceili(MintItems.ACTIVE_COOLDOWN_MS * 0.03) + 1:
+		if MintItems.remaining_cooldown(world) <= 0.0: break
+		_step()
 
 func _step() -> void:
 	stage._physics_process(1.0 / 30.0)

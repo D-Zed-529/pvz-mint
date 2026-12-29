@@ -36,7 +36,8 @@ const BOSS_BRIEFING := preload("res://scripts/campaign/boss_briefing.gd")
 const BOSS_NAMES := BOSS_BRIEFING.BOSS_NAMES
 const BOSS_TIPS := BOSS_BRIEFING.BOSS_TIPS
 const BAG_STEP := 38.0
-const BAG_CORNER := Vector2(991, 596)
+const BAG_CORNER := Vector2(991, 552)
+const WALLET_OFFSET := 113.0
 const BAG_WIDTH := MintTacticalSlot.EXTENT.x + 14.0
 const BAG_SCALE := 0.84
 
@@ -55,6 +56,9 @@ var sun_icon: TextureRect
 var sun_at := -INF
 var sun_delta_fx := CurrencyDelta.new()
 var wallet := MintCoinReadout.new()
+var crowd := preload("res://scripts/ui/crowd_readout.gd").new()
+var counting_enemies := false
+var last_stand := false
 var stage: Label
 var clock: Label
 var notice: Label
@@ -85,6 +89,7 @@ func build(battle: MintBattle, rack_back: Control) -> void:
 	state.seed_used.connect(_stamp_window)
 	hint.name = "HoverNote"
 	add_child(hint)
+	add_child(crowd)
 	_build_sun()
 	_build_seed_frame(rack_back)
 	# The -4px hover lift belongs inside the clip, not outside it.
@@ -113,6 +118,10 @@ func build(battle: MintBattle, rack_back: Control) -> void:
 	wallet.build(state.run.coins, state.now)
 	wallet.pivot_offset = Vector2(5, 597)
 	wallet.scale = Vector2(0.70, 0.70)
+	# Use the pavement under the tools. Keep the bottom-left plant's HP
+	# and targeting area clear, even with all six item slots unlocked.
+	wallet.position.x = BAG_CORNER.x - WALLET_OFFSET
+	wallet.delta_fx.position.x = -92.0
 	state.run.coins_changed.connect(wallet.record_delta)
 	state.defeat_coins_credited.connect(wallet.mark_defeat_delta)
 	_build_clock()
@@ -397,7 +406,7 @@ func apply_widescreen(viewport_w: float, shift_x: float) -> void:
 	if is_instance_valid(bag_group):
 		bag_group.position.x = viewport_w - 9.0 - shift_x
 	if is_instance_valid(wallet):
-		wallet.position.x = -shift_x
+		wallet.position.x = bag_group.position.x - WALLET_OFFSET
 
 func _add_icon(image: Texture2D, box: Rect2) -> TextureRect:
 	return MintBattleMaterials.picture(self, image, box)
@@ -433,6 +442,10 @@ func _mask_span(key: String, left: float) -> float:
 	return mask_windows[key]
 
 func _seed_hint(key: String) -> String:
+	if state.last_stand_active():
+		var name_text: String = "命运种子" if state.is_fate() else state.run.catalog.plants[key].name
+		var bonus := roundi(float(state.run.passive_value("last_stand")) * 100.0)
+		return "%s · 最后一波禁种\n背水一战使发射类植物攻速提高 %d%%。" % [name_text, bonus]
 	if state.is_fate():
 		return "命运种子 · %d 阳光\n种下后，从本局选定的植物中随机出现一株。" % state.card_cost(key)
 	var headline := "%s · %d 阳光" % [state.run.catalog.plants[key].name, state.card_cost(key)]
@@ -442,6 +455,10 @@ func _seed_hint(key: String) -> String:
 func update_readout(delta: float, selected: String, selected_item: String, digging: bool, blocked: bool) -> void:
 	if (blocked or state.done) and hint.source != null: hint.dismiss()
 	if last_card_passives != state.run.passives: _refresh_looks()
+	var locked := state.last_stand_active()
+	if locked != last_stand:
+		last_stand = locked
+		if hint.source is MintBattleSeed: hint.refresh(hint.source)
 	if state.sun != last_sun:
 		_pulse(sun, Color("#fffaca"), Color("#fff1b2"))
 		last_sun = state.sun
@@ -454,7 +471,15 @@ func update_readout(delta: float, selected: String, selected_item: String, diggi
 	sun_icon.rotation = 0.18 * pulse
 	wallet.present(state.run.coins, state.now, state.done)
 	var remaining := state.waves.remaining_seconds()
-	clock.text = "%02d:%02d" % [floori(remaining / 60.0), remaining % 60]
+	var enemies := 0
+	if not state.endless and remaining == 0 and state.waves.finished and not state.done:
+		for z: MintZombie in state.zombies:
+			if z.life > 0.0 and not z.hypnotized: enemies += 1
+	if counting_enemies != (enemies > 0):
+		counting_enemies = enemies > 0
+		clock.add_theme_font_size_override("font_size", 18 if counting_enemies else 22)
+	clock.text = (("剩 %d 只" if enemies < 100 else "剩%d只") % enemies if counting_enemies
+			else "%02d:%02d" % [floori(remaining / 60.0), remaining % 60])
 	var share := minf(1.0, state.now / state.waves.duration_ms)
 	track_fill.size.x = wave_track.size.x * share
 	track_fill.modulate = Color("#fadb8f") if share >= 0.90 and not boss_readout else Color.WHITE

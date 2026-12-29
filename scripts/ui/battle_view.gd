@@ -7,6 +7,7 @@ signal developer_requested
 
 const WRITER_NOTICE := "作家审稿中 · 暂停种植"
 const WRITER_ENDLESS_NOTICE := "作家审稿中 · 避开标红区种植"
+const LAST_STAND_NOTICE := "背水一战 · 最后一波无法种植"
 const FIRST_PLANT_NOTICE := "选择一格草坪种下植物"
 const PICKUP_NOTICE := "鼠标移过阳光即可拾取"
 const ITEM_CURSOR_TOP := 84.0
@@ -499,6 +500,10 @@ func _process(delta: float) -> void:
 		art.update_views(delta * speed)
 		_update_boss_music_tension()
 	hud.update_readout(delta, selected, item_key, digging, paused or suspended)
+	hud.crowd.sync(state, projection)
+	if hud.last_stand and not selected.is_empty() and not state.done:
+		selected = ""
+		_notice(LAST_STAND_NOTICE)
 	if not paused and not suspended and not first_sun_tip and state.run.level == 1 and state.collected_sun == 0:
 		for drop: MintSun in state.suns:
 			if drop.state == "waiting":
@@ -608,7 +613,8 @@ func _select(id: String) -> void:
 	if not state.can_select(id):
 		MintAudio.play_sfx("ui_error")
 		cards[id].rejected()
-		if state.sun < state.card_cost(id) and state.remaining_cooldown(id) <= 0.0: hud.insufficient()
+		if state.last_stand_active(): _notice(LAST_STAND_NOTICE)
+		elif state.sun < state.card_cost(id) and state.remaining_cooldown(id) <= 0.0: hud.insufficient()
 		return
 	_clear_developer_spawn()
 	selected = id if id != selected else ""

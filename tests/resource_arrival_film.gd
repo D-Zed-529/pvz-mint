@@ -61,6 +61,7 @@ func _run() -> void:
 		return _fail("both tabs clear and totals settle")
 	if not await _capture("clear"): return _fail("cleared tabs")
 	print("PASS: pointer pickup, original values, pause, simultaneous sun and coin receipts, final balance")
+	await preload("res://tests/scene_cleanup.gd").finish(self, scene)
 	quit()
 
 func _amounts(layer: Control) -> Array[int]:

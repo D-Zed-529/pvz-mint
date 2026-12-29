@@ -62,6 +62,8 @@ const BOSS_HP_FRAME := preload("res://assets/combat/boss_hp_frame.svg")
 const CROWD_BAR_Z := 113
 var crowd_bars: Array[Rect2] = []
 var crowd_last_frame := false
+var seed_counts := PackedInt32Array()
+var seed_limits := PackedFloat32Array()
 
 var model: MintBattle
 var projection: MintLawnProjection
@@ -540,6 +542,7 @@ func update_views(delta: float) -> void:
 			var big: Dictionary = peeks[z.get_instance_id()]
 			if big.node.visible and big.meter.visible: crowd_bars.append(big.meter.get_global_rect())
 	if crowd_last_frame or not crowd_bars.is_empty(): _separate_foot_meters()
+	var barrage := _measure_barrage()
 	var clustered := model.run.has_passive("threepeater") and model.run.has_passive("gatling_pea")
 	for p in model.projectiles:
 		if p.type == "pea":
@@ -558,6 +561,10 @@ func update_views(delta: float) -> void:
 			if port.z > 0.0:
 				view.node.position = MintPlantLaunch.depart(view.node.position, port, p.heading)
 				view.sprite.scale *= 1.0 - 0.45 * port.z
+			if p.type == "sunflower_seed":
+				var veil := _seed_cover(p) * (1.0 - port.z) if barrage else 0.0
+				view.sprite.scale *= 1.0 - 0.30 * veil
+				view.sprite.modulate.a = 1.0 - 0.80 * veil
 		if p.type == "star":
 			view.sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 			var tip: Vector3 = plant_launch.star_tips.get(p.get_instance_id(), Vector3.ZERO)
@@ -608,11 +615,17 @@ func update_views(delta: float) -> void:
 		var view := _view_for(drop, EFFECTS + "sunshine", Vector2.ONE * span)
 		view.node.position = _sun_position(drop, view)
 		view.node.z_index = 100
-		# Keep the pickup on its real position and let a nearby crown paint above it.
+		view.node.modulate.a = 1.0
+		# A falling sun passes behind a crown. At rest it must be visible
+		# in the same spot that the player can collect it.
 		if drop.state != "collecting":
 			for crown in crowns:
 				if crown.grow(span * 0.42).has_point(view.node.position):
-					view.node.z_index = 9
+					if drop.state == "waiting":
+						view.node.z_index = actors.z_index + 1
+						view.node.modulate.a = 0.85
+					else:
+						view.node.z_index = actors.z_index - 1
 					break
 		view.sprite.rotation = sin(model.now * 0.003) * 0.055
 	for key in peeks.keys():
@@ -645,6 +658,32 @@ func update_views(delta: float) -> void:
 	_update_swallowed()
 	_update_retired_plants()
 	_update_retired_enemies()
+
+# Twin barrages can put more than 40 seeds in one lane. Keep the muzzle
+# and the final approach legible, and let the faces show through between.
+func _measure_barrage() -> bool:
+	if model.projectiles.size() <= 8 or not model.run.has_passive("sunflower_seed_barrage"): return false
+	var rows := model.lawn.shape.y
+	if seed_counts.size() != rows:
+		seed_counts.resize(rows)
+		seed_limits.resize(rows)
+	seed_counts.fill(0)
+	seed_limits.fill(INF)
+	for shot: MintProjectile in model.projectiles:
+		if shot.type == "sunflower_seed": seed_counts[shot.row] += 1
+	for z: MintZombie in model.zombies:
+		if z.targetable(): seed_limits[z.row] = minf(seed_limits[z.row], z.x)
+	return true
+
+func _seed_cover(shot: MintProjectile) -> float:
+	if seed_counts[shot.row] <= 8: return 0.0
+	var cell := model.lawn.cell_at(shot.position)
+	if not model.plants.has(cell): return 0.0
+	var tile := model.lawn.cell_rect(cell)
+	var offset := absf(shot.position.x - tile.get_center().x) / tile.size.x
+	var face := 1.0 - smoothstep(0.25, 0.50, offset)
+	var flight := smoothstep(18.0, 48.0, seed_limits[shot.row] - shot.position.x)
+	return face * flight * smoothstep(8.0, 22.0, seed_counts[shot.row])
 
 # A pea has one fixed facing, element and texture for its entire flight. The
 # Sprite2D is the anchor: no parent, meter, health state or per-tick atlas lookup.
