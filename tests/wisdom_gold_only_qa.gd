@@ -47,8 +47,8 @@ func tree_invariant() -> void:
 		found.append(leaf.ability)
 	all_gold.sort()
 	found.sort()
-	ck(all_gold==found and all_gold.size()==17,"leaf bijection for all 17 exclusively gold passive families")
-	ck(nodes.size()==31 and CANOPY.contours().size()==nodes.size(),"31 interactive leaves; matching art geometry")
+	ck(all_gold==found and all_gold.size()==18,"leaf bijection for all 18 exclusively gold passive families")
+	ck(nodes.size()==32 and CANOPY.contours().size()==nodes.size(),"32 interactive leaves; matching art geometry")
 	ck(leaf_index(SPLASH)<0 and leaf_index(BARRAGE)<0,"wrong multi-rarity leaves removed")
 	var r:=make_run()
 	for id:String in c.passives:
@@ -73,7 +73,7 @@ func tree_invariant() -> void:
 		ck(loaded.growth.points==0 and MintBackyards.wisdom_flags(loaded).get(id,false),"real paid leaf persists "+id)
 		r.apply_wisdom(MintBackyards.wisdom_flags(loaded))
 		ck(r.can_offer_passive(id,"gold") and r.acquire_passive(id,"gold"),"gold leaf unlocks actual acquisition "+id)
-	print("verified 17 exact gold-only leaves at 3 fertilizer, 31 contours")
+	print("verified 18 exact gold-only leaves at 3 fertilizer, 32 contours")
 
 func offer_in(offers:Array,id:String) -> bool:
 	return offers.any(func(o:Dictionary)->bool:return o.id==id and o.rarity=="gold")
@@ -176,9 +176,9 @@ func live_tree() -> void:
 	stage.get_child(0).get_node("OpenGrowth").pressed.emit()
 	for i in 10: await process_frame
 	var tree=stage.get_child(0)
-	ck(game.mode=="growth" and tree.points==9 and tree.leaf_count==31 and tree.leaf_nodes.size()==31 and tree.mature_contours.size()==31,"real title/yard/Wisdom entry reflects refund and 31 nodes")
+	ck(game.mode=="growth" and tree.points==9 and tree.leaf_count==32 and tree.leaf_nodes.size()==32 and tree.mature_contours.size()==32,"real title/yard/Wisdom entry reflects refund and 32 nodes")
 	ck(not tree.profile_flags.has(SPLASH) and not tree.profile_flags.has(BARRAGE),"real Wisdom UI receives cleaned flags")
-	print("actual Wisdom Tree loaded with 31 interactive leaves")
+	print("actual Wisdom Tree loaded with 32 interactive leaves")
 
 func _run() -> void:
 	var base:=OS.get_environment("APPDATA").replace("\\","/").simplify_path()
@@ -191,5 +191,6 @@ func _run() -> void:
 	pools()
 	refund_profiles()
 	await live_tree()
-	if failures==0: print("PASS gold-only Wisdom rule, pool routes, all 17 leaves, legacy 0/1/2 refunds and live tree")
+	await preload("res://tests/scene_cleanup.gd").finish(self, current_scene)
+	if failures==0: print("PASS gold-only Wisdom rule, pool routes, all 18 leaves, legacy 0/1/2 refunds and live tree")
 	quit(1 if failures else 0)

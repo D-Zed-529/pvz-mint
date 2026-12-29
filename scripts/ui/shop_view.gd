@@ -548,7 +548,7 @@ func _page(shelf: String, direction: int) -> void:
 	_render_shelf(shelf, true)
 
 func _buy(offer: Dictionary, card: MintCard) -> void:
-	if suspended: return
+	if suspended or not state.has_offer(offer): return
 	if state.catalog_selected:
 		_catalog()
 		return
@@ -568,7 +568,7 @@ func _buy(offer: Dictionary, card: MintCard) -> void:
 	_show_listing(offer, card)
 
 func _lock(offer: Dictionary, card: MintCard) -> void:
-	if suspended or offer.get("sold", false): return
+	if suspended or offer.get("sold", false) or not state.has_offer(offer): return
 	if state.catalog_selected:
 		state.catalog_selected = false
 		_update_actions()

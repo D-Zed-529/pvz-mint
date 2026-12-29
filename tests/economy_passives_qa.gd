@@ -14,6 +14,11 @@ func check(ok: bool, label: String) -> void:
 func stock(id: String, tier: String = "white", kind: String = "passive") -> Dictionary:
 	return {"kind":kind,"id":id,"rarity":tier,"price":10}
 
+func purchase(store: MintIntermission, id: String, tier: String, kind := "passive") -> bool:
+	var listing := stock(id, tier, kind)
+	store.offers[kind + "s"].append(listing)
+	return store.buy(listing)
+
 func check_models() -> void:
 	var ladder := ["white","blue","purple","gold"]
 	for i in ladder.size():
@@ -25,8 +30,8 @@ func check_models() -> void:
 		var maximum := (i + 1) * 2
 		check(r.free_purchases == maximum, "free shop starts with selected tier")
 		for unit in maximum:
-			check(shop.buy(stock("sun_battery", "white", "item")), "free goods available")
-		check(not shop.buy(stock("sun_battery","white","item")) and r.coins == 500 and r.free_purchases == 0, "all goods after fixed quota are blocked")
+			check(purchase(shop, "sun_battery", "white", "item"), "free goods available")
+		check(not purchase(shop, "sun_battery","white","item") and r.coins == 500 and r.free_purchases == 0, "all goods after fixed quota are blocked")
 		r.invested_coins = 1000
 		r.passives["financial_expert"] = ladder[i]
 		r.passives[TREASURY] = ladder[i]
@@ -40,11 +45,11 @@ func check_models() -> void:
 	run.passives["refresh_ticket"] = "purple"
 	var store := MintIntermission.new(run)
 	check(store.refresh() and store.refresh() and run.free_refreshes == 1, "spend two refreshes")
-	check(store.buy(stock("refresh_ticket","gold")) and run.free_refreshes == 2, "+1 extra refresh, not whole tier")
+	check(purchase(store, "refresh_ticket","gold") and run.free_refreshes == 2, "+1 extra refresh, not whole tier")
 	check(run.coins == 490 and store.refresh() and store.refresh() and run.free_refreshes == 0, "upgraded remaining refreshes actually usable")
 	check(store.refresh() and run.coins < 490 and run.shop_refresh_count == 1, "normal paid refresh after using all credits")
-	check(store.buy(stock("free_purchase","white")) and run.free_purchases == 2, "purchasing starter free quota opens credits")
-	check(store.buy(stock("sun_battery","white","item")) and store.buy(stock("free_purchase","blue")) and run.free_purchases == 2, "free quota upgrade counts as a purchase and adds the difference")
+	check(purchase(store, "free_purchase","white") and run.free_purchases == 2, "purchasing starter free quota opens credits")
+	check(purchase(store, "sun_battery","white","item") and purchase(store, "free_purchase","blue") and run.free_purchases == 2, "free quota upgrade counts as a purchase and adds the difference")
 	var record := run.to_dict()
 	var restored := MintRun.new(catalog, 103)
 	restored.load_dict(record)
@@ -120,5 +125,6 @@ func _run() -> void:
 		check(await await_test(func() -> bool: return game.mode == "shop") and game.run.coins == expected, "live collector settlement expected %d from %d" % [expected,sun])
 	if failures == 0:
 		print("PASS: elite picks, free goods and refresh upgrades, finance and live collector threshold/continuation")
+	await preload("res://tests/scene_cleanup.gd").finish(self, current_scene)
 	quit(1 if failures else 0)
 

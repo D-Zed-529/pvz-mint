@@ -43,6 +43,7 @@ func _test() -> void:
 		print("PASS: audit_regression_qa")
 	else:
 		printerr("FAIL: %d checks" % failures)
+	await preload("res://tests/scene_cleanup.gd").finish(self)
 	quit(0 if failures == 0 else 1)
 
 func _blast(view, kind: String) -> bool:
@@ -239,7 +240,7 @@ func _shop() -> bool:
 	run.add_item("shopping_catalog", "white")
 	var market := {"kind": "passive", "id": "supermarket", "rarity": "white", "base_price": 100, "price": run.wisdom_offer_price(100)}
 	var item := {"kind": "item", "id": "mint", "rarity": "blue", "base_price": 200, "price": run.wisdom_offer_price(200)}
-	var shop := MintIntermission.new(run, {"passive": [market], "item": [item]})
+	var shop := MintIntermission.new(run, {"passives": [market], "items": [item]})
 	_expect(shop.selected_key.is_empty() and shop.can_use_item("shopping_catalog|white"), "Catalog usable before selection")
 	var price := int(item.price)
 	_expect(shop.buy(market) and run.has_passive("supermarket"), "Buy supermarket")

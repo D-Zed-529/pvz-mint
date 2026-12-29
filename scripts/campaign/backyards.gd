@@ -3,6 +3,7 @@ class_name MintBackyards
 ## Durable profile; battle/shop snapshots keep the original v5 checkpoint format.
 ## New files never overwrite an earlier 0.3.2/0.3.3 slot_N.json.
 
+const CheckpointGuard := preload("res://scripts/campaign/checkpoint_guard.gd")
 const WISDOM := preload("res://scripts/campaign/wisdom.gd")
 const SCHEMA := 1
 const FIRST_WISDOM_LEAF := "xin_ya"
@@ -19,13 +20,7 @@ func yard_path(index: int) -> String:
 	return yard_directory.path_join("yard_%d.json" % index)
 
 static func checkpoint_ok(data: Dictionary) -> bool:
-	var rs: Variant = data.get("run_state")
-	if data.get("version") != MintCheckpoint.VERSION or not rs is Dictionary: return false
-	var level: Variant = rs.get("level", 0)
-	if not (level is int or level is float) or level < 1: return false
-	if data.get("scene") == "game":
-		return data.get("battle") is Dictionary and data.battle.get("waves") is Dictionary
-	return data.get("scene") == "shop" and data.get("shop") is Dictionary and data.shop.get("offers") is Dictionary
+	return CheckpointGuard.valid(data)
 
 func _blank(index: int) -> Dictionary:
 	return {"schema": SCHEMA, "name": NAMES[index - 1], "growth": {"points": 0, "unlocks": {}},

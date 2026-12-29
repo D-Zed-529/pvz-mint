@@ -434,10 +434,20 @@ func toggle_shop_lock(offer: Dictionary) -> bool:
 	locked_shop_offers.append(locked)
 	return true
 
+static func valid_offer_price(offer: Dictionary) -> bool:
+	# Zero is legal for a free listing. Shop currency has no fractions.
+	if not offer.has("price"): return false
+	for key in ["price", "base_price"]:
+		if not offer.has(key): continue
+		var amount: Variant = offer[key]
+		if not (amount is int or amount is float) or not is_finite(amount) or amount < 0 or floor(amount) != amount:
+			return false
+	return true
+
 func _valid_shop_lock(locked: Dictionary) -> bool:
 	if _alloy_overrides_offer(locked): return false
 	var kind: String = str(locked.get("kind", ""))
-	if kind not in ["item", "passive"] or not locked.has("price"): return false
+	if kind not in ["item", "passive"] or not valid_offer_price(locked): return false
 	var definitions := catalog.passives if kind == "passive" else catalog.items
 	var id: String = str(locked.get("id", ""))
 	if not definitions.has(id) or locked.get("rarity", "") not in definitions[id].rarities: return false
@@ -520,6 +530,7 @@ func shop_purchase_price(offer: Dictionary) -> int:
 	return 0 if has_passive("free_purchase") else int(offer.price)
 
 func shop_purchase_block(offer: Dictionary) -> String:
+	if not valid_offer_price(offer): return "价格异常"
 	if _alloy_overrides_offer(offer): return "已被合金西瓜覆盖"
 	if offer.get("sold", false):
 		return "已售出"
