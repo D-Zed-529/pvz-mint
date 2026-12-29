@@ -78,5 +78,6 @@ func _run() -> void:
 		quit(1)
 		return
 	print("PASS: painted watermelon stable footing, one fruit release; captures at 1200x720 and 800x480")
+	await preload("res://tests/scene_cleanup.gd").finish(self, seed_table)
 	quit(0)
 

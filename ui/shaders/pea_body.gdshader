@@ -3,6 +3,8 @@ uniform float immortal_gray = 0.0;
 #include "res://ui/shaders/pea_stem.gdshaderinc"
 #include "res://ui/shaders/plant_pigment.gdshaderinc"
 
+#include "res://ui/shaders/seed_palette.gdshaderinc"
+
 uniform vec4 tile = vec4(0.0, 0.0, 1.0, 1.0);
 uniform float flash = 0.0;
 uniform float leaf_grade = 0.0;
@@ -24,6 +26,7 @@ void fragment() {
 	vec3 pigment = leaf_grade > 0.0 ? lower_leaf_pigment(paint.rgb, source, leaf_grade) : paint.rgb;
 	pigment = plant_hardware_pigment(pigment, source, painted_details);
 	pigment = pea_element_pigment_at(pigment, pea_element, source);
+	if (melon) { pigment = seed_pigment(pigment); }
 	float opacity = paint.a * inside.x * inside.y;
 	vec4 body = vec4(pigment, opacity);
 	vec4 trim = pea_element_trim(source, pea_element, clock_s, opacity);

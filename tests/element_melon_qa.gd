@@ -174,12 +174,17 @@ func melon() -> void:
 		while w.now < first + 2230.0: w.advance(1.0/60.0)
 		check(plant.last_shot - first >= 2199.999 and plant.last_shot - first < 2230.0, "fired at 2.2 seconds")
 
+func same_palette(seed: ShaderMaterial, field: ShaderMaterial) -> bool:
+	for tone in ["dark_tone","light_tone","melon"]:
+		if field.get_shader_parameter(tone) != seed.get_shader_parameter(tone): return false
+	return field.get_shader_parameter("melon") == true and field.get_shader_parameter("alloy") == false
+
 func roster_and_art() -> void:
 	var table = load("res://scenes/seed_table.tscn").instantiate()
 	root.add_child(table)
 	await process_frame
 	var grid := table.get_node("Candidates") as GridContainer
-	check(table.picked.size() == 11 and table.picked.has("watermelon") and grid.columns == 6, "melon on first page")
+	check(table.picked.size() == mini(data.plants.size(),table.PAGE_SIZE) and table.picked.has("watermelon") and grid.columns == 6, "melon on first page")
 	var card = table.picked.watermelon
 	check(grid.get_global_rect().encloses(card.get_global_rect()) and card.portrait.texture != null, "visible melon card within seed bench")
 	table._fill()
@@ -220,14 +225,12 @@ func roster_and_art() -> void:
 		check(view.cards.starfruit.figure.material == star_field.material and star_field.material != null, "existing elemental star look still shared")
 		if mode == "ice":
 			cold = chip.figure.material as ShaderMaterial
-			check(cold != null and cold != original and cold == on_field.material, "ice color shared by live field and tray")
+			check(cold != null and cold != original and same_palette(cold,on_field.material), "ice color shared by live field and tray")
 		elif mode == "fire":
-			check(chip.figure.material != null and chip.figure.material != cold and chip.figure.material == on_field.material, "fresh hot color shared by live field and tray")
+			check(chip.figure.material != null and chip.figure.material != cold and same_palette(chip.figure.material,on_field.material), "fresh hot color shared by live field and tray")
 		else:
-			check(chip.figure.material == original and on_field.material != cold, "clearing either buff restores normal visuals")
-	root.remove_child(view)
-	view.queue_free()
-	await process_frame
+			check(chip.figure.material == original and on_field.material.get_shader_parameter("melon") == false, "clearing either buff restores normal visuals")
+	await preload("res://tests/scene_cleanup.gd").finish(self,view)
 
 func roster_pool() -> void:
 	var r := fresh()
@@ -262,6 +265,6 @@ func _run() -> void:
 		check(MelonArt.fruit(kind) != MelonArt.fruit("normal"), "alternate palette texture "+kind)
 	roster_pool()
 	await roster_and_art()
-	if failures == 0: print("PASS: elemental mechanics, Wisdom, cooldowns, 5 icons, eleven-plant bench, shop/reward roster and live seed/ghost/field sync")
+	if failures == 0: print("PASS: elemental mechanics, Wisdom, cooldowns, 5 icons, seed bench, shop/reward roster and live seed/ghost/field sync")
 	quit(failures)
 

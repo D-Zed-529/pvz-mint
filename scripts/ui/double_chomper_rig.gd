@@ -146,7 +146,7 @@ func update_pose(plant: MintPlant, now: float, swallow_time: float, surface: Mat
 	# Only the neck flexes when the body takes damage. A pumpkin may have
 	# absorbed the hit that triggered the flash.
 	var since := PlantSpring.body_age(plant, body_hit, now, flash_time)
-	var hurt := sin(PI * clampf(since / maxf(flash_time, 1.0), 0.0, 1.0)) * 0.09
+	var hurt := 0.133 * MintPeaMotion.impact(since, {"settle":310.0})
 	for i in heads.size():
 		var rear := i == 1
 		var h: Dictionary = heads[i]
@@ -157,9 +157,9 @@ func update_pose(plant: MintPlant, now: float, swallow_time: float, surface: Mat
 		var sweep: Dictionary = plant.rear_chomp_sweep if rear else plant.front_chomp_sweep
 		var age := now - bite_at if bite_at >= 0.0 else INF
 		var clock := now + plant.cell.x * 180.0 + plant.cell.y * 117.0 + i * 410.0
-		var breathe := sin(clock * 0.0035)
-		var idle := 0.80 + 0.035 * breathe
-		var drive := 0.018 * breathe
+		var breath := clock * (0.00324 if rear else 0.00353)
+		var idle := 0.80 + 0.075 * sin(breath - 0.67)
+		var drive := 0.055 * sin(breath) + 0.014 * sin(2.0*breath + 0.31)
 		var opening := idle
 		var belly := 0.0
 		if state == "digesting" or state == "swallowing":
@@ -190,7 +190,7 @@ func update_pose(plant: MintPlant, now: float, swallow_time: float, surface: Mat
 		# so Godot never decomposes a negative X scale between frames.
 		neck.transform = Transform2D(facing * (drive - hurt), Vector2(facing, 1.0), 0.0, h.foot)
 		head.position = h.rest_head
-		head.rotation = -drive * 0.25
+		head.rotation = -drive * 0.25 + 0.033 * sin(breath - 0.84) * opening
 		head.scale = Vector2(1.0 + belly * 0.65, 1.0 + belly)
 		upper.rotation = -0.07 * opening
 		lower.rotation = lerpf(-0.69, -0.04, opening)

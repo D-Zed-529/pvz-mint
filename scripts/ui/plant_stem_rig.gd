@@ -13,6 +13,7 @@ var pivot := Vector2.ZERO
 var bend := Vector4.ZERO
 var roll := Vector4.ZERO
 var limb := Vector4.ZERO
+var flex := Vector4.ZERO
 var split := false
 var active := false
 
@@ -54,7 +55,7 @@ func _bind_crop(sprite: Sprite2D, pin: Vector2, cup: Vector2) -> void:
 		_bind(scoop, (cup - pin) * size - rear.position, size.x * 0.34)
 
 func pose(sprite: Sprite2D, spec: Dictionary, motion: Vector4, forked: bool,
-		angle: float, cup: Vector4, swell: float) -> void:
+		angle: float, cup: Vector4, swell: float, follow := Vector4(0, 0, 1, 1)) -> void:
 	var pin := Vector2(0.5, float(spec.get("pivot_y", 0.37)))
 	# The first display can precede the first action tick, which selects
 	# the final portrait. Add the rear branch when it actually appears.
@@ -71,17 +72,18 @@ func pose(sprite: Sprite2D, spec: Dictionary, motion: Vector4, forked: bool,
 	stem.rotation = atan2(reach.x, -reach.y)
 	head.position = Vector2(0.0, -reach.length())
 	head.rotation = angle - stem.rotation
-	head.scale = Vector2.ONE * swell
+	head.scale = Vector2(follow.z, follow.w) * swell
 	var crown := root_bone.transform * stem.transform * head.transform
 	var offset := crown.origin / size - pivot
-	var local_x := Vector2.RIGHT.rotated(-angle) * size.x / swell
-	front.position = front.rest.origin + local_x * motion.x
-	var kick := crown.basis_xform(front.position - front.rest.origin).x / size.x
-	var back := 0.0
+	var to_head := crown.affine_inverse()
+	front.position = front.rest.origin + to_head.basis_xform(Vector2(motion.x, follow.x) * size)
+	var kick := crown.basis_xform(front.position - front.rest.origin) / size
+	var back := Vector2.ZERO
 	if rear:
-		rear.position = rear.rest.origin + local_x * motion.y
-		back = crown.basis_xform(rear.position - rear.rest.origin).x / size.x
-	bend = Vector4(kick, back, offset.y, offset.x)
+		rear.position = rear.rest.origin + to_head.basis_xform(Vector2(motion.y, follow.y) * size)
+		back = crown.basis_xform(rear.position - rear.rest.origin) / size
+	bend = Vector4(kick.x, back.x, offset.y, offset.x)
+	flex = Vector4(kick.y, back.y, -crown.y.x - crown.x.y, crown.y.y - crown.x.x)
 	roll = Vector4(crown.x.x - 1.0, crown.x.y, size.x / size.y, pivot.y)
 	limb = Vector4.ZERO
 	if scoop:
@@ -92,4 +94,4 @@ func pose(sprite: Sprite2D, spec: Dictionary, motion: Vector4, forked: bool,
 
 func skin(at: Vector2) -> Vector2:
 	if not active: return at
-	return MintPeaMotion.port(at, bend, split, limb, roll)
+	return MintPeaMotion.port(at, bend, split, limb, roll, flex)

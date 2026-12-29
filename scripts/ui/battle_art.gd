@@ -206,6 +206,7 @@ func connect_model(battle: MintBattle, camera: MintLawnProjection) -> void:
 	model.shroom_fume.connect(_on_shroom_fume)
 	model.zombie_hypnotized.connect(_on_zombie_hypnotized)
 	model.plant_dug.connect(_on_plant_dug)
+	model.plant_bitten.connect(_bite_side)
 	model.plant_eaten.connect(_plant_eaten)
 	model.chomper_bite.connect(_chomper_bite)
 	model.chomper_pressure.connect(_chomper_pressure)
@@ -404,6 +405,7 @@ func update_views(delta: float) -> void:
 				var eu := 1.0 - ev_age / 260.0
 				sprite.scale *= Vector2(1.0 + sin(eu * TAU) * 0.16 * eu, 1.0 - sin(eu * TAU) * 0.18 * eu)
 		var stem_roll := Vector4.ZERO
+		var stem_flex := Vector4.ZERO
 		var swell := 1.0
 		if p.id == "coffee_shroom" and p.shroom_stage >= 4:
 			var puff := clampf((model.now - p.last_shot) / 220.0, 0.0, 1.0)
@@ -413,6 +415,10 @@ func update_views(delta: float) -> void:
 			swell -= 0.024 * sin(PI * maxf(0.0, (fire_age - 70.0) / 115.0))
 		var stem_bend := Vector4.ZERO
 		var stem_limb := Vector4.ZERO
+		if p.id in ["wallnut", "chomper", "starfruit", "potato_mine", "squash"]:
+			var breath := PlantSpring.rest(p, view, model.now, float(model.t.HIT_FLASH_DURATION))
+			sway = breath.x
+			sprite.scale *= breath.y
 		var spring := Vector3.ZERO
 		if p.id == "wallnut" and p.hit_until > 0.0:
 			var elapsed := PlantSpring.body_age(p,view,model.now,float(model.t.HIT_FLASH_DURATION))
@@ -431,7 +437,7 @@ func update_views(delta: float) -> void:
 			# while the ladle pivots, rather than shifting the full sprite.
 			sprite.rotation = 0.0
 			sprite.position.x = -4.0
-		if p.id in ["wallnut", "sunflower", "chomper", "starfruit", "potato_mine", "watermelon", "coffee_shroom"]:
+		if p.id in ["wallnut", "sunflower", "chomper", "starfruit", "potato_mine", "watermelon", "coffee_shroom", "squash"]:
 			sprite.position = sprite.position.rotated(sprite.rotation)
 		var jump := 0.0
 		if p.id == "squash":
@@ -501,13 +507,37 @@ func update_views(delta: float) -> void:
 				stem_rig.build(sprite, p.id == "corn_thrower")
 				view["stem_rig"] = stem_rig
 			var motion := MintPeaMotion.sample(p, stem, view, model.now, float(model.t.HIT_FLASH_DURATION))
-			stem_rig.pose(sprite, stem, motion, split_stem, MintPeaMotion.nod(p, stem, motion, model.now),
-				MintPeaMotion.limb_profile(stem, model.now - p.last_shot), swell)
+			var nod := MintPeaMotion.nod(p, stem, motion, model.now)
+			var flex := MintPeaMotion.follow(p, stem, view, model.now)
+			# Hand off to the authored wind-up / open bloom without moving
+			# the leaf pivot or adding a second throw on top of the atlas.
+			var amount := 1.0
+			if p.id == "watermelon" and p.last_shot >= 0.0:
+				var age := model.now - p.last_shot
+				amount = 1.0 - smoothstep(0.0, 65.0, age) + smoothstep(230.0, 444.0, age)
+			elif p.id == "sunflower" and not model.run.has_passive("sunflower_seed_barrage"):
+				var until_bloom := p.ready_at - model.now - BLOOM_PREP_MS
+				if until_bloom > 0.0: amount = smoothstep(0.0, 144.0, until_bloom)
+				amount *= smoothstep(0.0, 146.0, model.now - float(view.get("sun_bloom_at", -INF)) - BLOOM_OPEN_MS)
+			stem_rig.pose(sprite, stem, motion * amount, split_stem, nod * amount,
+				MintPeaMotion.limb_profile(stem, model.now - p.last_shot), swell, Vector4(0,0,1,1).lerp(flex,amount))
 			stem_bend = stem_rig.bend
 			stem_limb = stem_rig.limb
 			stem_roll = stem_rig.roll
+			stem_flex = stem_rig.flex
 			MintPeaMotion.paint(sprite, view, stem_bend, split_stem, glow,
-				PlantPigment.profile(portrait), PlantPigment.details(portrait), stem_limb, MintSeedLooks.pea_color_index(color_kind) if p.id == "peashooter" else 0, stem_roll, model.now)
+				PlantPigment.profile(portrait), PlantPigment.details(portrait), stem_limb, MintSeedLooks.pea_color_index(color_kind) if p.id == "peashooter" else 0, stem_roll, model.now, stem_flex)
+			if p.id == "watermelon" and view.get("melon_style") != color_kind:
+				# Each live plant has its own bone uniforms. Only share the
+				# palette with the tray, never another plant's motion.
+				var palette := MintSeedLooks.finish(color_kind, 0.0, true)
+				var paint: ShaderMaterial = view.pea_body
+				paint.set_shader_parameter("melon", palette != null)
+				paint.set_shader_parameter("alloy", color_kind == "alloy")
+				if palette:
+					for tone in ["dark_tone","light_tone"]:
+						paint.set_shader_parameter(tone, palette.get_shader_parameter(tone))
+				view.melon_style = color_kind
 		elif p.id == "potato_mine" and p.ready_at - model.now < 600.0:
 			_mine_rise(view, sprite, p.ready_at - model.now, glow)
 		elif color_kind.is_empty(): _flash(sprite, glow)
@@ -524,7 +554,7 @@ func update_views(delta: float) -> void:
 		_hypno_plant_aura(view, p)
 		_sync_latte_heal_fx(view, p)
 		var protected_for := p.mint_until - model.now
-		_mint_rim(view, "mint_rim", sprite, 0.0 if not sprite.visible else protected_for, stem_bend, split_stem, stem_limb, p.immortality_used, stem_roll)
+		_mint_rim(view, "mint_rim", sprite, 0.0 if not sprite.visible else protected_for, stem_bend, split_stem, stem_limb, p.immortality_used, stem_roll, stem_flex)
 		if view.has("double_chomper_rig"):
 			var dual = view.double_chomper_rig
 			for part_index in dual.parts.size():
@@ -764,7 +794,7 @@ func _set_flower_cel(sprite: Sprite2D, twin: bool, phase: int, extent: Vector2) 
 	sprite.position = Vector2.ZERO
 
 func _mint_rim(view: Dictionary, key: String, figure: Sprite2D, remaining: float,
-		bend := Vector4.ZERO, split := false, limb := Vector4.ZERO, gray := false, roll := Vector4.ZERO) -> void:
+		bend := Vector4.ZERO, split := false, limb := Vector4.ZERO, gray := false, roll := Vector4.ZERO, flex := Vector4.ZERO) -> void:
 	var rim: Sprite2D = view.get(key)
 	if remaining <= 0.0:
 		if rim != null: rim.hide()
@@ -794,6 +824,7 @@ func _mint_rim(view: Dictionary, key: String, figure: Sprite2D, remaining: float
 			view[key + "_limb"] = limb
 		finish.set_shader_parameter("bend", bend)
 		finish.set_shader_parameter("crown_pose", roll)
+		finish.set_shader_parameter("crown_flex", flex)
 		finish.set_shader_parameter("forked", split)
 	rim.show()
 
@@ -828,6 +859,12 @@ func _retire_plant(p: MintPlant, kind: String, side: int) -> void:
 	# A spent shield must not be carried away intact by the shovel.
 	if p.shield <= 0.0 and view.overlay != null: view.overlay.hide()
 	if p.immortality_used: _revival_finish(view.sprite, view)
+
+func _bite_side(p: MintPlant, eater: MintZombie) -> void:
+	if p == null or eater == null: return
+	var view: Dictionary = peeks.get(p.get_instance_id(), {})
+	if not view.is_empty():
+		view.bitten_from = -float(eater.direction())
 
 func _plant_eaten(plant: MintPlant, eater: MintZombie) -> void:
 	if model.can_revive(plant):

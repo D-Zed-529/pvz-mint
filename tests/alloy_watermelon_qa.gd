@@ -146,8 +146,11 @@ func art_cases(out: String) -> void:
 		var pose: Sprite2D = view.art.peeks[p.get_instance_id()].sprite
 		var seed: ShaderMaterial = view.cards.watermelon.figure.material
 		var fruit: Sprite2D = view.art.peeks[shot.get_instance_id()].sprite
-		check(seed != null and seed != original and seed == pose.material and view.preview.material == seed,"seed, planted and ghost shared "+mode)
-		check((seed.get_shader_parameter("alloy") == true) == (mode == "alloy") and seed.get_shader_parameter("dark_tone") == Color("#252830" if mode == "alloy" else ("#113e5d" if mode == "ice" else "#4c151b")), "element overrides metal visual "+mode)
+		check(seed != null and seed != original and view.preview.material == seed,"seed, planted and ghost shared "+mode)
+		check(pose.material.get_shader_parameter("melon") == true and pose.material.get_shader_parameter("alloy") == (mode=="alloy"),"body finish "+mode)
+		for tone in ["dark_tone","light_tone"]:
+			check(seed.get_shader_parameter(tone) == pose.material.get_shader_parameter(tone),"body matches tray "+mode+" "+tone)
+		check((seed.get_shader_parameter("alloy") == true) == (mode == "alloy") and seed.get_shader_parameter("dark_tone") == Color("#252830" if mode == "alloy" else ("#0c2557" if mode == "ice" else "#9d171d")), "element overrides metal visual "+mode)
 		check(fruit.texture == MelonArt.fruit(mode) and fruit.texture != MelonArt.fruit("normal"), "flying fruit palette "+mode)
 		finishes.append(seed)
 		view._cancel()
@@ -174,5 +177,6 @@ func _run() -> void:
 	await art_cases(args[0] if args.size()>0 else "")
 	check(finished_art, "art cases completed")
 	if errors == 0: print("PASS: paid GOLD leaf, pool, exact x3, no splash, ice/fire effects and palette, checkpoint, HUD and flying fruit")
+	await preload("res://tests/scene_cleanup.gd").finish(self)
 	quit(errors)
 

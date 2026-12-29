@@ -19,6 +19,7 @@ func _run() -> void:
 		var plant := battle.add_plant(["peashooter","sunflower","coffee_shroom"][row], Vector2i(3,row))
 		plants.append(plant)
 		plant.mint_until = 6000.0
+	if not _check_response(plants[0]): return _fail("idle, direction, compression or recovery")
 	var stage = load("res://scenes/battle.tscn").instantiate()
 	stage.state = battle
 	root.add_child(stage)
@@ -60,7 +61,7 @@ func _run() -> void:
 			root_error = maxf(root_error, rig.root_bone.global_position.distance_to(view.node.global_position))
 			for pin in [Vector2(0.26,0.9),Vector2(0.82,0.92)]:
 				if rig.skin(pin) != pin: return _fail("sliding leaf")
-			for field in ["bend","crown_pose","stem_limb","forked"]:
+			for field in ["bend","crown_pose","crown_flex","stem_limb","forked"]:
 				if sprite.material.get_shader_parameter(field) != view.mint_rim.material.get_shader_parameter(field):
 					return _fail("outline lost " + field)
 			if p.id == "peashooter":
@@ -74,11 +75,11 @@ func _run() -> void:
 					var painted := rig.to_global(rig.skin(pin) * rig.size)
 					muzzle_error = maxf(muzzle_error, joint.distance_to(painted))
 			if tick == 20:
-				var pose := [rig.head.global_transform, rig.bend, rig.roll, sprite.material.get_shader_parameter("clock_s")]
+				var pose := [rig.head.global_transform, rig.bend, rig.roll, rig.flex, sprite.material.get_shader_parameter("clock_s")]
 				stage.paused = true
 				stage._process(0.1)
 				stage.paused = false
-				if pose != [rig.head.global_transform, rig.bend, rig.roll, sprite.material.get_shader_parameter("clock_s")]:
+				if pose != [rig.head.global_transform, rig.bend, rig.roll, rig.flex, sprite.material.get_shader_parameter("clock_s")]:
 					return _fail("pose or elemental surface moved while paused")
 		var launch: MintPlantLaunch = stage.art.plant_launch
 		for shot: MintProjectile in battle.projectiles:
@@ -103,3 +104,29 @@ func _run() -> void:
 func _fail(reason: String) -> void:
 	printerr("FAIL: " + reason)
 	quit(1)
+
+# A root-locked side-to-side loop can still pass socket checks. Require
+# vertical crown travel and a damped response to contact from either side.
+func _check_response(plant: MintPlant) -> bool:
+	var spec := MintPeaMotion.profile(plant)
+	var vertical := Vector2(INF,-INF)
+	var horizontal := Vector2(INF,-INF)
+	for frame in 150:
+		var now := 4000.0 + frame*DT*1000.0
+		var flex := MintPeaMotion.follow(plant,spec,{},now)
+		var sway := MintPeaMotion.sample(plant,spec,{},now,100.0).w
+		horizontal = Vector2(minf(horizontal.x,sway),maxf(horizontal.y,sway))
+		vertical = Vector2(minf(vertical.x,flex.x),maxf(vertical.y,flex.x))
+	if horizontal.y-horizontal.x < 0.075 or vertical.y-vertical.x < 0.035: return false
+	var right := {"body_struck":5000.0, "bitten_from":1.0}
+	var left := {"body_struck":5000.0, "bitten_from":-1.0}
+	for fraction in [0.17,0.65,1.05]:
+		var time: float = 5000.0 + fraction*spec.settle
+		var rest := MintPeaMotion.sample(plant,spec,{},time,100.0)
+		var a := MintPeaMotion.sample(plant,spec,right,time,100.0)-rest
+		var b := MintPeaMotion.sample(plant,spec,left,time,100.0)-rest
+		if absf(a.w+b.w)>0.0001 or a.z!=b.z: return false
+		if fraction<0.5 and (a.w>=0.0 or a.z<=0.0): return false
+		if fraction==0.65 and (a.w<=0.0 or a.z>=0.0): return false
+		if fraction>1.0 and a!=Vector4.ZERO: return false
+	return true

@@ -23,3 +23,21 @@ static func sample(spec: Dictionary, elapsed: float) -> Vector3:
 		if spec.eased: phase = smoothstep(0.0,1.0,phase)
 		pulse -= float(spec.return_gain) * sin(PI * phase)
 	return Vector3(spec.axes) * pulse
+
+# Shells and short plants have no free stalk. Breathe about the planted
+# pivot and allow the shot spring to change the silhouette independently.
+static func rest(p: MintPlant, view: Dictionary, now: float, flash: float) -> Vector2:
+	var phase := now * (0.0042 if p.id == "starfruit" else 0.0031) + p.cell.x*1.53 + p.cell.y*0.89
+	var breath := sin(phase) + 0.23*sin(phase*2.0 - 0.57)
+	var tip := sin(phase - 0.53) - 0.16*cos(phase*2.0)
+	var amplitude := 0.063 if p.id in ["starfruit","chomper"] else 0.031
+	var tilt := tip * amplitude
+	var size := 1.0 + breath * (0.011 if p.id == "wallnut" else 0.022)
+	if p.id != "wallnut":
+		var t := body_age(p,view,now,flash) / 290.0
+		if t >= 0.0 and t < 1.0:
+			var pulse := smoothstep(0.0,0.14,t) * (1.0-smoothstep(0.14,0.55,t))
+			pulse -= 0.34 * sin(PI * smoothstep(0.45,1.0,t))
+			tilt -= 0.10 * pulse * float(view.get("bitten_from",1.0))
+			size -= 0.067 * pulse
+	return Vector2(tilt,size)
