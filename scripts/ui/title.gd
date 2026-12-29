@@ -4,6 +4,7 @@ class_name MintBackyardTitle
 const FRESH := "res://assets/ui/backyard_afterglow.jpg"
 const LEGACY := preload("res://assets/ui/title_garden_no_mouth.png")
 var audio_modal: Control
+var closing := false
 
 static func mural() -> Texture2D:
 	if ResourceLoader.exists(FRESH):
@@ -27,15 +28,25 @@ func _ready() -> void:
 	MintAudio.play_bgm("title")
 	$Stack/Display.pressed.connect(_toggle_display)
 	$Stack/Settings.pressed.connect(_toggle_settings)
-	$Stack/Quit.pressed.connect(func() -> void:
-		MintAudio.play_sfx("ui_back")
-		get_tree().quit())
+	$Stack/Quit.pressed.connect(_close_game.bind(true))
 	$Stack/Play.pressed.connect(_open_campaign)
 	$Stack/Continue.pressed.connect(_open_campaign)
 	var args := OS.get_cmdline_user_args()
 	for index in args.size():
 		if args[index] == "--capture-title" and index + 1 < args.size():
 			_capture(args[index + 1])
+
+func _close_game(with_cue: bool) -> void:
+	if closing: return
+	closing = true
+	process_mode = Node.PROCESS_MODE_DISABLED
+	var tree := get_tree()
+	if with_cue: MintAudio.play_sfx("ui_back")
+	MintAudio.stop_bgm(0.08)
+	MintAudio.stop_ambient(0.08)
+	await tree.create_timer(0.10, true, false, true).timeout
+	await MintAudio.release_players(tree)
+	tree.quit()
 
 func _open_campaign() -> void:
 	MintAudio.play_sfx("ui_click")
@@ -52,7 +63,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			KEY_F11: _toggle_display()
 			KEY_ESCAPE:
 				if is_instance_valid(audio_modal): _close_settings()
-				else: get_tree().quit()
+				else: _close_game(false)
 
 func _toggle_settings() -> void:
 	MintAudio.play_sfx("ui_click")
