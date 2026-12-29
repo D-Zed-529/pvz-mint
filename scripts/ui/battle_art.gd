@@ -2,6 +2,7 @@ extends Node2D
 class_name MintBattleArt
 
 const BodySize := preload("res://scripts/ui/zombie_proportions.gd")
+const LawnMeter := preload("res://scripts/ui/lawn_meter.gd")
 const StrideSkin := preload("res://scripts/ui/stride_skin.gd")
 const GIANT_STEP := 6.5
 const WildDog := preload("res://scripts/ui/wild_dog_art.gd")
@@ -278,18 +279,7 @@ func _anchor_for(actor: Object, health: bool) -> Dictionary:
 		anchor.add_child(sprite)
 		var meter: ProgressBar
 		if health:
-			meter = ProgressBar.new()
-			meter.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			meter.show_percentage = false
-			meter.max_value = 1.0
-			meter.step = 0.0
-			meter.position = Vector2(-18, 2)
-			meter.size = Vector2(36, 5)
-			for entry in [["background", Color("#29341f")], ["fill", Color("#d5ef74")]]:
-				var shape := StyleBoxFlat.new()
-				shape.bg_color = entry[1]
-				shape.set_corner_radius_all(3)
-				meter.add_theme_stylebox_override(entry[0], shape)
+			meter = LawnMeter.new()
 			anchor.add_child(meter)
 		var shadow: Sprite2D
 		if health:
@@ -568,11 +558,25 @@ func update_views(delta: float) -> void:
 	_sync_tombstones()
 	_sync_coin_pops(delta)
 	crowd_bars.clear()
+	var heads := {}
+	var wounded: Array[MintZombie] = []
 	for z in model.zombies:
 		_zombie(z)
-		if z.id == "gargantuar":
-			var big: Dictionary = peeks[z.get_instance_id()]
-			if big.node.visible and big.meter.visible: crowd_bars.append(big.meter.get_global_rect())
+		if z.worker and z.life <= 0.0: continue
+		var actor: Dictionary = peeks[z.get_instance_id()]
+		if not actor.node.visible: continue
+		if actor.meter.visible: wounded.append(z)
+		# Fixed face bounds prevent a walk-cycle bob from moving a bar.
+		if z.row > 0 and actor.visual_height > 87.0 and z.airdrop_until < 0.0 and z.id != "winged":
+			if not heads.has(z.row): heads[z.row] = []
+			var x: float = actor.node.position.x + 13.0*z.direction()
+			var width := 26.0 if z.boss else 19.0
+			heads[z.row].append(Rect2(x-width,actor.node.position.y-actor.visual_height,2*width,62))
+	for z in wounded:
+		var view: Dictionary = peeks[z.get_instance_id()]
+		if heads.has(z.row+1) and z.id != "backup_dancer":
+			_clear_faces(view,heads[z.row+1])
+		if z.id == "gargantuar": crowd_bars.append(view.meter.get_global_rect())
 	if crowd_last_frame or not crowd_bars.is_empty(): _separate_foot_meters()
 	var barrage := _measure_barrage()
 	var clustered := model.run.has_passive("threepeater") and model.run.has_passive("gatling_pea")
@@ -1132,6 +1136,38 @@ func _shadow_at(shadow: Sprite2D, feet: Vector2, extent: Vector2, lift: float) -
 	shadow.scale = radius / SHADOW.get_size()
 	shadow.modulate.a = lerpf(1.0, 0.29, height_factor)
 
+# Slide the gauge (including its frame) into the nearest clear space.
+# Clamp the correction so the bar stays associated with its own actor.
+func _clear_faces(view: Dictionary, heads: Array) -> void:
+	var bar: ProgressBar = view.meter
+	var frame: Sprite2D = view.get("boss_hp_frame")
+	var slot := Rect2(view.node.position + bar.position, bar.size)
+	if frame != null: slot = Rect2(view.node.position + frame.position, frame.texture.get_size()*frame.scale)
+	var left := 0.0
+	var right := 0.0
+	for face: Rect2 in heads:
+		if slot.intersects(face):
+			left = minf(left,face.position.x-slot.end.x-1)
+			right = maxf(right,face.end.x-slot.position.x+1)
+	if right == 0.0:
+		view.erase("meter_side")
+		return
+	var edge := MintLawnProjection.SCREEN_RECT
+	# Keep the same side as the actors pass the centre of one another.
+	var side := float(view.get("meter_side",1.0 if right <= absf(left) else -1.0))
+	if absf(left) + 18.0 < right: side = -1.0
+	if right + 18.0 < absf(left): side = 1.0
+	var dx := right if side > 0.0 else left
+	if slot.end.x+dx > edge.end.x: dx = left
+	if slot.position.x+dx < edge.position.x: dx = right
+	if slot.end.x+dx > edge.end.x: return
+	view.meter_home = bar.position.x
+	view.meter_side = signf(dx)
+	dx = clampf(dx,-slot.size.x*0.72,slot.size.x*0.72)
+	bar.position.x += dx
+	if frame != null: frame.position.x += dx
+
+
 # Preserve the boss's foot, actor depth and true HP values. Only nudge an existing
 # visible bar when its painted area would merge with the giant's. Keep the first
 # two overlaps legible without letting a whole horde climb into another lane.
@@ -1159,7 +1195,7 @@ func _separate_foot_meters() -> void:
 				crowd_last_frame = true
 		if tier > 0 or raised:
 			bar.position.y = 2.0 - gap * tier
-			bar.z_index = CROWD_BAR_Z if tier > 0 else 0
+			bar.z_index = CROWD_BAR_Z if tier > 0 else LawnMeter.NORMAL_Z
 
 func _zombie(z: MintZombie) -> void:
 	if z.worker and z.life<=0.0:
@@ -1210,6 +1246,9 @@ func _zombie(z: MintZombie) -> void:
 	view["visual_height"] = extent.y
 	var node: Node2D = view.node
 	var sprite: Sprite2D = view.sprite
+	if view.has("meter_home"):
+		view.meter.position.x = view.meter_home
+		view.erase("meter_home")
 	node.position = foot
 	var zid := z.get_instance_id()
 	if rise_cues.has(zid):
@@ -1511,12 +1550,7 @@ func _zombie(z: MintZombie) -> void:
 	else:
 		view.meter.visible = z.life < z.max_life and not underground and z.airdrop_until < 0.0
 		view.meter.value = clampf(z.life / z.max_life, 0.0, 1.0)
-		if z.hypnotized and not view.get("hypno_meter_styled", false):
-			var hfill := StyleBoxFlat.new()
-			hfill.bg_color = Color("#cf8dff")
-			hfill.set_corner_radius_all(3)
-			view.meter.add_theme_stylebox_override("fill", hfill)
-			view["hypno_meter_styled"] = true
+		view.meter.set_kind(LawnMeter.Kind.ALLY if z.hypnotized else LawnMeter.Kind.ENEMY)
 	_zombie_status(view, z, height, node.visible and z.airdrop_until < 0.0 and not underground)
 	if (held or view.walk_pitch > 0.0) and z.airdrop_until < 0.0 and not underground:
 		var body: Sprite2D = view.rig.figure if z.id == "newspaper" else sprite
@@ -1549,18 +1583,7 @@ func _sync_boss_foot_meter(view: Dictionary, z: MintZombie, shown: bool) -> void
 	var meter: ProgressBar = view.meter
 	var frame: Sprite2D = view.get("boss_hp_frame")
 	if frame == null:
-		# Replace the tiny green minion bar look with a crimson recessed bar
-		# framed by the illustrated thorny skull medallion directly under the Boss.
-		var bg := StyleBoxFlat.new()
-		bg.bg_color = Color("#1b080a")
-		bg.set_corner_radius_all(2)
-		meter.add_theme_stylebox_override("background", bg)
-		var fill := StyleBoxFlat.new()
-		fill.bg_color = Color("#e0282f")
-		fill.border_color = Color("#ff8a7a")
-		fill.border_width_top = 2
-		fill.set_corner_radius_all(2)
-		meter.add_theme_stylebox_override("fill", fill)
+		meter.set_kind(LawnMeter.Kind.BOSS)
 		frame = Sprite2D.new()
 		frame.texture = BOSS_HP_FRAME
 		frame.centered = false
@@ -1736,7 +1759,7 @@ func _reel_actor(view: Dictionary, z: MintZombie, span: float, lift: float, froz
 	if view.has("throw_at"):
 		var t := (model.now - float(view.throw_at)) / 390.0
 		sprite.rotation = -0.56 * sin(t * TAU) * (1.0 - t)
-	view.meter.position.x = float(pose.offset) * side - 18.0
+	view.meter.position.x = float(pose.offset) * side - LawnMeter.HALF_WIDTH
 	view.shadow.position.x += float(pose.offset) * side
 	sprite.modulate = Color("#b2cdef") if frozen else Color.WHITE
 	_finish_figure(sprite, glow)
@@ -1822,7 +1845,7 @@ func _giant(view: Dictionary, z: MintZombie, frozen: bool, glow: float) -> void:
 	sprite.position = ((sprite.texture.get_size() * 0.5 - anchor) * zoom).rotated(sprite.rotation) + Vector2(toe,0)
 	view["giant_toe"] = root.position.x + toe
 	view.shadow.position.x += toe + 47.0
-	view.meter.position.x = toe + 29.0
+	view.meter.position.x = toe + 47.0 - LawnMeter.HALF_WIDTH
 	_finish_figure(sprite, glow)
 	_sync_giant_rider(view, z, sprite, stage, windup, zoom, frozen, glow)
 
@@ -2254,7 +2277,7 @@ func _miner(view: Dictionary, z: MintZombie, frozen: bool, glow: float, approach
 		sprite.rotation = -0.074 * recoil
 		sprite.position = ((sprite.texture.get_size() * 0.5 - origin) * zoom).rotated(sprite.rotation) + Vector2(inset, 0)
 		view.shadow.position.x += inset
-		view.meter.position.x = -18.0 + inset
+		view.meter.position.x = -LawnMeter.HALF_WIDTH + inset
 		if view.has("miner_mound"):
 			var remaining := clampf((float(view.dirt_until) - model.now) / 270.0, 0.0, 1.0)
 			_miner_dirt(view, 0.0, remaining)
@@ -2330,7 +2353,7 @@ func _worker_exit(view: Dictionary, walker: MintWalkerVisual, foot: Vector2) -> 
 	var inset := (float(view.worker_mouth) - exit_x) * (1.0 - step)
 	walker.position.x += inset
 	view.shadow.position.x += inset
-	view.meter.position.x = -18.0 + inset
+	view.meter.position.x = -LawnMeter.HALF_WIDTH + inset
 	var soil := clampf((float(view.dirt_until) - model.now) / 300.0, 0.0, 1.0)
 	_miner_dirt(view, 0.0, soil * 0.70)
 	if step >= 1.0 and soil <= 0.0: view.erase("worker_mouth")
@@ -2448,9 +2471,9 @@ func _vaulter(view: Dictionary, z: MintZombie, span: float, lift: float, progres
 	if braced:
 		var stance := span * (176.0 / 785.0)
 		view.shadow.position.x += stance
-		view.meter.position.x = -18.0 + stance
+		view.meter.position.x = -LawnMeter.HALF_WIDTH + stance
 	else:
-		view.meter.position.x = -18.0
+		view.meter.position.x = -LawnMeter.HALF_WIDTH
 	sprite.rotation = 0.0
 	var planted := progress >= 0.0 and progress < MintVaulterArt.RELEASE
 	var top := z.row == 0
@@ -2975,23 +2998,8 @@ func _shield_bar(view: Dictionary, plant: MintPlant) -> void:
 		if meter != null: meter.visible = false
 		return
 	if meter == null:
-		meter = ProgressBar.new()
-		meter.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		meter.show_percentage = false
-		meter.max_value = 1.0
-		meter.step = 0.0
-		meter.position = Vector2(-18, 8)
-		meter.size = Vector2(36, 5)
-		var bg := StyleBoxFlat.new()
-		bg.bg_color = Color("#102134")
-		bg.set_corner_radius_all(3)
-		meter.add_theme_stylebox_override("background", bg)
-		var fill := StyleBoxFlat.new()
-		fill.bg_color = Color("#48ccff")
-		fill.border_color = Color("#ccf3ff")
-		fill.border_width_top = 1
-		fill.set_corner_radius_all(3)
-		meter.add_theme_stylebox_override("fill", fill)
+		meter = LawnMeter.new()
+		meter.set_kind(LawnMeter.Kind.SHIELD)
 		view.node.add_child(meter)
 		view["shield_meter"] = meter
 	# Keep HP & shield meters ordered above any Pumpkin overlay while preserving lane y-sort.
@@ -3001,7 +3009,7 @@ func _shield_bar(view: Dictionary, plant: MintPlant) -> void:
 		view.node.move_child(meter, view.node.get_child_count() - 1)
 	var denom := maxf(1.0, maxf(plant.shield, plant.shield_max))
 	meter.value = clampf(plant.shield / denom, 0.0, 1.0)
-	meter.position.y = 8.0 if view.meter.visible else 2.0
+	meter.position.y = view.meter.position.y + view.meter.size.y + 0.5 if view.meter.visible else 2.0
 	meter.visible = true
 
 func _on_shroom_evolved(p: MintPlant, stage: int) -> void:
@@ -3553,7 +3561,7 @@ func _dancer(view: Dictionary, z: MintZombie, span: float, height: float, frozen
 		var stagger := -16.0 if view.upper_dancer and not posed else 0.0
 		shift.x += stagger
 		view.shadow.position.x += stagger
-		var mark := Vector2(-18.0 + stagger, -span - 9.0 if view.upper_dancer else 2.0)
+		var mark := Vector2(-LawnMeter.HALF_WIDTH + stagger, -span - 9.0 if view.upper_dancer else 2.0)
 		if view.upper_dancer and view.node.position.y + mark.y < 86.0:
 			# A full-height crew member in row one has no room for an
 			# overhead bar. Use the open side beside its hat, not the HUD.

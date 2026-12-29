@@ -36,13 +36,18 @@ func _shell(folder: String, world: MintBattle, view) -> void:
 	walker.last_bite = 0.0
 	await create_timer(0.40).timeout
 	var sprite: Sprite2D = view.art.peeks[wall.get_instance_id()].sprite
-	var standing := sprite.scale.y
+	# The shell breathes continuously. Compare compression at equal
+	# breathing scale, while still requiring the full rebound.
+	var peek: Dictionary = view.art.peeks[wall.get_instance_id()]
+	var rest = preload("res://scripts/ui/plant_spring.gd")
+	var standing: float = sprite.scale.y / rest.rest(wall, peek, world.now, world.t.HIT_FLASH_DURATION).y
 	if not await _capture(folder, "standing"): return _fail("standing")
 	while wall.bite_hits == 0: await process_frame
 	await create_timer(0.04).timeout
 	if sprite.scale.y > standing * 0.94 or not await _capture(folder, "brace"): return _fail("shell compression")
 	await create_timer(0.35).timeout
-	if not is_equal_approx(sprite.scale.y, standing) or not await _capture(folder, "recover"): return _fail("rebound")
+	var recovered: float = sprite.scale.y / rest.rest(wall, peek, world.now, world.t.HIT_FLASH_DURATION).y
+	if not is_equal_approx(recovered, standing) or not await _capture(folder, "recover"): return _fail("rebound")
 	while world.plants.has(wall.cell): await process_frame
 	await create_timer(0.15).timeout
 	if view.art.plant_strikes.shell_chips.is_empty() or sprite.get_parent().scale.y >= 0.9 or not await _capture(folder, "crumble"):
@@ -50,6 +55,7 @@ func _shell(folder: String, world: MintBattle, view) -> void:
 	await create_timer(0.65).timeout
 	if is_instance_valid(sprite) or not view.art.plant_strikes.shell_chips.is_empty(): return _fail("shell cleanup")
 	print("PASS: two timed bites, shell compression, rebound, crumble and cleanup")
+	await preload("res://tests/scene_cleanup.gd").finish(self,view)
 	quit()
 
 func _show(world: MintBattle):
@@ -102,6 +108,7 @@ func _thorn(folder: String, before: bool, world: MintBattle, view) -> void:
 		await process_frame
 		if view.art.peeks[restored.get_instance_id()].sprite.texture != frames[2]: return _fail("restore shows the true critical portrait")
 	print("PASS: thorn seed, field, damage stages and real reflection")
+	await preload("res://tests/scene_cleanup.gd").finish(self,view)
 	quit()
 
 func _chomp(folder: String, mode: String, before: bool, world: MintBattle, view) -> void:
@@ -216,7 +223,7 @@ func _chomp(folder: String, mode: String, before: bool, world: MintBattle, view)
 				third.x += 235.0
 			boss.x += 128.0
 			await create_timer(0.14).timeout
-			if not await _capture(folder, "slow-apart") or meter.position.y != 2.0 or meter.z_index != 0:
+			if not await _capture(folder, "slow-apart") or meter.position.y != 2.0 or meter.z_index != view.art.LawnMeter.NORMAL_Z:
 				return _fail("separated units use the original foot meters")
 		if ordered:
 			RenderingServer.frame_post_draw.disconnect(inspect)
@@ -251,6 +258,7 @@ func _chomp(folder: String, mode: String, before: bool, world: MintBattle, view)
 		await create_timer(0.66).timeout
 		if loaded.state != "" or not await _capture(folder, "chomp-recovered"): return _fail("original recovery and idle return")
 	print("PASS: %s original bite, immunity and timing" % mode)
+	await preload("res://tests/scene_cleanup.gd").finish(self,view)
 	quit()
 
 func _guards(folder: String, before: bool, world: MintBattle, view) -> void:
@@ -334,6 +342,7 @@ func _guards(folder: String, before: bool, world: MintBattle, view) -> void:
 	if view.art.peeks[plant.get_instance_id()].overlay.visible or not await _capture(folder, "guards-gone"):
 		return _fail("remaining plant visible, broken shield goes away")
 	print("PASS: shield values, original bite allocation and checkpoint")
+	await preload("res://tests/scene_cleanup.gd").finish(self,view)
 	quit()
 
 func _mouth(folder: String, world: MintBattle, view) -> void:
@@ -350,6 +359,7 @@ func _mouth(folder: String, world: MintBattle, view) -> void:
 	await create_timer(0.22).timeout
 	if not await _capture(folder, "mouth-chew") or not view.art.swallowed.is_empty(): return _fail("prey must leave the visual layer after the bite")
 	print("PASS: natural approach, swallowed sprite and cleanup")
+	await preload("res://tests/scene_cleanup.gd").finish(self,view)
 	quit()
 
 func _capture(folder: String, file: String) -> bool:
