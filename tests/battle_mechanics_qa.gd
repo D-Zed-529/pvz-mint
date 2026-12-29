@@ -147,4 +147,5 @@ func _run() -> void:
 	check(w.zombies.size() == 2 and w.zombies[0].id == ELITE.DOG and w.zombies[1].id == ELITE.DOG,
 		"battle spawn mode places the requested dogs")
 	print("BATTLE MECHANICS QA failures=", failures)
+	await preload("res://tests/scene_cleanup.gd").finish(self,scene)
 	quit(0 if failures == 0 else 1)

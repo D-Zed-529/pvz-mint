@@ -8,6 +8,7 @@ const TRANSITIONS := preload("res://assets/combat/vaulter_vault_transitions.png"
 const PORCH := preload("res://assets/combat/vaulter_porch.png")
 const PORCH_TURN := preload("res://assets/combat/vaulter_pole_turn.png")
 const PORCH_EMPTY := preload("res://assets/combat/vaulter_empty_threshold.png")
+const STEP := 14.0
 const GAIT := [0, 1, 2, 1]
 const RELEASE := 0.63
 # Bottom cap and visible shaft axis, in each unscaled crop. The first upper end hides behind the collar.
@@ -75,7 +76,7 @@ static func contact(bite: bool) -> Dictionary:
 
 static func stride(spent: bool, distance: float) -> Dictionary:
 	if run_poses.is_empty(): run_poses = _frames(RUN, RUN_POSES)
-	var step := floori(distance / 14.0)
+	var step := floori(distance / STEP)
 	if spent: return run_poses[3 + step % 2]
 	return run_poses[GAIT[step % GAIT.size()]]
 

@@ -70,6 +70,7 @@ func _film() -> void:
 		if not _lamps(stage.art).is_empty() or not await _capture(folder, "dance-edge-cleared"):
 			return _fail("the small-window edge cue fades with no ground marks left behind")
 		print("PASS: 路缘小窗舞台光的锚点及自然退场")
+		await preload("res://tests/scene_cleanup.gd").finish(self, stage)
 		quit()
 		return
 	var front: MintZombie = lead.followers.front
@@ -161,6 +162,7 @@ func _film() -> void:
 		if upper.position != upper_anchor: return _fail("upper companion keeps its anchor through the bow")
 		print("PASS: lead recoil, fall, pause, bow and exit")
 	print("PASS: 舞王与四名伴舞同刻入场，原位置、咬伤、半血与补召时序")
+	await preload("res://tests/scene_cleanup.gd").finish(self, stage)
 	quit()
 
 func _lamps(layer: Node) -> Array[Node]:

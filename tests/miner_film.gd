@@ -120,6 +120,7 @@ func _film() -> void:
 		if run.coins != amount or world.zombies_defeated != 1 or not view.art.retired_enemies.is_empty():
 			return _fail("defeat, reward and clear")
 		print("PASS: miner emergence, checkpoint, recoil, stride, strike, kneel, pause, reward and cleanup")
+		await preload("res://tests/scene_cleanup.gd").finish(self, view)
 		quit()
 		return
 	boss.x = float(world.t.WINDOW_WIDTH) + 77.0
@@ -134,6 +135,7 @@ func _film() -> void:
 		return _fail("returned miner resumes tunneling on a different lane")
 	if not await _capture(folder, "miner-return"): return _fail("return frame")
 	print("PASS: underground, emergence timing and checkpoint, rightward movement and next tunnel")
+	await preload("res://tests/scene_cleanup.gd").finish(self, view)
 	quit()
 
 func _capture(folder: String, name: String) -> bool:

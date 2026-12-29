@@ -100,6 +100,7 @@ func _run() -> void:
 			return _fail("Mint immunity keeps its existing behavior")
 		if not await _capture("hammer-protected"): return _fail("protected contact frame")
 	print("PASS: natural windup, real impact, short dust, planted recovery, pause, saved windup and unchanged hit rules")
+	await preload("res://tests/scene_cleanup.gd").finish(self, view)
 	quit()
 
 func _wait_for(predicate: Callable) -> bool:

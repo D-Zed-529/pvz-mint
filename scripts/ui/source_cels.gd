@@ -1,7 +1,7 @@
 extends RefCounted
-## Whole character cels redrawn or restored using the supplied GIFs. No per-limb masks,
-## IK or runtime paint. The source delays describe a normal walk. The two
-## mouth poses instead advance off the authoritative simulation's bite clock.
+## Select the authored image for the walk skin or the actual bite clock.
+## Small, quick feet cover a fixed lawn distance per cycle, even after buffs.
+const IMP_CYCLE := 38.0
 const Clock := preload("res://scripts/ui/zombie_bite_clock.gd")
 const CLIPS := {
 	"football": {
@@ -89,10 +89,8 @@ static func sample(view: Dictionary, z: MintZombie, now: float, eating: bool, le
 			var k := clampi(1 + floori((length - 1) * phase), 1, length-1)
 			frame = posmod(start + k, int(clip.count))
 	else:
-		# Convert distance to source time; do not step through reels during
-		# pause, freeze, landing, or a stationary hold.
-		var elapsed := float(view.distance) * 1000.0 / maxf(z.speed, 1.0)
-		frame = mini(int(clip.steps)-1, floori(fposmod(elapsed, float(clip.cycle)) / float(clip.ms)))
+		var cycle := IMP_CYCLE if z.id == "imp" else 32.0
+		frame = floori(fposmod(float(view.distance) / cycle, 1.0) * float(clip.steps))
 		if view.has("throw_at"): frame = 3
 	view["source_pose"] = _pose(z.id, eating, frame, wear)
 	return view.source_pose

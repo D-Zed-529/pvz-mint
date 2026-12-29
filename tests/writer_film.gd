@@ -100,6 +100,7 @@ func _film() -> void:
 		quit(1)
 		return
 	print("PASS: 作家 %s 在实际速度完成演出" % args[0])
+	await preload("res://tests/scene_cleanup.gd").finish(self, view)
 	quit()
 
 func _replant(view, world: MintBattle, folder: String) -> void:
@@ -131,6 +132,7 @@ func _replant(view, world: MintBattle, folder: String) -> void:
 	if world.writer_busy() or not writer.targetable() or writer.center_x() >= at.x - 8 or not await _capture(folder.path_join("passed.png")):
 		return _fail("resumed walking")
 	print("PASS: first row, late wallnut click, midpoint edit and walk past")
+	await preload("res://tests/scene_cleanup.gd").finish(self, view)
 	quit()
 
 func _response(view, world: MintBattle, folder: String, lane: int) -> void:
@@ -170,6 +172,7 @@ func _response(view, world: MintBattle, folder: String, lane: int) -> void:
 	await create_timer(0.35).timeout
 	if not view.art.retired_enemies.is_empty() or not await _capture(path % "clear"): return _fail("clean exit")
 	print("PASS: writer stride, light and heavy response, planted fall, pause, exact reward and removal")
+	await preload("res://tests/scene_cleanup.gd").finish(self, view)
 	quit()
 
 func _capture(path: String) -> bool:

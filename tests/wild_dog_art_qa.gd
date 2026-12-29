@@ -116,4 +116,5 @@ func _run() -> void:
 	_expect(battle.now <= saved_time + 17.1, "pause freezes the game-owned art clock")
 	print("wild dog art ", root.size, " walk=", walk_cels.size(), " windup=", windup.size(),
 		" recover=", recover.size(), " bites=", bite_times)
+	await preload("res://tests/scene_cleanup.gd").finish(self, current_scene)
 	quit(1 if errors else 0)

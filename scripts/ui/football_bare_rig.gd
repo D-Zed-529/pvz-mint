@@ -35,6 +35,9 @@ var mesh := Polygon2D.new()
 const SOLES := [Vector2(508,1154), Vector2(1006,1169)]
 const HELMET := Vector2(605,187)
 const STEP := 64.0
+const Gait := preload("res://scripts/ui/street_gait.gd")
+var previous_travel := 0.0
+var run := 0.0
 var stride := 0.0
 var start_phase := 0.0
 var brace := 0.0
@@ -97,9 +100,10 @@ func sole_world(side: int) -> Vector2:
 func _step(side: int) -> void:
 	var cycle := fposmod(stride + 0.5 * side, 1.0)
 	var swing := maxf(0.0, cycle * 2.0 - 1.0)
-	var along := cycle * 2.0 if cycle < 0.5 else 1.0 - smoothstep(0.0, 1.0, swing)
-	var lift := sin(PI * swing) * (1.0 - brace)
-	var roll := 0.14 * lift
+	var air := Gait.flight(swing)
+	var along := cycle * 2.0 if cycle < 0.5 else 1.0 - air.x
+	var lift := air.y * (1.0 - brace)
+	var roll := (0.12 + 0.10*run) * air.z * (1.0 - brace)
 	var leg: Array = LEGS[side]
 	var thigh := joints[leg[0]]
 	var shin := joints[leg[1]]
@@ -108,7 +112,7 @@ func _step(side: int) -> void:
 	# master's units, so moving it back the same distance cancels world motion.
 	var planted := Vector2(SOLES[side].x - GROUND.x, 0.0)
 	planted.x += lerpf(-STEP, STEP, along) - (25.0 if side else 0.0)
-	planted.y -= 39.0 * lift
+	planted.y -= (35.0 + 20.0*run) * lift
 	var ankle := planted - Vector2(SOLES[side] - JOINTS[leg[2]][2]).rotated(roll)
 	var socket := joints[0].transform * thigh.position
 	var knee := SkinKit.solve_joint(socket, ankle, thigh.length, shin.length, 1.0)
@@ -120,7 +124,10 @@ func draw_pose(travel: float, bite_phase: float, striking: bool, hand: int, froz
 		now := 0.0, hit := 0.0, since_bite := INF, approaching := false) -> void:
 	var dt := 180.0 if last_time < 0.0 else clampf(now - last_time, 0.0, 180.0)
 	last_time = now
+	var distance := absf(travel - previous_travel)
+	previous_travel = travel
 	if frozen: return
+	if dt > 0.0: run = Gait.pace(run, dt, distance / (dt * absf(scale.x)))
 	for part: Bone2D in joints: part.apply_rest()
 	var eating := bite_phase >= 0.0
 	brace = move_toward(brace, float(eating and not approaching), dt / 160.0)
@@ -131,16 +138,16 @@ func draw_pose(travel: float, bite_phase: float, striking: bool, hand: int, froz
 	var step := sin(TAU * stride) * (1.0 - brace)
 	# Plant the cleats even on impact. Transfer weight through the torso,
 	# then close the face guard and glove on the actual damage cue.
-	joints[0].position.y += 8.0 - 7.0 * step * step + 7.0 * drive
-	joints[1].rotation = 0.046 * step - 0.145 * drive + 0.09 * hit
+	joints[0].position.y += 8.0 - (6.0 + 6.0*run) * step * step + 7.0 * drive
+	joints[1].rotation = 0.046 * step - 0.018*run * (1.0 - brace) - 0.145 * drive + 0.09 * hit
 	joints[2].rotation = -0.027 * step - 0.053 * drive + 0.026 * hit
 	joints[3].rotation = -0.055 * step + 0.088 * drive - 0.047 * hit
 	var accent := 0.025 if hand == 1 else -0.025
-	joints[4].rotation = 0.24 + step * 0.11 - (0.44 + accent) * drive
+	joints[4].rotation = 0.24 + step * (0.091 + 0.024*run) - (0.44 + accent) * drive
 	var curl := smoothstep(0.69, 1.0, drive)
 	joints[5].rotation = 0.12 + step * 0.08 - 0.21 * drive + 0.42 * curl
 	joints[6].rotation = -0.11 * drive - 0.25 * curl
-	joints[7].rotation = 0.10 - step * 0.12 + (0.11 - accent) * drive
+	joints[7].rotation = 0.10 - step * (0.094 + 0.025*run) + (0.11 - accent) * drive
 	joints[8].rotation = 0.08 - step * 0.08 + 0.045 * drive
 	joints[16].rotation = 0.16 * (1.0 - smoothstep(20.0, 126.0, since_bite)) if striking else -0.065 * drive
 	for i in 2: _step(i)

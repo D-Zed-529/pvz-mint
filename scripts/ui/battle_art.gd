@@ -2,6 +2,8 @@ extends Node2D
 class_name MintBattleArt
 
 const BodySize := preload("res://scripts/ui/zombie_proportions.gd")
+const StrideSkin := preload("res://scripts/ui/stride_skin.gd")
+const GIANT_STEP := 6.5
 const WildDog := preload("res://scripts/ui/wild_dog_art.gd")
 const BossFinish := preload("res://scripts/ui/boss_finish.gd")
 const MelonHead := preload("res://scripts/ui/watermelon_head_drop.gd")
@@ -1168,12 +1170,14 @@ func _zombie(z: MintZombie) -> void:
 		return
 	var bounds := z.bounds(model.lawn)
 	var foot := projection.point(Vector2(bounds.get_center().x, bounds.end.y))
+	# Collision uses floor(x). Even a slow plantigrade step needs fractional travel.
+	foot.x += (z.x - bounds.position.x) * projection.stretch.x
 	var underground := z.mining in ["burrowing", "emerging"]
 	var rail := EFFECTS + "miner_mound" if underground else ZOMBIES + z.portrait()
 	var extent := Vector2(82, 35) if underground else MintZombieVisuals.zone(z)
 	if z.id == "wild_dog":
 		extent = Vector2(98, 51)
-		foot.x += (z.x - bounds.position.x) * projection.stretch.x + 4.0
+		foot.x += 4.0
 		foot.y += 1.3 * projection.stretch.y
 	if not underground: extent.y = _worker_span(z, foot) if z.worker else BodySize.lawn_span(z, extent.y)
 	var street_walker := not z.worker and MintWalkerVisual.Profiles.BODIES.has(z.id)
@@ -1191,11 +1195,8 @@ func _zombie(z: MintZombie) -> void:
 	if street_walker:
 		# Align the hunched torso with the hitbox. The shoe midpoint trails the chest.
 		# Collision uses floor(x); the distance-driven walk and reach need subpixel travel.
-		foot.x += 16.0 + (z.x - bounds.position.x) * projection.stretch.x
+		foot.x += 16.0
 		extent.y = minf(extent.y, BodySize.STREET)
-	elif (z.worker and not underground) or z.id == "football":
-		# Skeletons need the subpixel distance even while they prepare to bite.
-		foot.x += (z.x - bounds.position.x) * projection.stretch.x
 	if z.id == "football":
 		# Preserve the planted feet while leaving room for the crown's high point.
 		extent.y = minf(extent.y, maxf(96.0, foot.y - 82.0))
@@ -1226,10 +1227,23 @@ func _zombie(z: MintZombie) -> void:
 	if not posed_hit: _hit_reaction(view, node, z.hit_until)
 	node.z_index = 110 if z.boss and z.id != "backup_dancer" else 0
 	node.visible = z.mining != "returning"
-	var speed := 0.0 if is_nan(view.last_x) else absf(z.x - float(view.last_x))
-	view.last_x = z.x
-	view.distance += speed
 	var freeze := model.now < z.freeze_until and not _writer_invincible(z)
+	var dt := maxf(0.0, model.now - float(view.get("motion_time", model.now)))
+	var lane := z.ground_lane()
+	var dy := 90.0 * (lane - float(view.get("motion_lane",lane))) if z.migration_to_row >= 0 else 0.0
+	var travel := 0.0 if freeze or is_nan(view.last_x) else Vector2(z.x - float(view.last_x),dy).length()
+	# A checkpoint relocation or a lane teleport is not a sprint.
+	if travel > maxf(32.0, z.speed*dt*0.002): travel = 0.0
+	view.last_x = z.x
+	view.motion_time = model.now
+	view.motion_lane = lane
+	view.distance += travel
+	var skin: StrideSkin = view.get("stride_skin")
+	var held := freeze and skin != null and skin.visible
+	# Restore only the source tint while selecting a cel. Keeping the skin
+	# visible avoids invalidating the full skeleton twice per render tick.
+	if skin != null and skin.visible: skin.body.self_modulate = skin.ink
+	view.walk_pitch = 0.0
 	var bite_age := model.now - float(view.get("final_bite_at", -INF))
 	var finishing_bite := bite_age < 145.0 and not freeze
 	var bite_now := not freeze and z.visual_bite_at == model.now
@@ -1246,8 +1260,12 @@ func _zombie(z: MintZombie) -> void:
 		height = minf(duration * 0.24, maxf(25.0, headroom * 0.35)) * falling
 	var wing := Vector2.ZERO
 	if z.id == "winged":
-		if freeze: stroke = float(view.get("wing_stroke", stroke))
-		else: view["wing_stroke"] = stroke
+		if view.has("wing_stroke"):
+			stroke = view.wing_stroke
+			if not freeze:
+				# Wings still need lift when blocked. Only propulsion follows travel.
+				stroke = fposmod(stroke + 0.70*dt/1050.0 + 0.30*travel/23.1, 1.0)
+		view.wing_stroke = stroke
 		wing = BodySize.wing_flight(foot.y, stroke)
 		height += wing.y
 		view["wing_lift"] = height
@@ -1390,11 +1408,7 @@ func _zombie(z: MintZombie) -> void:
 		if z.id == "newspaper" and walker.figure.visible:
 			BossFinish.ink(walker.figure, walker.figure.texture, glow)
 		if z.id == "newspaper" and z.action_at < 0.0 and not z.attacking and not finishing_bite and not walker.paper_feeding:
-			var stride := MintWalkerVisual.PAPER_RAGE_STEP if z.upgraded else MintWalkerVisual.PAPER_STEP
-			var progress := fposmod(walker.distance, stride)
-			# Counter lawn travel through the planted half-step, then transfer to the other boot.
-			var hold := minf(progress, stride * 0.47) - stride * 0.235
-			walker.position.x -= z.direction() * projection.stretch.x * hold
+			view.walk_pitch = MintWalkerVisual.PAPER_RAGE_STEP if z.upgraded else MintWalkerVisual.PAPER_STEP
 		sprite.hide()
 		if walker.gear_changed != null:
 			var release := to_local(walker.gear_dropped_at)
@@ -1423,6 +1437,7 @@ func _zombie(z: MintZombie) -> void:
 			pose = WingedGlide.pose(beat, brake, BiteClock.phase(z, model.now), BiteClock.first(z), life_bite)
 			view["wing_pose"] = pose
 			if bite_now: view["bite_pose_at"] = model.now
+		if brake <= 0.0 and not life_bite: view.walk_pitch = 0.5
 		sprite.texture = pose.texture
 		var zoom := wing.x * 372.0 / float(pose.span)
 		view.visual_height = zoom * float(pose.span)
@@ -1455,8 +1470,9 @@ func _zombie(z: MintZombie) -> void:
 		var frames := MintZombieVisuals.frames(z.portrait()) if not underground else []
 		var runner_pose := {}
 		if z.id == "exploder":
+			view.walk_pitch = 15.0
 			var gait := MintZombieVisuals.EXPLODER_STEPS
-			var step: int = gait[posmod(floori(float(view.distance) / 15.0), gait.size())]
+			var step: int = gait[posmod(floori(float(view.distance) / float(view.walk_pitch)), gait.size())]
 			runner_pose = MintZombieVisuals.exploder_walk()[step]
 			sprite.texture = runner_pose.texture
 		elif not frames.is_empty():
@@ -1503,6 +1519,22 @@ func _zombie(z: MintZombie) -> void:
 			view.meter.add_theme_stylebox_override("fill", hfill)
 			view["hypno_meter_styled"] = true
 	_zombie_status(view, z, height, node.visible and z.airdrop_until < 0.0 and not underground)
+	if (held or view.walk_pitch > 0.0) and z.airdrop_until < 0.0 and not underground:
+		var body: Sprite2D = view.rig.figure if z.id == "newspaper" else sprite
+		if skin == null:
+			skin = StrideSkin.new()
+			skin.bind(body, z.id)
+			view.stride_skin = skin
+		var distance: float = view.rig.distance if z.id == "newspaper" else view.distance
+		if z.id == "winged": distance = stroke
+		var pitch := maxf(0.5,view.walk_pitch)
+		skin.advance(z, distance/pitch, pitch, projection.stretch.x, travel/maxf(dt,0.01), dt, freeze)
+		if z.id == "gargantuar" and view.has("giant_rider") and view.giant_rider.visible:
+			var ribs := skin.joints[1]
+			var seat: Vector2 = skin.to_local(view.giant_rider.global_position)
+			view.giant_rider.global_position = ribs.to_global(ribs.get_skeleton_rest().affine_inverse() * seat)
+	elif skin != null and skin.visible:
+		skin.hide()
 
 func _sync_boss_foot_meter(view: Dictionary, z: MintZombie, shown: bool) -> void:
 	var ratio := clampf(z.life / maxf(1.0, z.max_life), 0.0, 1.0)
@@ -1559,6 +1591,7 @@ func _wild_dog(view: Dictionary, z: MintZombie, bounds: Rect2, lift: float, froz
 		view["dog_cel"] = cel
 		if biting_now: view["bite_pose_at"] = model.now
 	sprite.show()
+	if cel < 16: view.walk_pitch = WildDog.STRIDE_DISTANCE * 0.5
 	sprite.texture = WildDog.cel(cel)
 	sprite.flip_h = z.direction() > 0
 	sprite.scale = Vector2.ONE * WildDog.ZOOM
@@ -1681,6 +1714,8 @@ func _sync_coin_pops(delta: float) -> void:
 func _reel_actor(view: Dictionary, z: MintZombie, span: float, lift: float, frozen: bool, glow: float, finishing: bool, lead: float) -> Vector2:
 	var sprite: Sprite2D = view.sprite
 	var pose := SourceCels.sample(view, z, model.now, z.attacking or finishing, lead, frozen)
+	if z.id == "imp" and not pose.eat and not view.has("throw_at"):
+		view.walk_pitch = SourceCels.IMP_CYCLE * 0.5
 	var zoom := span / float(pose.span)
 	var side := -float(z.direction())
 	sprite.show()
@@ -1758,7 +1793,6 @@ func _giant(view: Dictionary, z: MintZombie, frozen: bool, glow: float) -> void:
 	sprite.flip_h = false
 	sprite.modulate = Color("#b2cdef") if frozen else Color.WHITE
 	sprite.rotation = 0.0
-	var bounce := 0.0
 	if stage >= 0:
 		var swung := GiantSwing.pose(stage)
 		sprite.texture = swung.texture
@@ -1770,16 +1804,14 @@ func _giant(view: Dictionary, z: MintZombie, frozen: bool, glow: float) -> void:
 		anchor = Vector2(71.0 if windup else 292.0, sprite.texture.get_height() - 4.0)
 		if windup: sprite.rotation = sin(left * 0.004) * 0.016
 	else:
-		var stride := float(view.distance) / 6.5
+		var stride := float(view.distance) / GIANT_STEP
 		var step := posmod(floori(stride) + 2, 3)
-		var shift := sin(PI * fposmod(stride, 1.0))
+		view.walk_pitch = GIANT_STEP
 		zoom = BodySize.giant_zoom(z.row, root.position.y, 0.274, BodySize.GIANT_STRIDE_CROWN[step])
 		sprite.texture = MintZombieVisuals.giant_step(step)
 		anchor = Vector2(STRIDE_TOE[step], MintZombieVisuals.GIANT_ROOTS[step].y)
-		bounce = shift * (2.6 if step == 2 else 1.3)
-		sprite.rotation = (0.017 if step == 2 else -0.012) * shift
 	sprite.scale = Vector2.ONE * zoom
-	sprite.position = ((sprite.texture.get_size() * 0.5 - anchor) * zoom).rotated(sprite.rotation) + Vector2(toe,-bounce)
+	sprite.position = ((sprite.texture.get_size() * 0.5 - anchor) * zoom).rotated(sprite.rotation) + Vector2(toe,0)
 	view["giant_toe"] = root.position.x + toe
 	view.shadow.position.x += toe + 47.0
 	view.meter.position.x = toe + 29.0
@@ -1825,7 +1857,7 @@ func _sync_giant_rider(view: Dictionary, z: MintZombie, body: Sprite2D, stage: i
 		seat = Vector2(114.0, -56.0)
 		tilt = 0.06
 	else:
-		var stride := float(view.distance) / 6.5
+		var stride := float(view.distance) / GIANT_STEP
 		var step := posmod(floori(stride) + 2, 3)
 		var back_seats := [Vector2(66.0, -34.0), Vector2(68.0, -36.0), Vector2(64.0, -38.0)]
 		seat = back_seats[step]
@@ -2170,8 +2202,7 @@ func _miner(view: Dictionary, z: MintZombie, frozen: bool, glow: float, approach
 		if contact and z.visual_bite_at == model.now: view["bite_pose_at"] = model.now
 		var origin: Vector2 = pose.origin
 		var zoom := _miner_zoom(foot, pose)
-		var lap := float(view.distance) / 13.0
-		var bob := 0.0 if strike or frozen else sin(lap * PI) * sin(lap * PI) * 1.5
+		if not strike and recoil <= 0.04 and not z.attacking: view.walk_pitch = MintBossStoryArt.MINER_STEP
 		var base_exit := projection.point(Vector2(model.lawn.origin.x + 6.0, 0)).x
 		var exit_x := float(view.get("miner_exit_x", base_exit))
 		var exit_inset := float(view.get("miner_exit_inset", mouth - base_exit if empty_lane else 0.0))
@@ -2181,7 +2212,7 @@ func _miner(view: Dictionary, z: MintZombie, frozen: bool, glow: float, approach
 		sprite.texture = pose.texture
 		sprite.scale = Vector2.ONE * zoom
 		sprite.rotation = -0.074 * recoil
-		sprite.position = ((sprite.texture.get_size() * 0.5 - origin) * zoom).rotated(sprite.rotation) + Vector2(inset, -bob)
+		sprite.position = ((sprite.texture.get_size() * 0.5 - origin) * zoom).rotated(sprite.rotation) + Vector2(inset, 0)
 		view.shadow.position.x += inset
 		if not strike:
 			view.shadow.position.x += clampf(float(pose.shoe) * zoom * 0.22, -9.0, 9.0)
@@ -2338,9 +2369,7 @@ func _writer(view: Dictionary, z: MintZombie, extent: Vector2, frozen: bool, glo
 			tilt = -0.025 * sin(PI * stroke)
 			sink = 2.0 * sin(PI * stroke)
 	elif not frozen:
-		var step := sin(fmod(float(view.distance) / MintBossStoryArt.WRITER_STEP, 1.0) * PI)
-		tilt = -0.012 * step
-		sink = 1.7 * step
+		if z.hit_until <= model.now: view.walk_pitch = MintBossStoryArt.WRITER_STEP
 		if z.hit_until > view.hit_mark:
 			view.hit_mark = z.hit_until
 			view["writer_braced"] = float(view.get("writer_hp", z.life)) - z.life >= float(model.t.BULLET_DAMAGE) * 2.0
@@ -2377,6 +2406,7 @@ func _vaulter(view: Dictionary, z: MintZombie, span: float, lift: float, progres
 		pose = MintVaulterArt.vault(progress)
 	else:
 		pose = MintVaulterArt.stride(z.upgraded or setting > 0.0, view.distance)
+		if setting <= 0.0: view.walk_pitch = MintVaulterArt.STEP
 	var zoom := span / float(pose.span)
 	if braced:
 		var stance := span * (176.0 / 785.0)
@@ -2569,12 +2599,6 @@ func _fold_canopy(view: Dictionary, origin: Vector2) -> void:
 	canopy.modulate.a = 1.0 - smoothstep(0.72, 1.0, fold)
 	if fold >= 1.0: canopy.hide()
 
-# Grounded steps are sampled from the same travel as the cel. Ice stops
-# the distance, not the lean; slowing still advances it. x = angle, y = rise.
-static func _stride_motion(beat: float, tilt: float, lift: float, squared := false) -> Vector2:
-	var wave := sin(beat * PI)
-	return Vector2(tilt * wave, lift * (wave * wave if squared else absf(wave)))
-
 func _release_football_chip(fracture: Vector2, ground: float) -> Sprite2D:
 	var fragment := Sprite2D.new()
 	fragment.texture = preload("res://assets/combat/mint_football_loose_helmet.svg")
@@ -2683,6 +2707,7 @@ func _hide_live_readouts(view: Dictionary) -> void:
 	if view.has("hypno_eyes"): (view.hypno_eyes as Node2D).hide()
 
 func _begin_defeat(view: Dictionary) -> void:
+	if view.has("stride_skin"): view.stride_skin.release()
 	# A thrown imp can die between two draws. Only a visible retiring
 	# actor will parent and eventually free this Node2D.
 	if view.get("burned", false): view["ash"] = AshFall.new()
@@ -3457,9 +3482,7 @@ func _dancer(view: Dictionary, z: MintZombie, span: float, height: float, frozen
 	if held:
 		pose = view.dance_pose
 	elif not posed:
-		var motion := _stride_motion(beat, 0.041 if lead else 0.026, 3.4 if lead else 0.0)
-		tilt = motion.x
-		shift.y -= motion.y
+		if not lead or z.hit_until <= model.now: view.walk_pitch = LEAD_BEAT_DISTANCE if lead else 16.0
 	if not frozen:
 		if summoning:
 			tilt = -0.052 * sin(PI * cue / (620.0 if lead else 560.0))

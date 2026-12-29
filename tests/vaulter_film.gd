@@ -165,6 +165,7 @@ func _film() -> void:
 		if roof < 79.0 or body.scale.y < size_floor or not await _capture(folder, "vaulter-top-lane"):
 			return _fail("top-lane vault crown y %.1f and scale %.3f (minimum %.3f)" % [roof, body.scale.y, size_floor])
 	print("PASS: original one-time vault, midair checkpoint, landing and second-wall bite")
+	await preload("res://tests/scene_cleanup.gd").finish(self, view)
 	quit()
 
 func _ticks(battle: MintBattle, count := 1) -> void:

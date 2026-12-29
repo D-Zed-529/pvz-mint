@@ -432,9 +432,10 @@ func update_pose(gait, meal, hit: float, suspended: float, sway: float, lower_to
 	var lean: float = reach * pluck * (1.0 - lift)
 
 	# Pelvis is lowest at double support, rising over the loaded leg.
-	var bob := 15.0 - 10.0 * step * step + g_contact * (4.0 + 10.0 * lean + 4.0 * chew)
+	var run: float = gait.run * (1.0 - g_contact)
+	var bob := 15.0 - (9.0 + 8.0*run) * step * step + g_contact * (4.0 + 10.0 * lean + 4.0 * chew)
 	var hip_pos := HIP_REST + Vector2(-14.0 * clench * reach - 7.0 * lean, bob)
-	var torso_rot: float = -0.045 - 0.085 * lean + 0.11 * hit + 0.032 * step + g_breath * 1.4
+	var torso_rot: float = -0.045 - 0.037*run - 0.085 * lean + 0.11 * hit + 0.032 * step + g_breath * 1.4
 	if suspended > 0.01:
 		torso_rot = lerpf(torso_rot, sway * 0.0028, suspended)
 	var sole_b: Vector3 = gait.sole(0, 0.0)
