@@ -77,7 +77,9 @@ func _film() -> void:
 	var front_sprite: Sprite2D = stage.art.peeks[front.get_instance_id()].sprite
 	var crew_steps := {}
 	var lead_shift := -1.0
-	var crossfade_seen := false
+	var skeleton_seen := false
+	var last_sole := Vector2.INF
+	var last_support := -1
 	var watch_until := world.now + 2150.0
 	var walk_frame: Texture2D = null if baseline else MintFittedWalkerArt.frames("dancing")[1].texture
 	while world.now < watch_until:
@@ -85,14 +87,22 @@ func _film() -> void:
 		if not baseline and lead_sprite.texture == walk_frame and lead_shift < 0.0:
 			var art: Dictionary = stage.art.peeks[lead.get_instance_id()]
 			lead_shift = art.distance
-			crossfade_seen = art.lead_previous.visible and lead_sprite.modulate.a < 1.0
+			skeleton_seen = art.stride_skin.visible and lead_sprite.self_modulate.a==0.0
+		if not baseline:
+			var rig = stage.art.peeks[lead.get_instance_id()].get("stride_skin")
+			if rig != null and rig.visible:
+				var sole: Vector2 = rig.sole_world(rig.support)
+				if last_support == rig.support and last_sole.distance_to(sole) > 0.01:
+					return _fail("lead must keep the loaded shoe planted across cel changes")
+				last_sole = sole
+				last_support = rig.support
 		await process_frame
 	if not baseline and crew_steps.size() < 3:
 		return _fail("companion walk must show three distinct silhouettes")
 	if args.has("counterstep") and not crew_steps.has(MintFittedWalkerArt.crew_walk(2).texture):
 		return _fail("the opposite-shoulder stride is shown during real movement")
-	if not baseline and (absf(lead_shift - 26.0) > 1.4 or not crossfade_seen):
-		return _fail("the lead's slower 26-pixel visual beat must blend from the old pose")
+	if not baseline and (absf(lead_shift - 26.0) > 1.4 or not skeleton_seen):
+		return _fail("the lead must stay on the continuous rig at the 26-pixel pose boundary")
 	if not await _capture(folder, "dance-walk"):
 		return _fail("save walking screenshot")
 	var walk_speed := lead.speed

@@ -1,5 +1,5 @@
 extends SceneTree
-## Sample the live atlas skins through a change of pace and a hard freeze.
+## Sample the live rigs through a change of pace and a hard freeze.
 const Rig := preload("res://scripts/ui/stride_skin.gd")
 const CAST := ["newspaper", "newspaper_angry", "imp", "pole_vault", "pole_vault_no_pole",
 	"exploder", "miner", "writer", "gargantuar", "dancer", "backup_dancer", "wild_dog", "winged"]
@@ -36,7 +36,8 @@ func _run() -> void:
 	var range_y := {}
 	var footprints := {}
 	var drift := {}
-	for t in 156:
+	var contacts := {}
+	for t in 315:
 		battle.now += DT * 1000.0
 		var freeze := t >= 107 and t < 118
 		for z in list:
@@ -51,7 +52,13 @@ func _run() -> void:
 			if t < 2: continue
 			check(rig!=null and rig.visible,kind,"missing walking rig")
 			if rig == null: continue
-			check(rig.mesh.texture!=null and rig.mesh.self_modulate.a>0.0 and rig.body.self_modulate.a==0.0,kind,"missing or double paint")
+			check(rig.body.self_modulate.a==0.0 and rig.modulate.a>0.0,kind,"missing or double paint")
+			if kind != "winged" and t == 2:
+				var count := 4 if kind=="wild_dog" else 2
+				check(rig.legs.size()==count and rig.pieces.size()>=count*3+2,kind,"missing cutouts")
+				for part in rig.pieces:
+					check(part.get_parent() is Bone2D and part.texture!=null,kind,"unbound part")
+					check(Geometry2D.triangulate_polygon(part.polygon).size()==3*(part.polygon.size()-2),kind,"invalid cutout")
 			var pose: Array[Transform2D] = []
 			for joint in rig.joints: pose.append(joint.transform)
 			if last.has(kind):
@@ -61,15 +68,29 @@ func _run() -> void:
 			var y := rig.joints[0].position.y
 			var span: Vector2 = range_y.get(kind, Vector2(y,y))
 			range_y[kind] = Vector2(minf(y,span.x),maxf(y,span.y))
-			if t%2 == 0: _mesh(kind, rig)
-			if rig.support >= 0:
-				var shoe := rig.joints[5 + rig.support*3]
-				var old: Dictionary = footprints.get(kind,{})
-				if old.get("cel") == rig.cel and old.support == rig.support:
-					var slip := absf(shoe.global_position.x-float(old.x))
+			if kind == "winged":
+				if t%2 == 0: _mesh(kind, rig)
+				continue
+			for side in rig.legs.size():
+				for n in [4,5]:
+					var joint := rig.joints[n+side*3]
+					check(joint.position.is_equal_approx(joint.rest.origin),kind,"bone length changed")
+				var stamp := kind+str(side)
+				var at := rig.sole_world(side)
+				var stance := fposmod(rig.phase+side*0.5+(0.57 if side>=2 else 0.0),1.0)<0.5
+				if not stance:
+					footprints.erase(stamp)
+					continue
+				check(absf(v.node.to_local(at).y)<0.01,kind,"support sole off lawn")
+				if footprints.has(stamp):
+					# Compare to the first planted position through every cel
+					# cut and pace change, not just consecutive frame deltas.
+					var slip := at.distance_to(footprints[stamp])
 					check(slip < 0.01,kind,"loaded shoe sliding")
 					drift[kind] = maxf(float(drift.get(kind,0.0)),slip)
-				footprints[kind] = {"cel":rig.cel,"support":rig.support,"x":shoe.global_position.x}
+				else:
+					footprints[stamp] = at
+					contacts[stamp] = true
 		if t==66:
 			stage._process(0.0)
 			for i in list.size():
@@ -79,6 +100,7 @@ func _run() -> void:
 				for j in rig.joints.size(): check(rig.joints[j].transform == last[CAST[i]][j],CAST[i],"paused")
 	for key: String in range_y:
 		var span: Vector2 = range_y[key]
+		if key!="winged": check(contacts.has(key+"0") and contacts.has(key+"1"),key,"did not alternate support")
 		check(span.y-span.x > 3.0,key,"no weight transfer")
 	for z in list:
 		var v: Dictionary = stage.art.peeks[z.get_instance_id()]
@@ -86,9 +108,9 @@ func _run() -> void:
 		var skin: Rig = v.stride_skin
 		skin.release()
 		check(not skin.visible and skin.body.self_modulate.a > 0.0,z.id,"action handoff")
-	print("Mesh cells ",cells," support delta per tick ",drift)
+	print("Mesh cells ",cells," max planted drift ",drift)
 	await preload("res://tests/scene_cleanup.gd").finish(self,stage)
-	if failures.is_empty(): print("PASS: ",CAST.size()," atlas walks, speed, freeze, pause, handoff and mesh winding")
+	if failures.is_empty(): print("PASS: ",CAST.size()," costumes, speed, freeze, pause, handoff and mesh winding")
 	quit(int(not failures.is_empty()))
 
 func _mesh(kind: String, rig: Rig) -> void:

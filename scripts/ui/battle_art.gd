@@ -1491,7 +1491,6 @@ func _zombie(z: MintZombie) -> void:
 			var offset := (sprite.texture.get_size() * 0.5 - Vector2(runner_pose.origin)) * zoom
 			sprite.scale = Vector2.ONE * zoom
 			sprite.position = Vector2(offset.x * planted_side, offset.y - height)
-			view.shadow.position.x += clampf(float(runner_pose.shoe) * zoom * planted_side * 0.28, -13.0, 13.0)
 		sprite.rotation = (-0.08 * sin(phase) if z.attacking and not freeze else 0.0) if not underground else 0.0
 		if not runner_pose.is_empty():
 			sprite.rotation = 0.0
@@ -1521,18 +1520,27 @@ func _zombie(z: MintZombie) -> void:
 	_zombie_status(view, z, height, node.visible and z.airdrop_until < 0.0 and not underground)
 	if (held or view.walk_pitch > 0.0) and z.airdrop_until < 0.0 and not underground:
 		var body: Sprite2D = view.rig.figure if z.id == "newspaper" else sprite
+		var costume := z.portrait() if z.id in ["pole_vault","newspaper","dancer"] else z.id
+		if skin != null and skin.key != costume and not held:
+			skin.hide()
+			skin.queue_free()
+			skin = null
 		if skin == null:
 			skin = StrideSkin.new()
-			skin.bind(body, z.id)
+			skin.bind(body, costume, view.visual_height)
 			view.stride_skin = skin
-		var distance: float = view.rig.distance if z.id == "newspaper" else view.distance
-		if z.id == "winged": distance = stroke
-		var pitch := maxf(0.5,view.walk_pitch)
-		skin.advance(z, distance/pitch, pitch, projection.stretch.x, travel/maxf(dt,0.01), dt, freeze)
+		var anchor := Vector2(0,-height)
+		match z.id:
+			"gargantuar": anchor.x = view.giant_toe - node.position.x + 47.0
+			"miner": anchor.x = view.get("miner_inset",0.0)
+			"imp": anchor.x = float(view.source_pose.offset) * -z.direction()
+			"backup_dancer": anchor.x = -16.0 if view.upper_dancer else 0.0
+			"newspaper": anchor.x = 2.0 * z.direction()
+		skin.advance(node, z.direction(), anchor, travel*projection.stretch.x, dt, freeze, stroke)
 		if z.id == "gargantuar" and view.has("giant_rider") and view.giant_rider.visible:
-			var ribs := skin.joints[1]
-			var seat: Vector2 = skin.to_local(view.giant_rider.global_position)
-			view.giant_rider.global_position = ribs.to_global(ribs.get_skeleton_rest().affine_inverse() * seat)
+			var rider: Sprite2D = view.giant_rider
+			var seat := skin.joints[1].to_global(Vector2(71,-73))
+			rider.global_position = seat - rider.transform.basis_xform(Vector2(92,196) - rider.texture.get_size()*0.5)
 	elif skin != null and skin.visible:
 		skin.hide()
 
@@ -2214,8 +2222,6 @@ func _miner(view: Dictionary, z: MintZombie, frozen: bool, glow: float, approach
 		sprite.rotation = -0.074 * recoil
 		sprite.position = ((sprite.texture.get_size() * 0.5 - origin) * zoom).rotated(sprite.rotation) + Vector2(inset, 0)
 		view.shadow.position.x += inset
-		if not strike:
-			view.shadow.position.x += clampf(float(pose.shoe) * zoom * 0.22, -9.0, 9.0)
 		view.meter.position.x = -18.0 + inset
 		if view.has("miner_mound"):
 			var remaining := clampf((float(view.dirt_until) - model.now) / 270.0, 0.0, 1.0)
@@ -2390,7 +2396,6 @@ func _writer(view: Dictionary, z: MintZombie, extent: Vector2, frozen: bool, glo
 	sprite.rotation = tilt
 	sprite.position = ((sprite.texture.get_size() * 0.5 - origin) * zoom).rotated(tilt) + Vector2(0, sink)
 	sprite.modulate = Color("#b2cdef") if frozen else Color.WHITE
-	view.shadow.position.x += clampf(float(pose.shoe) * zoom * 0.23, -10.0, 10.0)
 	_finish_figure(sprite, glow)
 
 func _vaulter(view: Dictionary, z: MintZombie, span: float, lift: float, progress: float, frozen: bool, glow: float, finishing: bool, lead: float) -> void:
@@ -3496,10 +3501,14 @@ func _dancer(view: Dictionary, z: MintZombie, span: float, height: float, frozen
 	if view.has("thaw_blend") and (posed or glow > 0.0 or frozen):
 		view.lead_previous.hide()
 		view.erase("thaw_blend")
-	if eating or held:
+	# The continuous rig needs a blend only when returning from a gesture.
+	# Blending the obsolete walking cel would draw a second pair of legs.
+	var walking: bool = view.walk_pitch > 0.0 and not thaw and not view.has("thaw_blend")
+	if eating or held or (walking and not view.has("dance_pose") and not view.get("lead_blending",false)):
 		if view.has("lead_previous"): view.lead_previous.hide()
 	elif lead or thaw or view.has("thaw_blend"):
 		tint.a = _lead_transition(view, pose.texture, tint, glow, thaw)
+		view["lead_blending"] = walking and tint.a < 1.0
 	if lead:
 		if z.attacking and z.blocked != null:
 			var gap: float = view.node.position.x - projection.point(z.blocked.bounds.get_center()).x
@@ -3556,7 +3565,7 @@ func _lead_transition(view: Dictionary, incoming: Texture2D, tint: Color, flash:
 		view.node.move_child(former, live.get_index())
 		view["lead_previous"] = former
 		if not thaw: return 1.0
-	if live.texture != incoming and not view.has("thaw_blend"):
+	if live.texture != incoming and not view.has("thaw_blend") and not view.get("lead_blending",false):
 		if flash > 0.0:
 			former.hide()
 			return 1.0

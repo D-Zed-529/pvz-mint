@@ -1,56 +1,202 @@
 extends Skeleton2D
-## Interpolate within the original hand-drawn running poses. Coordinates are
-## thousandths of the current atlas cell, independent of viewport and zoom.
+## Rigid painted cutouts for ground travel. Only the wings use a deforming
+## atlas mesh. Combat cels remain available for bite, skill and defeat poses.
 const SkinKit := preload("res://scripts/ui/painted_skin.gd")
 const Gait := preload("res://scripts/ui/street_gait.gd")
+const Patterns := preload("res://scripts/ui/stride_parts.gd")
 const CENTER := Vector2(500, 500)
 const GRID := Vector2i(16, 20)
-# The weight-bearing shoe in each drawing in playback order. Index 0 is
-# screen left in the source image, before hypnosis or other mirroring.
-const LOAD := {
-	"newspaper":[1,0,1,0], "newspaper_angry":[0,0,0,0],
-	"exploder":[0,1,0,1], "pole_vault":[0,1,0,1], "pole_vault_no_pole":[0,1],
-	"dancing":[0,0,0,0], "backup_dancer":[0,0,0,0],
-	"writer":[1,0,0,0], "miner":[1,1,0,1], "gargantuar":[1,0,0],
-}
-# Horizontal face centres measured from the painted root in percent of
-# height, in the same order as LOAD. The returning pose has its own slot.
-const FACE := {
-	"newspaper":[-9,3,-11,3], "newspaper_angry":[-12,-5,-11,-5],
-	"exploder":[-22,-17,-24,-17], "pole_vault":[-10,-5,-9,-5],
-	"pole_vault_no_pole":[-13,-4], "dancing":[5,1,-2,1],
-	"backup_dancer":[-2,-7,-4,-7], "writer":[-3,-4,-7,-4],
-	"miner":[11,13,12,11], "gargantuar":[14,21,13]
-}
 static var bindings := {}
-var joints: Array[Bone2D]
-var mesh := Polygon2D.new()
-var cel: Texture2D
-var body: Sprite2D
-var ink := Color.WHITE
-var run := 0.0
-var support := -1
+var mesh: Polygon2D
 var uv_cache := {}
+var body: Sprite2D
+var flight_cel: Texture2D
+var ink := Color.WHITE
+var key: String
+var joints: Array[Bone2D]
+var pieces: Array[Polygon2D]
+var pattern: Dictionary
+var legs: Array[Dictionary]
+var support := -1
+var run := 0.0
+var phase := 0.0
+var half_step := 0.0
+var forward := -1.0
+var fit := 1.0
 
-func bind(sprite: Sprite2D, kind: String) -> void:
+func release() -> void:
+	if visible:
+		body.self_modulate = ink
+		hide()
+
+func bind(sprite: Sprite2D, costume: String, span: float) -> void:
 	body = sprite
 	body.add_child(self)
+	key = costume
+	if key == "winged":
+		_bind_flight()
+		return
+	pattern = Patterns.pattern(key)
+	fit = span / float(pattern.height)
+	forward = 1.0 if pattern.get("right",false) else -1.0
+	var center: Vector2 = pattern.center
+	var neck: Vector2 = pattern.neck
+	var spine := center.lerp(neck,0.44)
+	var specs := [["Pelvis",-1,center,spine],["Chest",0,spine,neck],["Head",1,neck,pattern.top]]
+	var count := 4 if key == "wild_dog" else 2
+	for i in count:
+		var part: Dictionary = pattern.leg if i < 2 else pattern.rear
+		var hip: Vector2 = part.hip
+		var top: Vector2 = part.knee - hip
+		var bottom: Vector2 = part.ankle - part.knee
+		var joint := specs.size()
+		var pivot: Vector2 = center + Vector2.RIGHT * pattern.separation * 0.58 * (1 if i%2 else -1)
+		if count == 4: pivot = hip
+		var label := ["Far","Near","FarBack","NearBack"][i] as String
+		specs.append([label+"Thigh",0,pivot,pivot+top])
+		specs.append([label+"Shin",joint,pivot+top,pivot+top+bottom])
+		specs.append([label+"Boot",joint+1,pivot+top+bottom,pivot+top+bottom+Vector2(30*forward,part.depth)])
+		legs.append({"length":top.length()+bottom.length(), "depth":part.depth, "level":part.level})
+	half_step = legs[0].length * (0.42 if count == 4 else 0.38)
+	for arm: Array in pattern.get("arms",[]):
+		specs.append(["Arm"+str(specs.size()),1,arm[0],arm[0]+Vector2.DOWN*80])
+	if pattern.has("tail"):
+		specs.append(["Tail",1,pattern.tail[0],pattern.tail[0]+Vector2.RIGHT*90])
+	joints = SkinKit.joints_for(self, specs, center)
+	use_parent_material = true
+	for bone in joints: bone.use_parent_material = true
+	for i in count*3: joints[3+i].show_behind_parent = true
+	# Both legs sit behind the jacket. Lower limbs draw first so the cuffs
+	# cover the pivot without needing a stretchable bridge across the knee.
+	for i in count:
+		var part: Dictionary = pattern.leg if i < 2 else pattern.rear
+		var cloth: Texture2D = pattern.get("leg_texture",pattern.texture)
+		var n := 3+i*3
+		if pattern.has("lining"):
+			_cut(n,part.hip,pattern.lining,cloth,i%2==0)
+			pieces.back().polygon = PackedVector2Array([Vector2(-40,-5),Vector2(24,-10),
+				Vector2(50,20),Vector2(44,65),Vector2(-3,72),Vector2(-32,39)])
+			# Draw the lining behind both the cuff and painted thigh.
+			joints[n].move_child(pieces.back(),0)
+			pieces.back().show_behind_parent = true
+		_cut(n+2,part.ankle,part.boot,cloth,i%2==0)
+		_cut(n+1,part.knee,part.lower,cloth,i%2==0)
+		_cut(n,part.hip,part.upper,cloth,i%2==0)
+	_cut(1,spine,pattern.shirt,pattern.texture)
+	_cut(2,neck,pattern.face,pattern.texture)
+	var index := 3+count*3
+	for arm: Array in pattern.get("arms",[]):
+		_cut(index, arm[0], arm[2], pattern.texture)
+		index += 1
+	if pattern.has("tail"): _cut(index,pattern.tail[0],pattern.tail[1],pattern.texture)
+	if pattern.has("item"): _cut(1,spine,pattern.item,pattern.texture)
+
+func _cut(index: int, pivot: Vector2, outline: Array, source: Texture2D, far := false) -> void:
+	var part := Polygon2D.new()
+	var region := Rect2(Vector2.ZERO, source.get_size())
+	if source is AtlasTexture:
+		region = source.region
+		part.texture = source.atlas
+	else:
+		part.texture = source
+	var vertices := PackedVector2Array()
+	var uv := PackedVector2Array()
+	for i in range(0,outline.size(),2):
+		var pt := Vector2(outline[i],outline[i+1])
+		vertices.append(pt-pivot)
+		uv.append(region.position + (pt*(region.size.y/400.0)).clamp(Vector2.ONE*0.5,region.size-Vector2.ONE*0.5))
+	part.polygon = vertices
+	part.uv = uv
+	part.texture_filter = body.texture_filter
+	if far: part.modulate = Color(0.73,0.76,0.78)
+	part.use_parent_material = true
+	joints[index].add_child(part)
+	pieces.append(part)
+
+func crown_world() -> Vector2:
+	return joints[2].to_global(Vector2(pattern.top)-Vector2(pattern.neck))
+
+func sole_world(i: int) -> Vector2:
+	var shoe := joints[5+i*3]
+	return shoe.to_global(Vector2(0,legs[i].depth).rotated(-legs[i].level))
+
+func advance(actor: Node2D, facing: int, anchor: Vector2, travel: float, dt: float, frozen: bool, stroke: float) -> void:
+	if key == "winged":
+		_fly(stroke,frozen)
+		return
+	# Undo the held source cel's crop, rotation and scale, including the
+	# newspaper parent. Work in the actor's foot space even across cel cuts.
+	var mirror := float(facing) * forward
+	transform = body.global_transform.affine_inverse() * actor.global_transform * Transform2D(0.0,Vector2(mirror*fit,fit),0.0,anchor)
+	ink = body.self_modulate
+	modulate = ink
+	body.self_modulate.a = 0.0
+	if not frozen or support < 0:
+		_pose(travel / fit,dt)
+	show()
+
+func _pose(distance: float, dt: float) -> void:
+	if dt > 0.0: run = Gait.pace(run,dt,distance*2.5/dt)
+	phase = fposmod(phase + distance / (4.0*half_step),1.0)
+	support = int(phase >= 0.5)
+	var beat := fposmod(phase*2.0,1.0)
+	var heavy := key == "gargantuar"
+	var power := (0.80 + 0.47*run) * (0.72 if heavy else 1.0)
+	var swing := sin(TAU*phase-PI*0.5)
+	var lift := Gait.flight(beat).y
+	var reach: float = legs[0].length
+	var height: float = reach * (0.862 + (0.060*lift - 0.036*sin(TAU*beat))*power) + float(legs[0].depth)
+	var sway := reach*0.031 * sin(TAU*phase)*power
+	var torso := joints[0]
+	for i in legs.size():
+		var leg := legs[i]
+		var rear := i >= 2
+		var cycle := fposmod(phase + 0.5*(i%2) + (0.57 if rear else 0.0),1.0)
+		var u := fposmod(cycle*2,1.0)
+		var flight := Gait.flight(u) if cycle >= 0.5 else Vector3.ZERO
+		var offset := forward*half_step * ((2*flight.x-1.0) if cycle>=0.5 else (1.0-2*u))
+		var hip := joints[3+i*3].rest.origin
+		var ankle := Vector2(offset, -leg.depth - reach*0.25*flight.y*power)
+		if legs.size()==4: ankle.x += hip.x + (10 if rear else -10)
+		leg.ankle = ankle
+		leg.roll = leg.level + forward * 0.58*flight.z*power
+		# Sink the pelvis to respect reach instead of pulling a foot off
+		# the lawn or stretching the two bones at long strides.
+		var dx := ankle.x - hip.x - sway
+		height = minf(height,sqrt(maxf(0.0,pow(leg.length*0.99,2)-dx*dx)) - ankle.y + hip.y)
+	torso.position = Vector2(sway,-height)
+	var lean := (0.042*swing + forward*0.046*run)*power
+	joints[1].rotation = lean
+	joints[2].rotation = -0.65*lean + 0.024*sin(TAU*phase-0.5)*power
+	for i in legs.size(): _place_leg(i)
+	var index := 3+legs.size()*3
+	for arm: Array in pattern.get("arms",[]):
+		joints[index].rotation = -arm[1]*power*sin(TAU*phase-1.85)
+		index += 1
+	if pattern.has("tail"): joints[index].rotation = 0.20*sin(TAU*phase+0.7)
+
+func _place_leg(i: int) -> void:
+	var thigh := joints[3+i*3]
+	var shin := joints[4+i*3]
+	var shoe := joints[5+i*3]
+	var hip := joints[0].transform * thigh.rest.origin
+	var ankle: Vector2 = legs[i].ankle
+	var bend := forward if key=="wild_dog" and i<2 else -forward
+	var knee := SkinKit.solve_joint(hip,ankle,shin.rest.origin.length(),shoe.rest.origin.length(),bend)
+	var upper := shin.rest.origin.angle_to(knee-hip)
+	var lower := shoe.rest.origin.angle_to(ankle-knee)
+	thigh.rotation = upper
+	shin.rotation = lower - upper
+	shoe.rotation = legs[i].roll - lower
+
+
+# Winged actors never plant a foot. Retain the original wingbeat cels,
+# with independent leg follow-through driven by the airborne stroke.
+func _bind_flight() -> void:
+	mesh = Polygon2D.new()
 	var hip := 576.0
 	var divide := 530.0
 	var ankle := 918.0
-	match kind:
-		"imp":
-			hip = 654.0
-			divide = 561.0
-			ankle = 852.0
-		"wild_dog":
-			hip = 552.0
-			divide = 541.0
-			ankle = 868.0
-		"miner": divide = 410.0
-		"gargantuar": divide = 611.0
-		"newspaper": divide = 595.0
-		"pole_vault": divide = 462.0
 	var mid := Vector2(500, hip)
 	var spine := Vector2(500, hip - 130)
 	var neck := Vector2(490, hip - 264)
@@ -66,10 +212,9 @@ func bind(sprite: Sprite2D, kind: String) -> void:
 		specs.append([prefix+"Boot",4 + 3*i,heel,heel+Vector2(-70,22)])
 	joints = SkinKit.joints_for(self, specs, CENTER)
 	add_child(mesh)
-	var key := Vector3(hip, divide, ankle)
-	if not bindings.has(key): bindings[key] = _bind_grid(hip, divide, ankle)
-	SkinKit.attach(mesh, self, joints, null, bindings[key])
-	mesh.texture_filter = sprite.texture_filter
+	if bindings.is_empty(): bindings = _bind_grid(hip, divide, ankle)
+	SkinKit.attach(mesh, self, joints, null, bindings)
+	mesh.texture_filter = body.texture_filter
 
 static func _bind_grid(hip: float, divide: float, ankle: float) -> Dictionary:
 	var vertices := PackedVector2Array()
@@ -100,18 +245,13 @@ static func _bind_grid(hip: float, divide: float, ankle: float) -> Dictionary:
 				cells.append(PackedInt32Array([k,k+1,k+GRID.x+2,k+GRID.x+1]))
 	return {"vertices":vertices,"cells":cells,"weights":weights,"uv":PackedVector2Array()}
 
-func release() -> void:
-	if visible:
-		body.self_modulate = ink
-		hide()
-
 func _paint() -> void:
-	if cel != body.texture:
-		cel = body.texture
-		var region := Rect2(Vector2.ZERO, cel.get_size())
-		mesh.texture = cel
-		if cel is AtlasTexture:
-			var tile := cel as AtlasTexture
+	if flight_cel != body.texture:
+		flight_cel = body.texture
+		var region := Rect2(Vector2.ZERO, flight_cel.get_size())
+		mesh.texture = flight_cel
+		if flight_cel is AtlasTexture:
+			var tile := flight_cel as AtlasTexture
 			mesh.texture = tile.atlas
 			region = tile.region
 		if not uv_cache.has(region):
@@ -121,82 +261,27 @@ func _paint() -> void:
 			uv_cache[region] = uv
 		mesh.uv = uv_cache[region]
 	if position != body.offset: position = body.offset
-	var fit := cel.get_size() * Vector2(-0.001 if body.flip_h else 0.001, 0.001)
-	if fit != scale: scale = fit
+	var wing_fit := flight_cel.get_size() * Vector2(-0.001 if body.flip_h else 0.001, 0.001)
+	if wing_fit != scale: scale = wing_fit
 	ink = body.self_modulate
 	mesh.self_modulate = ink
 	if mesh.material != body.material: mesh.material = body.material
 	body.self_modulate.a = 0.0
 	if not visible: show()
 
-func advance(z: MintZombie, beat: float, pitch: float, stretch: float, speed: float, dt: float, frozen: bool) -> void:
+func _fly(stroke: float, frozen: bool) -> void:
 	_paint()
 	if frozen: return
-	var span := cel.get_width() * absf(body.scale.x)
-	var height := cel.get_height() * absf(body.scale.y)
-	if dt > 0.0: run = Gait.pace(run, dt, speed * stretch * 1000.0 / height)
-	var key := z.portrait()
-	var order: Array = LOAD.get(key, [0,1])
-	var k := floori(beat)
-	var u := fposmod(beat, 1.0)
-	var dog := z.id == "wild_dog"
-	var flying := z.id == "winged"
-	var light := dog or flying or z.id == "imp"
-	var heavy := z.id == "gargantuar"
-	var power := (0.52 + 0.48*run) * (0.57 if light else 1.0)
-	var air := Gait.flight(u)
-	var rock := sin(beat*PI) * power
-	# Absorb weight through the pelvis just after contact. Ribcage and
-	# head follow with different phase delays instead of rotating the sprite.
-	var dip := (5.0*sin(TAU*u) - 22.0*air.y) * power
-	var lean := 0.029 * rock - 0.023 * run
-	if heavy:
-		dip *= 0.60
-		lean *= 0.42
-	# The two cels on either side of a cut agree at the midpoint.
-	# Interpolate only the upper mass. Shoe pivots stay in ground space.
-	var carry := 0.0
-	if FACE.has(key):
-		var offsets: Array = FACE[key]
-		var next := k+1 if u >= 0.5 else k-1
-		var delta := float(offsets[posmod(next, offsets.size())]) - float(offsets[k % offsets.size()])
-		carry = 5.0*delta*height/span*smoothstep(0.0,0.5,absf(u-0.5))
-	joints[0].position = joints[0].rest.origin + Vector2(7.0 * rock + 0.60*carry, dip)
-	joints[1].position.x = joints[1].rest.origin.x + 0.40*carry
+	var angle := TAU*stroke
+	var flex := Gait.flight(fposmod(stroke*2.0,1.0))
+	var lean := 0.015*sin(angle)
+	var dip := (5.0*sin(2.0*angle)-22.0*flex.y)*0.52
+	joints[0].position = joints[0].rest.origin + Vector2(3.64*sin(angle),dip)
 	joints[1].rotation = lean
-	joints[2].rotation = -0.55*lean + 0.018 * power * sin(PI*beat - 0.58)
-	support = -1 if flying else int(order[posmod(k,order.size())])
-	# Left-facing art travels left, including a hypnotized actor flipped
-	# by its parent. The miner is painted facing right.
-	var sign_x := -1.0 if z.id == "miner" else 1.0
-	var stroke := pitch * stretch * 1000.0 / span
-	# A full reel already contains the stride. Cancel only the distance
-	# covered while each drawing is held. Otherwise the extra half-step
-	# pulls the imp's ankle through its other leg at the passing pose.
-	var contact := u
-	if dog or z.id == "imp":
-		var drawings := 8.0 if dog else 6.0
-		stroke /= drawings
-		contact = fposmod(beat*drawings, 1.0)
-		air.x = Gait.flight(contact).x
-		air.y *= 0.58
-	var excess := maxf(0.0, stroke - 124.0)
-	stroke -= excess
-	# Very long steps (notably the lead dancer) exceed the safe span
-	# between both painted shins. Move both ankles by the residual.
+	joints[2].rotation = -0.55*lean + 0.009*sin(angle-0.58)
 	for i in 2:
-		var aim := Vector2(sign_x * (stroke+excess) * (contact-0.5), 0.0)
-		var roll := 0.0
-		if flying:
-			var trail := sin(PI*beat + i*PI + 0.42)
-			aim = Vector2(26*trail, -16*trail)
-			roll = 0.065*trail
-		elif i != support:
-			aim.x = sign_x * (stroke * (0.5-air.x) + excess * (contact-0.5))
-			aim.y = -air.y * (33.0 if heavy else 59.0) * power
-			roll = 0.084 * sign_x * air.z * power
-		var bend := -sign_x * (0.23*absf(aim.y) + 4.0*air.y*power)
-		_leg(i, aim, roll, bend)
+		var trail := sin(angle+i*PI+0.42)
+		_leg(i,Vector2(26*trail,-16*trail),0.065*trail,-3.68*absf(trail)-2.08*flex.y)
 
 func _leg(i: int, aim: Vector2, roll: float, bend: float) -> void:
 	var thigh := joints[3+3*i]

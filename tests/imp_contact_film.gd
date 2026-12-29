@@ -38,8 +38,8 @@ func _run() -> void:
 			reaching = true
 			await process_frame
 			continue
-		if not live.stride_skin.visible or live.stride_skin.cel != actor.texture:
-			return _fail("walking skin must follow the painted reel")
+		if not live.stride_skin.visible or live.stride_skin.pieces.size() < 8 or actor.self_modulate.a > 0.0:
+			return _fail("the bound limbs must replace the whole-body reel")
 		poses[live.source_pose.frame] = true
 		await process_frame
 	if not reaching or poses.size() != Cels.CLIPS.imp.steps or not await _capture("imp-approach"): return _fail("incomplete walk cycle")
@@ -72,7 +72,7 @@ func _run() -> void:
 		return _fail("death and its rewards are still issued exactly once")
 	if not await _until(func() -> bool: return art.retired_enemies.is_empty()) or not await _capture("imp-clear"):
 		return _fail("fall and shadow are cleared")
-	print("PASS: 12 imp walk poses, real bite, lane hit, ordinary flash, painted defeat and exact reward")
+	print("PASS: imp stride through 12 source poses, real bite, lane hit, ordinary flash, painted defeat and exact reward")
 	await preload("res://tests/scene_cleanup.gd").finish(self, view)
 	quit()
 
