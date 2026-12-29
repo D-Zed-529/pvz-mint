@@ -99,7 +99,7 @@ func _film() -> void:
 			return _fail("popcorn damage and adjacent lane coverage")
 		if not before:
 			await create_timer(0.19).timeout
-			if not await _capture(folder, "popcorn-bloom"): return _fail("visible ground pop and flakes")
+			if not await _capture(folder, "popcorn-bloom"): return _fail("visible popcorn and flakes")
 			await create_timer(0.40).timeout
 			if not view.art.corn_ground_fx.corn_bursts.is_empty(): return _fail("the popcorn cloud should clear naturally")
 	elif variant == "normal":
@@ -121,10 +121,10 @@ func _film() -> void:
 			if tags.has("frost") and tags.frost.visible: return _fail("butter is not a cold freeze")
 			if tags.has("flame") and tags.flame.visible: return _fail("slow takes priority over the flame marker")
 			if tags.butter.position.y >= 0.0:
-				return _fail("the persistent butter tag must stay clear of the foot impact")
+				return _fail("butter must stay on the head")
 			var contact: Vector2 = view.art.projectile_fx.corn_bursts.back().at
-			if contact.distance_to(visual.shadow.position) > 1.5:
-				return _fail("butter splash missed the planted foot")
+			if contact.y > visual.shadow.position.y - 48.0 or contact.distance_to(view.art._lob_crown(target, visual.shadow.position)) > 5.0:
+				return _fail("butter splash missed the crown")
 			var butter_top: float = visual.node.position.y + tags.butter.position.y - tags.butter.texture.get_height() * tags.butter.scale.y * 0.5
 			if butter_top < 80.0: return _fail("butter stays below the seed tray on the first lane")
 		source.last_shot = world.now + 5000.0

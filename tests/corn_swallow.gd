@@ -115,7 +115,7 @@ func _run() -> void:
 		if cue.hit:
 			var feet: Vector2 = stage.art.peeks[replacement.get_instance_id()].shadow.position
 			if cue.variant != ("popcorn" if pop else "normal"): return _fail("false hit")
-			if not baseline and cue.at.distance_to(feet) > 2.0: return _fail("impact missed the feet")
+			if not baseline and (cue.at.y > feet.y - 48.0 or cue.at.distance_to(stage.art._lob_crown(replacement, feet)) > 6.0): return _fail("impact missed the head")
 			contacts += 1
 			continue
 		var cell: Vector2i = world.lawn.cell_at(stage.projection.world_at(cue.at))

@@ -102,7 +102,7 @@ func _run() -> void:
 			_expect(is_equal_approx(float(view.art.watermelon_impact.events[0].at),w.now), "visual clock equals damage clock")
 			var event: Dictionary = view.art.watermelon_impact.events.front()
 			var feet: Vector2 = view.art.peeks[main.get_instance_id()].shadow.position
-			_expect(event.contact == event.ground and event.ground.distance_to(feet) < 1.0, "fruit and ground fragments share the target foot")
+			_expect(event.contact.y < feet.y - 48.0 and event.contact.distance_to(view.art._lob_crown(main, feet)) < 6.0 and event.ground.distance_to(feet) < 1.0, "fruit splits on the head, fragments settle at the foot")
 			await _capture(folder, "crack-contact-1200.png")
 		if frame > 0 and i == frame + 7:
 			await _capture(folder, "crack-fragments-1200.png")

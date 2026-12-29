@@ -128,7 +128,7 @@ func native_arc(out: String) -> void:
 		if i>0:
 			view.art.update_views(0.0)
 			var rebound: Dictionary = view.art.peeks[s.get_instance_id()]
-			check(rebound.node.position.distance_to(last + Vector2.UP*radius)<0.01,"relaunch from previous ground contact")
+			check(rebound.node.position.distance_to(last + Vector2.UP*radius)<0.01,"relaunch from previous impact")
 		b._update_projectiles(s.flight * 0.5)
 		b.now += s.flight * 500.0
 		view.art.update_views(1.0/60.0)
@@ -136,7 +136,10 @@ func native_arc(out: String) -> void:
 		check(not rendered.is_empty() and rendered.sprite.visible and rendered.shadow.visible,"fruit and ground cue visible")
 		var altitude: float = rendered.shadow.position.y - rendered.node.position.y - radius
 		if i>0:
-			check(absf(altitude - s.arc*view.art.projection.stretch.y)<0.02,"physical midpoint height relative to the sloping ground")
+			var target := b.lob_target(s, b.zombies)
+			var end: Vector2 = view.art._lob_crown(target, view.art._lob_ground(s, target))
+			var rise: float = 0.5 * (last.y + end.y) - rendered.node.position.y - radius
+			check(absf(rise - s.arc*view.art.projection.stretch.y)<0.02,"physical midpoint above line between contacts")
 		else:
 			check(altitude>60.0,"opening throw rises above the target")
 		var held: Vector2 = rendered.node.position
@@ -152,11 +155,11 @@ func native_arc(out: String) -> void:
 		var bottom: Vector2 = rendered.node.position + Vector2.DOWN*radius
 		land(b,s)
 		var hit: Dictionary = view.art.watermelon_impact.events.back()
-		last = hit.ground
-		check(bottom.distance_to(last)<0.35 and hit.contact==last,"no spatial jump at impact")
+		last = hit.contact
+		check(bottom.distance_to(last)<0.35,"no spatial jump at impact")
 		if i==0:
 			var foot: Vector2 = view.art.peeks[victim.get_instance_id()].shadow.position
-			check(last.distance_to(foot)<0.01,"first thud under target")
+			check(hit.ground.distance_to(foot)<0.01 and last.y < foot.y - 48.0,"first thud on crown with separate ground")
 	check(b.projectiles.is_empty(), "native bounce ends")
 	await preload("res://tests/scene_cleanup.gd").finish(self, view)
 	finished = true
