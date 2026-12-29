@@ -111,7 +111,7 @@ func native_arc(out: String) -> void:
 	b.now = 3500.0
 	b.sun = 550
 	var p := b.add_plant("watermelon",Vector2i(2,2))
-	actor(b,b.lawn.cell_rect(Vector2i(4,2)).get_center(),2)
+	var victim := actor(b,b.lawn.cell_rect(Vector2i(4,2)).get_center(),2)
 	var view = load("res://scenes/battle.tscn").instantiate()
 	view.state = b
 	root.add_child(view)
@@ -122,18 +122,43 @@ func native_arc(out: String) -> void:
 		check(false, "native shot")
 		return
 	var s := b.projectiles[0]
+	var last := Vector2.ZERO
+	var radius: float = view.art.MELON_FLIGHT_SPAN * 0.42
 	for i in 3:
+		if i>0:
+			view.art.update_views(0.0)
+			var rebound: Dictionary = view.art.peeks[s.get_instance_id()]
+			check(rebound.node.position.distance_to(last + Vector2.UP*radius)<0.01,"relaunch from previous ground contact")
 		b._update_projectiles(s.flight * 0.5)
 		b.now += s.flight * 500.0
 		view.art.update_views(1.0/60.0)
 		var rendered: Dictionary = view.art.peeks.get(s.get_instance_id(), {})
-		var projected: Vector2 = view.art.projection.point(s.position)
-		check(not rendered.is_empty() and rendered.sprite.visible and rendered.node.position.is_equal_approx(projected), "native flight stays visible and follows bounce trajectory")
+		check(not rendered.is_empty() and rendered.sprite.visible and rendered.shadow.visible,"fruit and ground cue visible")
+		var altitude: float = rendered.shadow.position.y - rendered.node.position.y - radius
+		if i>0:
+			check(absf(altitude - s.arc*view.art.projection.stretch.y)<0.02,"physical midpoint height relative to the sloping ground")
+		else:
+			check(altitude>60.0,"opening throw rises above the target")
+		var held: Vector2 = rendered.node.position
+		view.art.update_views(0.0)
+		check(held == rendered.node.position,"pause cannot advance visual aim")
 		await process_frame
 		await RenderingServer.frame_post_draw
 		check(root.get_texture().get_image().save_png(out.path_join("Bounce-Flight-%d.png" % i)) == OK, "real render "+str(i))
+		var dt := s.flight - s.elapsed - 0.0001
+		b._update_projectiles(dt)
+		b.now += dt * 1000.0
+		view.art.update_views(dt)
+		var bottom: Vector2 = rendered.node.position + Vector2.DOWN*radius
 		land(b,s)
+		var hit: Dictionary = view.art.watermelon_impact.events.back()
+		last = hit.ground
+		check(bottom.distance_to(last)<0.35 and hit.contact==last,"no spatial jump at impact")
+		if i==0:
+			var foot: Vector2 = view.art.peeks[victim.get_instance_id()].shadow.position
+			check(last.distance_to(foot)<0.01,"first thud under target")
 	check(b.projectiles.is_empty(), "native bounce ends")
+	await preload("res://tests/scene_cleanup.gd").finish(self, view)
 	finished = true
 
 func _run() -> void:

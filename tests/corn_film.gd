@@ -116,24 +116,31 @@ func _film() -> void:
 			return _fail("butter freezes while burn continues")
 		if not before:
 			var tags: Dictionary = visual.get("statuses", {})
-			for key in ["butter", "frost", "flame", "slow"]:
+			for key in ["butter", "slow"]:
 				if not tags.has(key) or not tags[key].visible: return _fail("missing simultaneous status: " + key)
-			if tags.butter.position.y >= tags.flame.position.y or tags.frost.position.y <= tags.flame.position.y:
-				return _fail("butter, flame and frost should occupy distinct vertical anchors")
-			if args.has("frost-spur") and (not tags.frost_spur.visible or tags.frost_spur.position.x >= tags.frost.position.x - 16.0 or tags.frost_spur.position.y >= tags.frost.position.y):
-				return _fail("the ice spur stays forward and clear of the foot-level crystal bed")
+			if tags.has("frost") and tags.frost.visible: return _fail("butter is not a cold freeze")
+			if tags.has("flame") and tags.flame.visible: return _fail("slow takes priority over the flame marker")
+			if tags.butter.position.y >= 0.0:
+				return _fail("the persistent butter tag must stay clear of the foot impact")
+			var contact: Vector2 = view.art.projectile_fx.corn_bursts.back().at
+			if contact.distance_to(visual.shadow.position) > 1.5:
+				return _fail("butter splash missed the planted foot")
 			var butter_top: float = visual.node.position.y + tags.butter.position.y - tags.butter.texture.get_height() * tags.butter.scale.y * 0.5
 			if butter_top < 80.0: return _fail("butter stays below the seed tray on the first lane")
 		source.last_shot = world.now + 5000.0
 		var deadline := target.butter_until
 		while world.now < deadline + 50.0: await physics_frame
 		await RenderingServer.frame_post_draw
-		if not before and (visual.statuses.butter.visible or visual.statuses.frost.visible or not visual.statuses.flame.visible or not visual.statuses.slow.visible):
-			return _fail("expired butter and ice leave other status cues intact")
-		if args.has("frost-spur") and visual.statuses.frost_spur.visible:
-			return _fail("the extra ice disappears with the actual freeze")
+		if not before and (visual.statuses.butter.visible or (visual.statuses.has("frost") and visual.statuses.frost.visible) or not visual.statuses.slow.visible or target.burn_until <= world.now):
+			return _fail("expired butter must leave slow and underlying burn intact")
+		target.slow_until = world.now
+		await process_frame
+		await RenderingServer.frame_post_draw
+		if not before and (not visual.statuses.has("flame") or not visual.statuses.flame.visible or visual.statuses.slow.visible):
+			return _fail("flame must resume after the cold marker expires")
 		if not await _capture(folder, variant + "-thaw"): return _fail("status expiry frame")
 	print("PASS: %s authentic launch, arc, saved flight, damage and statuses" % variant)
+	await preload("res://tests/scene_cleanup.gd").finish(self, view)
 	quit()
 
 func _edge_spread(folder: String) -> void:
@@ -179,6 +186,7 @@ func _edge_spread(folder: String) -> void:
 		return _fail("the two edge hits and one adjacent hit retain their original damage and lanes")
 	if not await _capture(folder, "triple-corn-landed"): return _fail("three true landings")
 	print("PASS: edge triple corn separates visually, actual volley, saved flight and damage unchanged")
+	await preload("res://tests/scene_cleanup.gd").finish(self, view)
 	quit()
 
 func _capture(folder: String, file: String) -> bool:

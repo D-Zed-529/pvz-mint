@@ -109,30 +109,25 @@ func _run() -> void:
 			return _fail("wrong collision or retarget")
 	var layer: MintProjectileEffects = stage.art.corn_ground_fx if pop else stage.art.projectile_fx
 	if layer.corn_bursts.size()!=4: return _fail("missing real event")
-	var drops := 0
-	var head_hits := 0
+	var contacts := 0
+	var misses := 0
 	for cue in layer.corn_bursts:
 		if cue.hit:
-			var head: Vector2 = stage.art.peeks[replacement.get_instance_id()].node.position
-			if cue.variant!=("popcorn" if pop else "normal") or cue.get("drop_ms",0.0)!=0.0: return _fail("false hit")
-			if absf(cue.at.x-head.x)>40.0 or head.y-cue.at.y<65.0: return _fail("not a head contact")
-			head_hits+=1
+			var feet: Vector2 = stage.art.peeks[replacement.get_instance_id()].shadow.position
+			if cue.variant != ("popcorn" if pop else "normal"): return _fail("false hit")
+			if not baseline and cue.at.distance_to(feet) > 2.0: return _fail("impact missed the feet")
+			contacts += 1
 			continue
 		var cell: Vector2i = world.lawn.cell_at(stage.projection.world_at(cue.at))
-		var expected: Vector2 = stage.projection.point(Vector2(launches[cell.y].landing.x,world.lawn.cell_rect(Vector2i(0,cell.y)).end.y-9.0))
-		if absf(expected.y-cue.at.y)>0.1 or cue.at.x<expected.x or cue.at.x>expected.x+21.0: return _fail("drop is not on lawn")
-		if cue.get("drop_ms",0.0)>0.0:
-			drops+=1
-			var from: Vector2 = cue.miss_from
-			if pop or from.distance_to(stage.projection.point(launches[cell.y].landing))>0.1 or last_draw[cell.y].distance_to(from)>18.0:
-				return _fail("handoff at the wrong point")
-			if cue.drop_ms<65.0 or cue.drop_ms>120.0 or cue.at.y<=from.y: return _fail("unnatural drop")
+		var expected: Vector2 = stage.projection.point(Vector2(launches[cell.y].landing.x, world.lawn.cell_rect(Vector2i(0,cell.y)).end.y-9.0))
+		if not baseline and cue.at.distance_to(expected) > 0.1: return _fail("miss left the original lawn position")
+		misses += 1
 	if not baseline:
-		if drops!=(0 if pop else 3): return _fail("only unreceived kernels and butter may fall")
-		if head_hits!=1: return _fail("only the replacement intercepts")
-		if pop:
-			for lane in [1,2,4]:
-				if pre_gap[lane]>8.0: return _fail("missed popcorn not meeting its ground burst")
+		if contacts != 1 or misses != 3: return _fail("only the replacement intercepts")
+		for lane in [1, 2, 4]:
+			if absf(pre_gap[lane]) > 10.0: return _fail("miss did not meet turf on the hit tick")
+			if absf(last_draw[lane].x - stage.projection.point(launches[lane].landing).x) > 13.0:
+				return _fail("last frame missed the landing column")
 		if bite_times.back()>=landed[4][3] or landed[4][3]-bite_times.back()>100: return _fail("not a last-moment bite")
 	if args.has("hold"):
 		hold = world.now
@@ -142,7 +137,7 @@ func _run() -> void:
 		if world.now!=hold or layer.now!=hold or layer.corn_bursts.size()!=4: return _fail("residual motion advanced during pause")
 		stage.paused = false
 	_shot("impact")
-	print("MOTION ",root.get_texture().get_image().get_size()," mode=",("popcorn" if pop else "mixed")," last sprite bounds to turf ",pre_gap,"; residual flights=",drops,"; model arrival=",snappedf(landed[1][3],0.1)," late swallow ",snappedf(bite_times.back(),0.1))
+	print("MOTION ",root.get_texture().get_image().get_size()," mode=",("popcorn" if pop else "mixed")," last sprite bounds to turf ",pre_gap,"; turf misses=",misses,"; model arrival=",snappedf(landed[1][3],0.1)," late swallow ",snappedf(bite_times.back(),0.1))
 	await _at(finish+118.0)
 	_shot("grass")
 	await _at(finish+740.0)
@@ -157,6 +152,7 @@ func _run() -> void:
 	if world.zombies_defeated!=5 or world.zombies.size()!=2 or run.coins!=balance: return _fail("reward duplicated")
 	print("MOTION straight damage ",follow.max_life-follow.life-adjacent," adjacent ",adjacent," legal later damage ",damage,"; swallowed 5; coins ",run.coins)
 	print("PASS: baseline observations only" if baseline else "PASS: no mid-air removal, unchanged valid collisions and rewards, detached armor, flight pause and cleanup")
+	await preload("res://tests/scene_cleanup.gd").finish(self, stage)
 	quit()
 
 func _at(ms: float) -> void:

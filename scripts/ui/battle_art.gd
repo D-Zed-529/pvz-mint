@@ -1936,99 +1936,111 @@ func _status_icon(view: Dictionary, key: String, texture: Texture2D, width: floa
 	if Elements.TAGS.has(key): Elements.animate(sprite, key, model.now, view.element_phase)
 	sprite.show()
 
-# Retime only the drawing. Keep launch, midpoint and impact on the simulation clock.
-static func _lob_phase(t: float) -> float:
-	return t + (0.18 / TAU) * sin(TAU * t)
+# Simulation owns damage, landing cell and flight time. The artist's origin
+# lives on the cup, and the visual ground plane runs through the actors' soles.
+func _lane_floor(row: int) -> float:
+	return model.lawn.cell_rect(Vector2i(0, row)).end.y - 9.0
 
-func _lob_crown(z: MintZombie, fallback: Vector2) -> Vector2:
-	if z == null: return fallback
-	var view: Dictionary = peeks.get(z.get_instance_id(), {})
-	if view.is_empty(): return fallback
-	var walker: MintWalkerVisual = view.rig
-	if walker != null and walker.visible and walker.street != null and walker.street.visible and walker.street.puppet != null:
-		var rig: MintWalkerPuppetRig = walker.street.puppet
-		var top: Sprite2D = rig.hat_sp if rig.hat_sp.visible else rig.head_sp
-		var rect := top.get_rect()
-		var point := to_local(top.to_global(rect.position + rect.size * Vector2(0.5, 0.08)))
-		# When the crown is behind the seed tray, strike the exposed front of the hat.
-		if point.y < 98.0: point += Vector2(15.0 * z.direction(), 98.0 - point.y)
-		return point
-	return view.node.position + _status_crown(view, z, _status_body(view))
 
-# A fruit that cannot fit above the top lane meets the hat from the side.
-static func _lob_center(contact: Vector2, radius: float, ceiling: float) -> Vector2:
-	var rise := clampf(contact.y - ceiling, 0.0, radius)
-	return Vector2(contact.x - sqrt(maxf(0.0, radius * radius - rise * rise)), maxf(ceiling, contact.y - radius))
-
-# Follow the artwork, not the body's hitbox. Leave the projectile's simulation anchor alone.
-func _lob_offset(view: Dictionary, shot: MintProjectile, target: MintZombie, phase: float, radius: float, ceiling: float, arc: float) -> Vector2:
-	var end := projection.point(shot.landing)
-	var delta := Vector2.ZERO
+func _lob_ground(shot: MintProjectile, target: MintZombie) -> Vector2:
 	if target != null:
-		delta = _lob_center(_lob_crown(target, end), radius, ceiling) - end
-	# Ease out of an intercepted or swallowed target instead of snapping back to the body.
-	if view.has("aim") and shot.elapsed >= float(view.aim_time):
-		var dt := shot.elapsed - float(view.aim_time)
-		var weight := dt / minf(0.09, shot.flight - float(view.aim_time))
-		delta = Vector2(view.aim).lerp(delta, clampf(weight, 0.0, 1.0))
-	view.aim = delta
-	view.aim_time = shot.elapsed
-	var start: Vector2 = view.get("hop_offset", Vector2.ZERO)
-	var offset := start * (1.0 - phase) * (1.0 - phase)
-	offset.x += delta.x * smoothstep(0.35, 1.0, phase)
-	offset.y += delta.y * phase * (2.0 - phase)
-	# Fit the parabola below the HUD without replacing its apex with a flat segment.
-	var a := maxf(0.0, projection.point(shot.origin).y + start.y - ceiling)
-	var b := maxf(0.0, end.y + delta.y - ceiling)
-	var room := (a + b + 2.0 * sqrt(a * b)) * 0.25
-	offset.y += maxf(0.0, arc - 0.25 * (start.y + delta.y) - room) * 4.0 * phase * (1.0 - phase)
-	return offset
+		var actor: Dictionary = peeks.get(target.get_instance_id(), {})
+		if not actor.is_empty() and actor.shadow.visible:
+			# Contact is signalled during physics, before this frame's redraw.
+			var foot: Vector2 = actor.shadow.position
+			foot.x += (target.x - float(actor.last_x)) * projection.stretch.x
+			return foot
+		var box := target.bounds(model.lawn)
+		return projection.point(Vector2(target.center_x(), box.end.y))
+	return projection.point(Vector2(shot.landing.x, _lane_floor(shot.row)))
 
-func _corn_flight(view: Dictionary, p: MintProjectile) -> void:
-	var phase := _lob_phase(clampf(p.elapsed / p.flight, 0.0, 1.0))
-	var source_row := model.lawn.cell_at(p.origin).y
-	var natural_arc := float(model.t.CORN_KERNEL_ARC_HEIGHT) + absf(p.landing.y - p.origin.y) * 0.7
-	var folded_lane := p.row == source_row and p.arc > natural_arc + 4.0
-	var sprite: Sprite2D = view.sprite
-	var texture_size := sprite.texture.get_size()
-	var span := MintCornArt.span(p.corn_variant, model.run.has_passive("plump_corn"))
-	sprite.scale = Vector2.ONE * (span / maxf(texture_size.x, texture_size.y))
-	sprite.rotation = MintCornArt.rotation_at(p.corn_variant, phase) + (0.40 * sin(phase * PI) if folded_lane else 0.0)
-	var start := projection.point(p.origin).y
-	var finish := projection.point(p.landing).y
-	var ceiling := 82.0 + texture_size.length() * sprite.scale.x * 0.5
-	var height := minf(p.arc * projection.stretch.y, maxf(0.0, minf(start, finish) - ceiling))
-	var throw_curve := 4.0 * phase * (1.0 - phase)
-	# The painted cup sits behind and above the simulation origin. Meet the arc before its apex.
-	var release := 1.0 - smoothstep(0.0, minf(0.23, p.flight * 0.48), p.elapsed)
-	var cup := maxf(0.0, 1.0 - 2.0 * phase)
-	cup *= cup
-	view.node.position.x = projection.point(p.origin.lerp(p.landing, phase)).x - 49.0 * cup
-	sprite.scale *= 1.0 - 0.32 * release
-	view.node.position.x -= 32.0 * throw_curve if folded_lane else 0.0
-	view.node.position.y = lerpf(start, finish, phase) - height * throw_curve * (0.60 if folded_lane else 1.0)
-	view.node.position.y = maxf(ceiling, view.node.position.y - 9.0 * cup)
+
+# y(u) = y0 + (y1-y0)u - 4hu(1-u). Bounding h analytically keeps
+# even a cross-lane arc under the seed tray without clipping its apex.
+static func _ballistic(start: Vector2, end: Vector2, u: float, height: float, ceiling: float) -> Vector2:
+	var a := sqrt(maxf(0.0, start.y - ceiling))
+	var b := sqrt(maxf(0.0, end.y - ceiling))
+	var arc := minf(height, 0.25 * (a + b) * (a + b))
+	return start.lerp(end, u) + Vector2.UP * (4.0 * arc * u * (1.0 - u))
+
+
+func _lob_launch(view: Dictionary, shot: MintProjectile, radius: float) -> Vector2:
+	# Keep offsets relative to the model so changing window width mid-flight
+	# moves the two endpoints together. Never follow a reloading arm.
+	var origin := projection.point(shot.origin)
+	if shot.melon_hop_index > 0:
+		var row := clampi(model.lawn.cell_at(shot.origin).y, 0, model.lawn.shape.y - 1)
+		var floor_y := projection.point(Vector2(shot.origin.x, _lane_floor(row))).y
+		return origin + Vector2(view.get("hop_offset", Vector2(0.0, floor_y - radius - origin.y)))
+	if not view.has("cup_offset"):
+		var offset := Vector2(-49, -9) if shot.type == "corn" else Vector2(-50, -22)
+		var owner := shot.source_plant
+		if owner != null and shot.elapsed < 0.16 and peeks.has(owner.get_instance_id()):
+			var actor: Dictionary = peeks[owner.get_instance_id()]
+			var body: Sprite2D = actor.sprite
+			var socket: Vector2 = actor.stem_rig.skin(Vector2(0.16, 0.14) if shot.type == "corn" else MELON_LAUNCH)
+			var painted := body.get_rect().position + body.texture.get_size() * socket
+			offset = to_local(body.to_global(painted)) - origin
+		view.cup_offset = offset
+	return origin + Vector2(view.cup_offset)
+
+
+func _lob_path(view: Dictionary, shot: MintProjectile, u: float, radius: float, ceiling: float,
+		height: float, shade_width: float) -> void:
+	var start := _lob_launch(view, shot, radius)
+	start.y = maxf(ceiling, start.y)
+	var ground := _lob_ground(shot, null)
+	var target := model.lob_target(shot, model.zombies)
+	# Only the last part of the flight reconciles the simulated tile with the
+	# visible foot. A late interception must not send the fruit up to a new hat.
+	var desired := _lob_ground(shot, target) - ground if target != null else Vector2.ZERO
+	var dt := shot.elapsed - float(view.get("aim_time", 0.0))
+	if dt == 0.0 and view.has("aim"):
+		desired = view.aim
+	elif dt > 0.0 and view.has("aim"):
+		var ramp := dt / maxf(dt, minf(0.095, shot.flight - shot.elapsed + dt))
+		desired = Vector2(view.aim).lerp(desired, ramp)
+	view.aim = desired
+	view.aim_time = shot.elapsed
+	ground += desired * smoothstep(0.48, 1.0, u)
+	var end := ground + Vector2.UP * radius
+	view.node.position = _ballistic(start, end, u, height, ceiling)
+	view.sprite.position = Vector2.ZERO
 	if view.shadow == null:
 		var mark := Sprite2D.new()
 		mark.texture = SHADOW
 		shadows.add_child(mark)
 		view.shadow = mark
-	var floor_y := lerpf(_lane_floor(source_row), _lane_floor(p.row), phase)
-	var mark: Sprite2D = view.shadow
-	mark.position = Vector2(view.node.position.x, projection.point(Vector2(p.position.x, floor_y)).y)
-	var target := model.lob_target(p, model.zombies)
-	sprite.position = _lob_offset(view, p, target, phase, span * 0.32, ceiling, height * (0.60 if folded_lane else 1.0))
-	sprite.position.y = maxf(sprite.position.y, ceiling - view.node.position.y)
-	mark.position.x += sprite.position.x
-	if p.corn_variant == "popcorn" and target == null:
-		view.node.position.y += maxf(0.0, mark.position.y - finish - span * 0.35) * phase * phase * phase
-	var lift := clampf((mark.position.y - view.node.position.y - sprite.position.y - 18.0) / 104.0, 0.0, 1.0)
-	var width := 27.0 if p.corn_variant == "popcorn" else (24.0 if p.corn_variant == "butter" else span * 0.79)
-	mark.scale = Vector2(width, width * 0.26) * (1.0 - lift * 0.29) / SHADOW.get_size()
-	mark.modulate.a = 0.43 - 0.19 * lift
+	var shade: Sprite2D = view.shadow
+	var row := clampi(model.lawn.cell_at(shot.origin).y, 0, model.lawn.shape.y - 1)
+	var turf := projection.point(Vector2(shot.origin.x, _lane_floor(row))).y
+	if shot.melon_hop_index > 0: turf = start.y + radius
+	shade.position = Vector2(view.node.position.x, lerpf(turf, ground.y, u))
+	var lift := clampf((shade.position.y - view.node.position.y - radius) / 136.0, 0.0, 1.0)
+	shade.scale = Vector2(shade_width, shade_width * 0.27) * (1.0 - lift * 0.35) / SHADOW.get_size()
+	shade.modulate.a = 0.52 - 0.34 * lift
+	shade.visible = view.sprite.visible
 
-func _lane_floor(row: int) -> float:
-	return model.lawn.cell_rect(Vector2i(0, row)).end.y - 9.0
+
+func _corn_flight(view: Dictionary, p: MintProjectile) -> void:
+	var phase := clampf(p.elapsed / p.flight, 0.0, 1.0)
+	var source_row := model.lawn.cell_at(p.origin).y
+	var natural_arc := float(model.t.CORN_KERNEL_ARC_HEIGHT) + absf(p.landing.y - p.origin.y) * 0.7
+	var folded_lane := p.row == source_row and p.arc > natural_arc + 4.0
+	# The edge volley shares a lane. Let the folded kernel trail the primary
+	# through the apex, then synchronise again at its own landing time.
+	if folded_lane: phase -= 0.48 * phase * (1.0 - phase)
+	var sprite: Sprite2D = view.sprite
+	var texture_size := sprite.texture.get_size()
+	var span := MintCornArt.span(p.corn_variant, model.run.has_passive("plump_corn"))
+	sprite.scale = Vector2.ONE * (span / maxf(texture_size.x, texture_size.y))
+	sprite.rotation = MintCornArt.rotation_at(p.corn_variant, phase) + (0.40 * sin(phase * PI) if folded_lane else 0.0)
+	var ceiling := 82.0 + texture_size.length() * sprite.scale.x * 0.5
+	var width := 27.0 if p.corn_variant == "popcorn" else (24.0 if p.corn_variant == "butter" else span * 0.79)
+	sprite.scale *= lerpf(0.68, 1.0, smoothstep(0.0, 0.14, p.elapsed))
+	var arc := p.arc * projection.stretch.y + 30.0
+	_lob_path(view, p, phase, span * 0.40, ceiling, arc * (0.61 if folded_lane else 1.0), width)
+
 
 func _watermelon_pose(p: MintPlant) -> Texture2D:
 	var age := model.now - p.last_shot
@@ -2043,21 +2055,20 @@ func _watermelon_pose(p: MintPlant) -> Texture2D:
 	return watermelon_cels[cel]
 
 func _watermelon_flight(view: Dictionary, shot: MintProjectile) -> void:
-	var phase := _lob_phase(clampf(shot.elapsed / shot.flight, 0.0, 1.0))
-	var point := shot.origin.lerp(shot.landing, phase)
-	point.y -= 4.0 * shot.arc * phase * (1.0 - phase)
-	view.node.position = projection.point(point)
 	var owner := shot.source_plant
-	var actor: Dictionary = peeks.get(owner.get_instance_id(), {}) if shot.melon_hop_index == 0 and owner != null and owner.health > 0.0 else {}
+	var first := shot.melon_hop_index == 0
+	var actor: Dictionary = peeks.get(owner.get_instance_id(), {}) if first and owner != null and owner.health > 0.0 else {}
 	var elapsed_ms := shot.elapsed * 1000.0
 	var release_age := model.now - owner.last_shot if not actor.is_empty() and elapsed_ms < 165.0 else elapsed_ms
 	var sprite: Sprite2D = view.sprite
-	var target := model.lob_target(shot, model.zombies)
-	sprite.position = _lob_offset(view, shot, target, phase, MELON_FLIGHT_SPAN * 0.35, 101.0, shot.arc * projection.stretch.y)
-	sprite.position.y = maxf(sprite.position.y, 101.0 - view.node.position.y)
 	sprite.visible = release_age + 0.0001 >= MELON_RELEASE_MS or actor.is_empty()
-	var release_lag := 0.057 if shot.melon_hop_index == 0 else 0.0
-	sprite.rotation = -1.7 * (float(shot.melon_hop_index) + clampf((shot.elapsed - release_lag) / (shot.flight - release_lag), 0.0, 1.0))
+	var lag := MELON_RELEASE_MS * 0.001 if first else 0.0
+	var phase := clampf((shot.elapsed - lag) / maxf(0.001, shot.flight - lag), 0.0, 1.0)
+	var arc := shot.arc * projection.stretch.y
+	if first: arc += 35.0 + minf(44.0, absf(shot.landing.x - shot.origin.x) * 0.11)
+	if sprite.visible:
+		_lob_path(view, shot, phase, MELON_FLIGHT_SPAN * 0.42, 106.0, arc, 37.0)
+	sprite.rotation = -1.7 * (float(shot.melon_hop_index) + phase)
 	if shot.element == "fire":
 		if not view.has("fruit_flame"):
 			var flame_layer := Node2D.new()
@@ -2072,14 +2083,6 @@ func _watermelon_flight(view: Dictionary, shot: MintProjectile) -> void:
 		var plant_sprite: Sprite2D = actor.sprite
 		var held_span := MELON_FRAME.x * plant_sprite.scale.x * MELON_HELD_RATIO
 		sprite.scale *= lerpf(held_span / MELON_FLIGHT_SPAN, 1.0, smoothstep(MELON_RELEASE_MS, 160.0, release_age))
-		if sprite.visible and not view.has("launch_offset"):
-			var socket := plant_sprite.to_global((MELON_LAUNCH - Vector2(0.5, 0.5)) * MELON_FRAME)
-			view.launch_offset = to_local(socket) - view.node.position - sprite.position
-			view.launch_phase = phase
-	# Ease the cup offset out by mid-flight instead of rushing to catch up in 93 ms.
-	if shot.melon_hop_index == 0 and phase < 0.5 and view.has("launch_offset"):
-		var remaining := (0.5 - phase) / (0.5 - float(view.launch_phase))
-		view.node.position += view.launch_offset * remaining * remaining
 
 func _draw_melon_flame(layer: Node2D, shot: MintProjectile) -> void:
 	var flicker := sin(shot.elapsed * 32.0)
@@ -2089,29 +2092,23 @@ func _draw_melon_flame(layer: Node2D, shot: MintProjectile) -> void:
 
 func _lob_contact(shot: MintProjectile, target: MintZombie) -> void:
 	var at := shot.landing
-	var point := _lob_crown(target, projection.point(at))
+	var ground := _lob_ground(shot, target)
 	if shot.type == "watermelon":
 		var cell := model.lawn.cell_at(at).clamp(Vector2i.ZERO, model.lawn.shape - Vector2i.ONE)
-		var ground := projection.point(Vector2(at.x, model.lawn.cell_rect(cell).end.y - 12.0))
 		if shot.melon_hops_left > 0 or shot.alloy_melon:
 			var view: Dictionary = peeks.get(shot.get_instance_id(), {})
 			if shot.melon_hops_left > 0 and not view.is_empty():
-				var origin := point
-				if target != null: origin = _lob_center(point, MELON_FLIGHT_SPAN * 0.35, 101.0)
-				view.hop_offset = origin - projection.point(at)
+				view.hop_offset = ground - Vector2.DOWN * MELON_FLIGHT_SPAN * 0.42 - projection.point(at)
 				view.erase("aim")
-			watermelon_impact.thud(point, ground, model.now, shot.melon_color())
+				view.erase("aim_time")
+			watermelon_impact.thud(ground, ground, model.now, shot.melon_color())
 		else:
 			var footprint := projection.area(model.lawn.clipped_area(cell, Vector2i.ONE))
-			watermelon_impact.burst(point, ground, footprint, projection.cell_size(), model.now, shot.element)
+			watermelon_impact.burst(ground, ground, footprint, projection.cell_size(), model.now, shot.element)
 		return
-	var variant := shot.corn_variant
-	if target == null: point = projection.point(Vector2(at.x, _lane_floor(shot.row)))
-	var layer := corn_ground_fx if variant == "popcorn" else projectile_fx
-	# Let the actual collision result decide. A different enemy can still intercept.
-	var miss_from := projection.point(at) if target == null and variant != "popcorn" else Vector2.INF
-	var facing := float(target.direction()) if target != null and variant == "butter" else -1.0
-	layer.corn_contact(variant, point, model.now, target != null, miss_from, facing, model.run.has_passive("plump_corn"))
+	var layer := corn_ground_fx if shot.corn_variant == "popcorn" else projectile_fx
+	layer.corn_contact(shot.corn_variant, ground, model.now, target != null)
+
 
 func _empty_miner_lane(z: MintZombie) -> bool:
 	# The old framing inset keeps an empty lane's entry readable. A real

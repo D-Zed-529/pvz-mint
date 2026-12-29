@@ -1,7 +1,6 @@
 extends Node2D
 class_name MintProjectileEffects
 
-const SHADOW := preload("res://assets/combat/ground_shadow.svg")
 const CONTACTS := preload("res://assets/combat/projectile_contacts.png")
 const SEED_HITS := preload("res://assets/combat/seed_hit_chips.png")
 const EMBER_POP := preload("res://assets/combat/ember_pop_contacts.png")
@@ -62,23 +61,13 @@ func contact(kind: String, element: String, at: Vector2, direction: Vector2, bor
 	record.span = 18.0 if kind in ["sunflower_seed", "thorn_burst", "spore_small"] else (22.0 if kind == "spore_long" else (25.0 if small else (42.0 if kind == "star" else 35.0)))
 	bursts.append(record)
 
-func corn_contact(variant: String, at: Vector2, born: float, hit: bool, miss_from := Vector2.INF, facing := -1.0, plump := false) -> void:
+func corn_contact(variant: String, at: Vector2, born: float, hit: bool) -> void:
 	var record: Dictionary = corn_bursts.pop_front() if corn_bursts.size() >= MAX_CORN else {}
 	record.variant = variant
 	record.at = at
 	record.born = born
 	record.hit = hit
-	record.miss_from = miss_from
-	record.facing = facing
-	record.span = MintCornArt.span(variant, plump)
-	record.drop_ms = 0.0
-	if miss_from.is_finite() and not hit and variant != "popcorn":
-		var fall := at.y - miss_from.y - float(record.span) * 0.35
-		if fall > 0.0:
-			record.drop_ms = clampf(fall * 3.0, 65.0, 120.0)
-			var room := maxf(0.0, get_viewport_rect().end.x - at.x - 15.0)
-			record.at = at + Vector2(minf(room, minf(21.0, fall * 0.85)), 0.0)
-	record.duration = (580.0 if variant == "popcorn" else 205.0) + record.drop_ms
+	record.duration = 580.0 if variant == "popcorn" else 205.0
 	corn_bursts.append(record)
 
 func relay(family: String, start: Vector2, recipient_id: int, born: float) -> void:
@@ -136,23 +125,6 @@ func _draw_relay(cue: Dictionary) -> void:
 		draw_texture_rect_region(sheet,Rect2(-size*0.5,size),region,Color(1,1,1,alpha))
 	draw_set_transform(Vector2.ZERO)
 
-# The model has finished its one hit check. Carry just the painted payload and
-# shadow below the aim point, on the same clock and budget as the ground cue.
-func _fall_to_turf(cue: Dictionary, t: float) -> void:
-	var kind: String = cue.variant
-	var tile := MintCornArt.flight(kind)
-	var span := float(cue.span)
-	var size := tile.get_size() * (span / maxf(tile.get_width(), tile.get_height()))
-	var floor_at: Vector2 = cue.at
-	var start: Vector2 = cue.miss_from
-	var center := Vector2(lerpf(start.x, floor_at.x, t), lerpf(start.y, floor_at.y - span * 0.35, t * (0.75 + 0.25 * t)))
-	var width := 24.0 if kind == "butter" else span * 0.79
-	var shade := Vector2(width, width * 0.26)
-	draw_texture_rect(SHADOW, Rect2(Vector2(center.x, floor_at.y) - shade * 0.5, shade), false, Color(1, 1, 1, 0.4))
-	draw_set_transform(center, MintCornArt.rotation_at(kind, 1.0 + t * 0.08))
-	draw_texture_rect(tile, Rect2(-size * 0.5, size), false)
-	draw_set_transform(Vector2.ZERO)
-
 func _draw() -> void:
 	for cue: Dictionary in relays: _draw_relay(cue)
 	for burst: Dictionary in bursts:
@@ -186,11 +158,7 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO)
 	for burst: Dictionary in corn_bursts:
 		var age := now - float(burst.born)
-		var drop := float(burst.drop_ms)
-		if age < drop and drop > 0.0:
-			_fall_to_turf(burst, clampf(age / drop, 0.0, 1.0))
-			continue
-		var p := clampf((age - drop) / (float(burst.duration) - drop), 0.0, 1.0)
+		var p := clampf(age / float(burst.duration), 0.0, 1.0)
 		var at: Vector2 = burst.at
 		if burst.variant == "popcorn":
 			_popcorn(at, p)
@@ -201,10 +169,6 @@ func _draw() -> void:
 			var width := lerpf(16.0, 30.0 if burst.hit else 22.0, smoothstep(0.0, 0.75, p))
 			var size := tile.get_size() * (width / tile.get_width())
 			var point := at - Vector2(0.0, sin(p * PI) * 5.0)
-			if burst.hit:
-				# Follow the brim at contact, then clear the steady butter tag and the tray.
-				var skim := smoothstep(0.0, 0.64, p)
-				point = at + Vector2(-float(burst.facing) * (5.0 + 23.0 * skim), 5.0 + 5.0 * skim)
 			draw_texture_rect(tile, Rect2(point - size * 0.5, size), false, Color(1, 1, 1, 1.0 - smoothstep(0.24, 1.0, p)))
 
 func _spore_hit(at: Vector2, direction: Vector2, age: float, span: float) -> void:

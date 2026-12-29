@@ -64,8 +64,8 @@ func _run() -> void:
 	view.art.update_views(1.0/60.0)
 	var m: Sprite2D = view.art.peeks[melon.get_instance_id()].sprite
 	var extent: Vector2 = view.art.plant_extent("watermelon", "watermelon")
-	_expect(is_equal_approx(m.scale.x, 1.10 * minf(extent.x / m.texture.get_width(),extent.y / m.texture.get_height())),
-		"instance art is 10% larger without changing its tile")
+	_expect(is_equal_approx(m.scale.x, 1.24 * minf(extent.x / m.texture.get_width(),extent.y / m.texture.get_height())),
+		"instance art is 24% larger without changing its tile")
 	await _capture(folder, "west-melon-corn-1200.png")
 	await _capture(folder, "impact-00.png", Rect2i(242,190,765,436))
 	var main := _at(w, Vector2i(6,2))
@@ -76,7 +76,7 @@ func _run() -> void:
 	var other_row := _at(w, Vector2i(6,4))
 	var cue := []
 	w.watermelon_landed.connect(func(_position: Vector2, cell: Vector2i) -> void:
-		cue.append([cell,w.now,main.life,along.life,across.life,diagonal.life,beyond.life,other_row.life]))
+		cue.append([cell,w.now,main.life,along.life,across.life,diagonal.life,beyond.life,other_row.life]), CONNECT_ONE_SHOT)
 	var frame := 0
 	var seen_scaled := false
 	var seen_release_match := false
@@ -100,6 +100,9 @@ func _run() -> void:
 			melon.last_shot = w.now + 45000.0
 			_expect(not view.art.watermelon_impact.events.is_empty(), "visual event fires on the same update as damage")
 			_expect(is_equal_approx(float(view.art.watermelon_impact.events[0].at),w.now), "visual clock equals damage clock")
+			var event: Dictionary = view.art.watermelon_impact.events.front()
+			var feet: Vector2 = view.art.peeks[main.get_instance_id()].shadow.position
+			_expect(event.contact == event.ground and event.ground.distance_to(feet) < 1.0, "fruit and ground fragments share the target foot")
 			await _capture(folder, "crack-contact-1200.png")
 		if frame > 0 and i == frame + 7:
 			await _capture(folder, "crack-fragments-1200.png")
@@ -115,6 +118,7 @@ func _run() -> void:
 	await process_frame
 	view.art.update_views(0.0)
 	await _capture(folder, "west-melon-corn-800.png")
-	if isolated_errors == 0: print("PASS title/yard/normal seed/battle, +10% body, same-size release, +20% flight, same-tick painted crack, cardinal and diagonal 80/20, outside and debris safe")
+	if isolated_errors == 0: print("PASS title/yard/normal seed/battle, +24% body, same-size release, +20% flight, same-tick painted crack, cardinal and diagonal 80/20, outside and debris safe")
+	await preload("res://tests/scene_cleanup.gd").finish(self, game)
 	quit(isolated_errors)
 
