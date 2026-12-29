@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="420" viewBox="0 0 600 420">
+<defs>
+  <linearGradient id="red" x1="0" y1="0" x2="0.83" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#ffb758"/><stop offset=".25" stop-color="#fc743c"/><stop offset=".62" stop-color="#dc412d"/><stop offset="1" stop-color="#8a2734"/></linearGradient>
+  <linearGradient id="deck" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fa9c45"/><stop offset=".62" stop-color="#c94130"/><stop offset="1" stop-color="#7a252b"/></linearGradient>
+  <linearGradient id="steel" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#79958c"/><stop offset=".5" stop-color="#425a59"/><stop offset="1" stop-color="#22373d"/></linearGradient>
+  <radialGradient id="tire" cx=".4" cy=".32" r=".82"><stop stop-color="#5d6c62"/><stop offset=".77" stop-color="#2c3d3f"/><stop offset="1" stop-color="#16292e"/></radialGradient>
+  <linearGradient id="hub" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#fff3b1"/><stop offset=".55" stop-color="#f4bb59"/><stop offset="1" stop-color="#b97538"/></linearGradient>
+</defs>
+<!-- Handle wraps behind the tin deck. -->
+<path d="M178 284 72 104 49 103 41 83Q41 69 57 61L147 58Q165 59 170 77L177 94 140 98 231 252" fill="none" stroke="#202b31" stroke-width="26" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M177 277 70 97 56 96 53 77 147 73 157 93 128 93 221 252" fill="none" stroke="#758882" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M56 78 144 74" stroke="#253638" stroke-width="25" stroke-linecap="round"/>
+<path d="M58 72 144 69" stroke="#596864" stroke-width="7" stroke-linecap="round"/>
+<path d="M119 91q-37 45 3 83l50 49" fill="none" stroke="#a6ac79" stroke-width="5" stroke-linecap="round"/>
+
+<!-- Far tires, then sheet metal wing, then wheels closest to the viewer. -->
+<path d="M193 248q-1-43 38-54 36-9 48 40l-8 52-64 6zM442 267q1-50 32-52 38-4 50 36l-16 48-61 4z" fill="#24363a" stroke="#202b31" stroke-width="8"/>
+<path d="M124 260q14-27 60-34l224-4 134 30q42 13 34 46l-14 34-419 19q-41 0-64-20l2-29q13-20 43-42z" fill="url(#deck)" stroke="#38282f" stroke-width="13" stroke-linejoin="round"/>
+<path d="M86 305q39 29 93 19l310-15 77-29-9 28-33 22-348 20q-63 1-93-22z" fill="#903135" opacity=".72"/>
+<path d="M99 293q44 22 94 15l306-18q26-1 57-19" fill="none" stroke="#ffbe59" stroke-width="7" stroke-linecap="round"/>
+<path d="M100 318q39 20 88 16l305-17" fill="none" stroke="#702b31" stroke-width="6" stroke-linecap="round"/>
+<path d="M218 219q-4-27 27-48 23-17 60-16l103 2q52 3 77 35l25 53q-9 30-59 32l-195-4q-34-5-42-28z" fill="url(#red)" stroke="#39272e" stroke-width="12" stroke-linejoin="round"/>
+<path d="M238 219q46-23 119-25 72-4 127 26" fill="none" stroke="#ffcb65" stroke-width="7" stroke-linecap="round" opacity=".81"/>
+<path d="M255 254q51 14 134 14 70 0 109-19" fill="none" stroke="#913234" stroke-width="8" stroke-linecap="round"/>
+<path d="M282 177q29-28 71-28l46 2q18 2 24 25-32 22-141 1z" fill="url(#steel)" stroke="#39292e" stroke-width="9"/>
+<path d="M310 174q44 13 88-1" fill="none" stroke="#8a9e82" stroke-width="6" stroke-linecap="round"/>
+<path d="M450 231q19-7 30 2l-4 13q-20 12-32 3z" fill="#ffe89c" stroke="#9d4235" stroke-width="5"/>
+<path d="M235 242q8-10 31-9l9 5-3 16q-18 8-36-2z" fill="#ffc369" stroke="#a14336" stroke-width="5"/>
+<path d="M520 286q12-7 28-7l-9 16-20 5z" fill="#d5d99f" stroke="#6b3f38" stroke-width="4"/>
+<g stroke-linejoin="round">
+  <ellipse cx="168" cy="337" rx="56" ry="63" fill="url(#tire)" stroke="#243033" stroke-width="11"/>
+  <path d="M127 303q-16 33 1 69m-2-67 12 10m-19 6 13 8m-15 9 11 5m-7 10 10 5m-6 9 10 4" stroke="#738174" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <ellipse cx="175" cy="338" rx="36" ry="44" fill="url(#hub)" stroke="#374542" stroke-width="8"/>
+  <ellipse cx="175" cy="338" rx="26" ry="34" fill="none" stroke="#b77844" stroke-width="4"/>
+  <path d="M175 316v44m-19-22h38m-29-14 21 28m0-28-21 28" stroke="#9c623e" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="175" cy="338" r="8" fill="#405752" stroke="#f8d88a" stroke-width="4"/>
+  <ellipse cx="478" cy="334" rx="44" ry="51" fill="url(#tire)" stroke="#233036" stroke-width="10"/>
+  <path d="M447 310q-9 22-2 48m1-45 8 7m-12 6 9 5m-9 8 9 5m-7 9 8 4" stroke="#71816e" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <ellipse cx="483" cy="333" rx="27" ry="35" fill="url(#hub)" stroke="#354448" stroke-width="7"/>
+  <path d="M483 313v40m-15-20h30m-22-11 15 23m0-23-15 23" stroke="#9c653e" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="483" cy="333" r="6" fill="#47605a" stroke="#ffd783" stroke-width="3"/>
+</g></svg>

@@ -1,0 +1,3981 @@
+{
+  "buff_icon_recipes": {
+    "sun_collector": [
+      "sunshine"
+    ],
+    "plant_immortality": [
+      "plant:peashooter",
+      "sunshine"
+    ],
+    "last_bequest": [
+      "plant:sunflower",
+      "sunshine"
+    ],
+    "zombie_cooking": [
+      "zombie:normal",
+      "status_flame"
+    ],
+    "watermelon_attack_speed": [
+      "plant:watermelon"
+    ],
+    "fast_watermelon_card": [
+      "plant:corn_thrower",
+      "buff_hourglass"
+    ],
+    "qilin_watermelon": [
+      "cold_star"
+    ],
+    "splash_watermelon": [
+      "star_fire"
+    ],
+    "ice_watermelon": [
+      "cold_star"
+    ],
+    "hot_watermelon": [
+      "star_fire"
+    ],
+    "alloy_watermelon": [
+      "plant:watermelon"
+    ],
+    "bounce_watermelon": [
+      "plant:watermelon"
+    ],
+    "bloodlust": [
+      "pea_projectile",
+      "buff_target"
+    ],
+    "eight_way_star": [
+      "plant:starfruit"
+    ],
+    "sun_blessing": [
+      "plant:sunflower",
+      "sunshine"
+    ],
+    "auto_collect_sun": [
+      "item_coin_magnet",
+      "sunshine"
+    ],
+    "strategist": [
+      "buff_seed_cards",
+      "sunshine"
+    ],
+    "morning_light": [
+      "sunshine",
+      "buff_hourglass"
+    ],
+    "sun_inflation": [
+      "item_sun_battery",
+      "sunshine"
+    ],
+    "sun_savings": [
+      "buff_coin_purse",
+      "sunshine"
+    ],
+    "double_pea": [
+      "plant:peashooter_double"
+    ],
+    "gatling_pea": [
+      "plant:peashooter_gatling"
+    ],
+    "threepeater": [
+      "plant:peashooter_threepeater_spread"
+    ],
+    "split_pea": [
+      "plant:peashooter_split"
+    ],
+    "fire_pea": [
+      "pea_fire"
+    ],
+    "ice_pea": [
+      "pea_ice"
+    ],
+    "piercing_pea": [
+      "pea_projectile",
+      "buff_target"
+    ],
+    "pea_critical": [
+      "pea_projectile",
+      "cherry_blast"
+    ],
+    "pea_pod": [
+      "plant:peashooter",
+      "buff_seed_cards"
+    ],
+    "charge_shot": [
+      "buff_lightning",
+      "pea_projectile"
+    ],
+    "supersonic_pea": [
+      "pea_projectile",
+      "buff_lightning"
+    ],
+    "sharpshooter": [
+      "buff_target",
+      "pea_projectile"
+    ],
+    "fire_spread": [
+      "status_flame",
+      "pea_fire"
+    ],
+    "freeze_shatter": [
+      "status_frost",
+      "pea_ice"
+    ],
+    "ice_fire": [
+      "pea_fire",
+      "pea_ice"
+    ],
+    "twin_sunflower": [
+      "plant:sunflower_twin"
+    ],
+    "princess_knight": [
+      "plant:sunflower",
+      "plant:peashooter"
+    ],
+    "tall_wallnut": [
+      "plant:wallnut",
+      "buff_heart_seed"
+    ],
+    "explosive_wallnut": [
+      "plant:wallnut",
+      "potato_blast"
+    ],
+    "sunflower_seed_barrage": [
+      "plant:sunflower",
+      "sunflower_seed_projectile"
+    ],
+    "super_wallnut": [
+      "plant:wallnut",
+      "buff_heart_seed"
+    ],
+    "tough_nut": [
+      "buff_leaf_shield",
+      "plant:wallnut"
+    ],
+    "thorn_burst": [
+      "plant:wallnut_thorn"
+    ],
+    "thorn_nut": [
+      "plant:wallnut_thorn"
+    ],
+    "big_squash": [
+      "squash_impact",
+      "plant:squash"
+    ],
+    "homing_squash": [
+      "plant:squash",
+      "buff_root_ball"
+    ],
+    "high_risk_mine": [
+      "plant:potato_mine",
+      "potato_blast"
+    ],
+    "potato_regrowth": [
+      "plant:potato_mine_buried",
+      "plant:potato_mine"
+    ],
+    "potato_chain": [
+      "potato_blast",
+      "plant:potato_mine"
+    ],
+    "potato_fertilizer": [
+      "item_fertilizer",
+      "plant:potato_mine_buried"
+    ],
+    "underground_ambush": [
+      "plant:potato_mine_buried"
+    ],
+    "mini_cherry": [
+      "cherry_blast",
+      "plant:cherry_bomb"
+    ],
+    "imported_cherry": [
+      "plant:cherry_bomb",
+      "buff_lightning"
+    ],
+    "cherry_nuke": [
+      "cherry_blast"
+    ],
+    "second_blast": [
+      "cherry_blast",
+      "buff_hourglass"
+    ],
+    "long_neck_chomper": [
+      "plant:chomper"
+    ],
+    "big_chomper": [
+      "plant:chomper_full",
+      "plant:chomper"
+    ],
+    "double_chomper": [
+      "plant:chomper",
+      "plant:chomper"
+    ],
+    "digestive_tablet": [
+      "item_first_aid",
+      "plant:chomper_full"
+    ],
+    "big_stomach": [
+      "plant:chomper_full",
+      "buff_leaf_shield"
+    ],
+    "slow_chew": [
+      "plant:chomper_full",
+      "buff_hourglass"
+    ],
+    "calm_jalapeno": [
+      "plant:jalapeno_calm"
+    ],
+    "jiangxi_jalapeno": [
+      "plant:jalapeno",
+      "status_flame"
+    ],
+    "pepper_afterheat": [
+      "jalapeno_fire",
+      "buff_hourglass"
+    ],
+    "skyward_pepper": [
+      "plant:jalapeno",
+      "jalapeno_fire"
+    ],
+    "plump_corn": [
+      "corn_kernel"
+    ],
+    "corn_harvest": [
+      "plant:corn_thrower",
+      "buff_flower_cluster"
+    ],
+    "butter_splash": [
+      "corn_butter"
+    ],
+    "butter_time": [
+      "corn_butter"
+    ],
+    "triple_corn": [
+      "plant:corn_thrower",
+      "corn_kernel"
+    ],
+    "popcorn_corn": [
+      "corn_popcorn"
+    ],
+    "star_flow": [
+      "star_projectile",
+      "buff_lightning"
+    ],
+    "star_light_boost": [
+      "star_projectile",
+      "sunshine"
+    ],
+    "starfruit_can": [
+      "plant:starfruit",
+      "buff_heart_seed"
+    ],
+    "cheap_starfruit": [
+      "plant:starfruit",
+      "sunshine"
+    ],
+    "satellite_orbit": [
+      "buff_target",
+      "star_projectile"
+    ],
+    "star_fire": [
+      "star_fire"
+    ],
+    "cold_star": [
+      "star_ice"
+    ],
+    "fast_pea_card": [
+      "plant:peashooter",
+      "buff_hourglass"
+    ],
+    "fast_sunflower_card": [
+      "plant:sunflower",
+      "buff_hourglass"
+    ],
+    "fast_wallnut_card": [
+      "plant:wallnut",
+      "buff_hourglass"
+    ],
+    "fast_squash_card": [
+      "plant:squash",
+      "buff_hourglass"
+    ],
+    "fast_potato_card": [
+      "plant:potato_mine",
+      "buff_hourglass"
+    ],
+    "fast_cherry_card": [
+      "plant:cherry_bomb",
+      "buff_hourglass"
+    ],
+    "fast_jalapeno_card": [
+      "plant:jalapeno",
+      "buff_hourglass"
+    ],
+    "fast_chomper_card": [
+      "plant:chomper",
+      "buff_hourglass"
+    ],
+    "fast_starfruit_card": [
+      "plant:starfruit",
+      "buff_hourglass"
+    ],
+    "fast_corn_card": [
+      "plant:corn_thrower",
+      "buff_hourglass"
+    ],
+    "shovel_knight": [
+      "shovel",
+      "buff_leaf_shield"
+    ],
+    "stingy_shovel": [
+      "shovel",
+      "sunshine"
+    ],
+    "coin_expert": [
+      "coin"
+    ],
+    "penny_pincher": [
+      "coin",
+      "item_coin_magnet"
+    ],
+    "financial_expert": [
+      "buff_coin_purse"
+    ],
+    "trade_genius": [
+      "buff_coin_purse",
+      "buff_ticket"
+    ],
+    "pay_to_plant": [
+      "buff_coin_purse",
+      "buff_seed_cards"
+    ],
+    "refresh_ticket": [
+      "buff_ticket"
+    ],
+    "membership_card": [
+      "buff_ticket",
+      "coin"
+    ],
+    "dissatisfied": [
+      "buff_ticket",
+      "buff_lightning"
+    ],
+    "free_purchase": [
+      "item_shopping_catalog",
+      "coin"
+    ],
+    "prepared_bag": [
+      "buff_backpack"
+    ],
+    "tool_juggler": [
+      "buff_seed_cards",
+      "buff_hourglass"
+    ],
+    "juggler": [
+      "buff_backpack",
+      "buff_flask"
+    ],
+    "prepared_choice": [
+      "buff_seed_cards"
+    ],
+    "choice_problem": [
+      "buff_seed_cards",
+      "buff_target"
+    ],
+    "trinity": [
+      "buff_seed_cards",
+      "star_projectile"
+    ],
+    "orderly_garden": [
+      "buff_root_ball",
+      "buff_seed_cards"
+    ],
+    "supermarket": [
+      "item_shopping_catalog"
+    ],
+    "five_flora": [
+      "buff_flower_cluster"
+    ],
+    "master_gardener": [
+      "item_watering_can",
+      "buff_flower_cluster"
+    ],
+    "rooted": [
+      "buff_root_ball"
+    ],
+    "regenerative_tissue": [
+      "buff_heart_seed"
+    ],
+    "emergency_repair": [
+      "buff_heart_seed",
+      "item_first_aid"
+    ],
+    "chlorophyll_armor": [
+      "buff_leaf_shield"
+    ],
+    "alchemist": [
+      "buff_flask"
+    ],
+    "overtime_refusal": [
+      "buff_hourglass",
+      "buff_target"
+    ],
+    "last_stand": [
+      "lawn_mower",
+      "buff_lightning"
+    ],
+    "boss_hunter": [
+      "zombie:gargantuar",
+      "buff_target"
+    ],
+    "bounty_mark": [
+      "coin",
+      "buff_target"
+    ],
+    "lawn_driver": [
+      "lawn_mower"
+    ],
+    "fast_shroom_card": [
+      "plant:coffee_shroom",
+      "buff_hourglass"
+    ],
+    "dense_fog": [
+      "plant:coffee_fume",
+      "fume_cloud"
+    ],
+    "shroom_shield": [
+      "plant:coffee_shroom",
+      "buff_leaf_shield"
+    ],
+    "spore_spread": [
+      "plant:coffee_shroom",
+      "buff_flower_cluster"
+    ],
+    "gloom_shroom": [
+      "plant:coffee_gloom"
+    ],
+    "auto_ripen": [
+      "plant:coffee_shroom",
+      "buff_hourglass"
+    ],
+    "double_espresso": [
+      "plant:coffee_shroom",
+      "buff_lightning"
+    ],
+    "spore_corrosion": [
+      "fume_cloud",
+      "zombie:normal"
+    ],
+    "hypno_shroom": [
+      "plant:coffee_shroom",
+      "fume_cloud"
+    ],
+    "brave_shroom": [
+      "plant:coffee_scaredy",
+      "buff_target"
+    ],
+    "mycelium_network": [
+      "plant:coffee_shroom",
+      "buff_flower_cluster"
+    ],
+    "local_quake": [
+      "plant:squash"
+    ],
+    "heavy_squash": [
+      "plant:squash"
+    ],
+    "endless_terror": [
+      "zombie:normal",
+      "status_flame"
+    ],
+    "sacrifice_spirit": [
+      "plant:wallnut",
+      "buff_leaf_shield"
+    ],
+    "gold_might": [
+      "buff_coin_purse",
+      "zombie:normal"
+    ],
+    "shield_bash": [
+      "plant:peashooter",
+      "buff_leaf_shield"
+    ],
+    "latte_coffee": [
+      "plant:sunflower",
+      "plant:coffee_shroom"
+    ],
+    "fruit_platter": [
+      "plant:starfruit",
+      "plant:watermelon"
+    ]
+  },
+  "enemies": {
+    "normal": {
+      "health": 200,
+      "coin": 1,
+      "pool": [
+        1,
+        10,
+        8
+      ]
+    },
+    "conehead": {
+      "health": 400,
+      "coin": 3,
+      "pool": [
+        3,
+        20,
+        3
+      ]
+    },
+    "imp": {
+      "health": 100,
+      "coin": 2,
+      "speed": 2.0,
+      "body": [
+        34,
+        54
+      ],
+      "pool": [
+        5,
+        30,
+        2
+      ]
+    },
+    "pole_vault": {
+      "health": 200,
+      "coin": 3,
+      "speed": 1.5,
+      "pool": [
+        7,
+        30,
+        2
+      ]
+    },
+    "buckethead": {
+      "health": 800,
+      "coin": 10,
+      "pool": [
+        8,
+        30,
+        1
+      ]
+    },
+    "exploder": {
+      "health": 400,
+      "speed": 1.5,
+      "coin": 3,
+      "pool": [
+        9,
+        30,
+        2
+      ]
+    },
+    "football": {
+      "health": 800,
+      "coin": 20,
+      "speed": 1.5,
+      "pool": [
+        12,
+        30,
+        1
+      ]
+    },
+    "newspaper": {
+      "health": 200,
+      "coin": 5,
+      "pool": [
+        11,
+        30,
+        1
+      ]
+    }
+  },
+  "baseline": "1.3.0",
+  "tuning": {
+    "APP_TITLE": "植物大战僵尸薄荷版",
+    "WINDOW_WIDTH": 1000,
+    "WINDOW_HEIGHT": 600,
+    "FULLSCREEN": true,
+    "FPS": 60,
+    "GAME_DURATION": 120,
+    "CAMPAIGN_LEVELS": 30,
+    "BOSS_LEVELS": [
+      10,
+      20,
+      30
+    ],
+    "BOSS_TYPES": [
+      "gargantuar",
+      "dancer",
+      "winged",
+      "miner",
+      "writer"
+    ],
+    "BOSS_LEVEL_DURATION": 240,
+    "NORMAL_FINAL_WAVE_TIME": 90,
+    "NORMAL_FINAL_WAVE_BURST_DURATION": 3000,
+    "NORMAL_FINAL_WAVE_BASE_COUNT": 10,
+    "NORMAL_FINAL_WAVE_MAX_COUNT": 24,
+    "NORMAL_FINAL_WAVE_BASE_INTERVAL": 3000,
+    "NORMAL_FINAL_WAVE_MIN_INTERVAL": 1500,
+    "SUN_TO_COIN_RATE": 25,
+    "SUN_COIN_REWARD_CAP": 50,
+    "INITIAL_COINS": 0,
+    "MAX_DELTA_TIME": 0.05,
+    "GRID_ROWS": 5,
+    "GRID_COLS": 9,
+    "GRID_X": 50,
+    "GRID_Y": 115,
+    "CELL_WIDTH": 95,
+    "CELL_HEIGHT": 90,
+    "GRID_WIDTH": 855,
+    "GRID_HEIGHT": 450,
+    "GRID_RIGHT": 905,
+    "GRID_BOTTOM": 565,
+    "INITIAL_SUN": 100,
+    "SUN_VALUE": 25,
+    "SKY_SUN_MIN_INTERVAL": 8000,
+    "SKY_SUN_MAX_INTERVAL": 12000,
+    "SUN_LIFETIME": 8000,
+    "SUN_FALL_SPEED": 70,
+    "SUN_COLLECT_SPEED": 3000,
+    "SUN_SETTLEMENT_SPEED": 9000,
+    "SUN_INFLATION_SPEED_MULTIPLIER": 0.8,
+    "SUN_INFLATION_ART_MULTIPLIER": 1.25,
+    "SUN_AUTO_COLLECT_SPEED_MULTIPLIER": 1.0,
+    "SUN_RADIUS": 19,
+    "SUN_ART_SIZE": 66,
+    "SUN_COUNTER_ART_SIZE": 44,
+    "CARD_SUN_ICON_SIZE": 16,
+    "SUN_COUNTER_POSITION": [
+      665,
+      55
+    ],
+    "SUN_GAIN_TEXT_DURATION": 700,
+    "SUN_SETTLEMENT_SOURCE_POSITION": [
+      665,
+      55
+    ],
+    "COIN_COUNTER_POSITION": [
+      26,
+      582
+    ],
+    "DEFAULT_PLANT_LOADOUT": [
+      "peashooter",
+      "sunflower",
+      "wallnut",
+      "squash",
+      "cherry_bomb",
+      "potato_mine",
+      "chomper",
+      "jalapeno",
+      "starfruit",
+      "corn_thrower"
+    ],
+    "PLANT_LOADOUT_SIZE": 10,
+    "PEASHOOTER_COST": 100,
+    "PEASHOOTER_COOLDOWN": 7000,
+    "PEASHOOTER_MAX_HEALTH": 300,
+    "CORN_THROWER_COST": 50,
+    "CORN_THROWER_COOLDOWN": 9000,
+    "CORN_THROWER_MAX_HEALTH": 300,
+    "SUNFLOWER_COST": 50,
+    "SUNFLOWER_COOLDOWN": 5000,
+    "SUNFLOWER_FIRST_PRODUCE_DELAY": 3000,
+    "SUNFLOWER_PRODUCE_INTERVAL": 10000,
+    "SUNFLOWER_MAX_HEALTH": 300,
+    "WALLNUT_COST": 50,
+    "WALLNUT_COOLDOWN": 20000,
+    "WALLNUT_MAX_HEALTH": 2000,
+    "SQUASH_COST": 50,
+    "SQUASH_COOLDOWN": 30000,
+    "SQUASH_MAX_HEALTH": 30000,
+    "SQUASH_DAMAGE_MULTIPLIER": 6,
+    "SQUASH_TRIGGER_RANGE": 60,
+    "SQUASH_ATTACK_DELAY": 350,
+    "CHERRY_BOMB_COST": 150,
+    "CHERRY_BOMB_COOLDOWN": 35000,
+    "CHERRY_BOMB_MAX_HEALTH": 300,
+    "CHERRY_BOMB_DAMAGE_MULTIPLIER": 6,
+    "POTATO_MINE_COST": 25,
+    "POTATO_MINE_COOLDOWN": 20000,
+    "POTATO_MINE_ARM_DELAY": 8000,
+    "POTATO_MINE_RISE_ANIMATION": 2000,
+    "POTATO_MINE_MAX_HEALTH": 300,
+    "POTATO_MINE_DAMAGE_MULTIPLIER": 6,
+    "CHOMPER_COST": 150,
+    "CHOMPER_COOLDOWN": 20000,
+    "CHOMPER_MAX_HEALTH": 300,
+    "CHOMPER_ATTACK_RANGE": 190,
+    "CHOMPER_DIGEST_TIME": 20000,
+    "CHOMPER_SWALLOW_DURATION": 700,
+    "JALAPENO_COST": 125,
+    "JALAPENO_COOLDOWN": 30000,
+    "JALAPENO_MAX_HEALTH": 300,
+    "JALAPENO_DAMAGE_MULTIPLIER": 6,
+    "CHERRY_EXPLOSION_DURATION": 650,
+    "POTATO_EXPLOSION_DURATION": 500,
+    "SQUASH_IMPACT_DURATION": 420,
+    "JALAPENO_EXPLOSION_DURATION": 850,
+    "PLANT_MAX_HEALTH": 300,
+    "PLANT_WIDTH": 52,
+    "PLANT_HEIGHT": 66,
+    "PLANT_ATTACK_INTERVAL": 1100,
+    "CORN_THROWER_ATTACK_INTERVAL": 1100,
+    "PLANT_ROOTED_DURATION": 3000,
+    "PLANT_REGEN_PAUSE": 3000,
+    "PLANT_ARMOR_HIT_COUNT": 10,
+    "PLANT_ARMOR_DURATION": 6000,
+    "PEA_CHARGE_DELAY": 3000,
+    "PEA_PENETRATION_DAMAGE_MULTIPLIER": 0.5,
+    "STARFRUIT_COST": 150,
+    "STARFRUIT_COOLDOWN": 7500,
+    "STARFRUIT_ATTACK_INTERVAL": 1425,
+    "STARFRUIT_DAMAGE": 50,
+    "STARFRUIT_MAX_HEALTH": 300,
+    "STARFRUIT_ART_WIDTH": 94,
+    "STARFRUIT_ART_HEIGHT": 84,
+    "BULLET_DAMAGE": 20,
+    "PROJECTILE_ART_SCALE": 1.5,
+    "CORN_KERNEL_DAMAGE": 10.0,
+    "CORN_KERNEL_ART_SIZE": 14,
+    "CORN_BUTTER_ART_SIZE": 34,
+    "CORN_BUTTER_FREEZE_DURATION": 3000,
+    "CORN_BUTTER_BOSS_FREEZE_DURATION": 1000,
+    "CORN_POPCORN_EFFECT_DURATION": 680,
+    "CORN_KERNEL_ARC_HEIGHT": 55,
+    "CORN_KERNEL_HIT_TOLERANCE": 42,
+    "BULLET_SPEED": 330,
+    "BULLET_LANE_CHANGE_SPEED": 360,
+    "BULLET_RADIUS": 7,
+    "BULLET_ART_SIZE": 20,
+    "ICE_PEA_SLOW_DURATION": 1000,
+    "STAR_BULLET_SPEED": 300,
+    "STAR_BULLET_ART_SIZE": 22,
+    "STAR_ORBIT_RADIUS": 70,
+    "STAR_ORBIT_SPEED": 3.2,
+    "ZOMBIE_MAX_HEALTH": 200,
+    "CONEHEAD_ZOMBIE_MAX_HEALTH": 400,
+    "BUCKETHEAD_ZOMBIE_MAX_HEALTH": 800,
+    "CONEHEAD_DAMAGED_HEALTH": 300,
+    "CONEHEAD_LOST_HEALTH": 200,
+    "BUCKETHEAD_DAMAGED_HEALTH": 400,
+    "BUCKETHEAD_LOST_HEALTH": 200,
+    "ZOMBIE_WIDTH": 46,
+    "ZOMBIE_HEIGHT": 72,
+    "ZOMBIE_ART_WIDTH": 100,
+    "ZOMBIE_ART_HEIGHT": 108,
+    "ZOMBIE_SPEED": 22,
+    "ZOMBIE_ATTACK_DAMAGE": 100,
+    "ZOMBIE_ATTACK_INTERVAL": 2000,
+    "IMP_ATTACK_INTERVAL": 1500,
+    "BOUNTY_SPAWN_CHANCE": 0.05,
+    "BOUNTY_HEALTH_MULTIPLIER": 1.5,
+    "FIRE_SPREAD_RANGE": 95,
+    "FREEZE_SHATTER_RANGE": 95,
+    "FIRE_SPREAD_DURATION": 1000,
+    "ZOMBIE_STACK_RELEASE_DELAY": 150,
+    "FOOTBALL_HEALTH_MULTIPLIER": 4,
+    "FOOTBALL_SPEED_MULTIPLIER": 1.5,
+    "IMP_MAX_HEALTH": 100,
+    "IMP_SPEED_MULTIPLIER": 2.0,
+    "EXPLODER_HEALTH_MULTIPLIER": 2,
+    "EXPLODER_SPEED_MULTIPLIER": 1.5,
+    "EXPLODER_FUSE_TIME": 500,
+    "EXPLODER_BOSS_DAMAGE": 1200,
+    "POLE_VAULT_SPEED_MULTIPLIER": 1.5,
+    "POLE_VAULT_JUMP_TIME": 650,
+    "NEWSPAPER_BREAK_HEALTH_RATIO": 0.75,
+    "NEWSPAPER_FIRST_LEVEL": 11,
+    "NEWSPAPER_SURPRISE_TIME": 500,
+    "NEWSPAPER_RAGE_MULTIPLIER": 2,
+    "NEWSPAPER_COIN_REWARD": 5,
+    "BACKUP_DANCER_SPEED_MULTIPLIER": 1.5,
+    "GARGANTUAR_HEALTH_PER_LEVEL": 1000,
+    "GARGANTUAR_SPEED_MULTIPLIER": 0.8,
+    "GARGANTUAR_HAMMER_TIME": 3000,
+    "GARGANTUAR_THROW_HEALTH_RATIO": 0.8,
+    "GARGANTUAR_THROW_DISTANCE": 5,
+    "DANCER_HEALTH_PER_LEVEL": 500,
+    "DANCER_SPEED_MULTIPLIER": 1.5,
+    "DANCER_RESUMMON_TIME": 3000,
+    "WINGED_HEALTH_PER_LEVEL": 100,
+    "WINGED_DAMAGE_PER_LEVEL": 100,
+    "MINER_HEALTH_PER_LEVEL": 800,
+    "MINER_DAMAGE_MULTIPLIER": 2.0,
+    "MINER_SPEED_MULTIPLIER": 1.65,
+    "MINER_BURROW_SPEED": 430,
+    "MINER_EMERGE_TIME": 720,
+    "MINER_RETURN_DELAY": 1000,
+    "MINER_HELPER_INTERVALS": {
+      "10": 10000,
+      "20": 8000,
+      "30": 5000
+    },
+    "WINGED_AIRDROP_INTERVALS": {
+      "10": 10000,
+      "20": 8000,
+      "30": 5000
+    },
+    "WINGED_AIRDROP_FALL_TIME": 950,
+    "WRITER_HEALTH_PER_LEVEL": 500,
+    "WRITER_WRITE_TIME": 650,
+    "WRITER_INK_TIME": 1100,
+    "WRITER_CRUMBLE_TIME": 850,
+    "BOSS_COIN_PER_TEN_LEVELS": 50,
+    "FIRST_ZOMBIE_DELAY": 15000,
+    "ZOMBIE_INITIAL_SPAWN_INTERVAL": 10000,
+    "ZOMBIE_MIN_SPAWN_INTERVAL": 5000,
+    "ZOMBIE_INTERVAL_DECREASE": 1000,
+    "ZOMBIE_ACCELERATION_START_COUNT": 3,
+    "EARLY_BALANCED_ZOMBIE_COUNT": 5,
+    "ZOMBIE_SPAWN_X": 950,
+    "ZOMBIE_SPAWN_MIN_SPACING": 20,
+    "ZOMBIE_SPAWN_MIN_VISIBLE": 20,
+    "ZOMBIE_STACK_MIN_SPACING": 20,
+    "FIRST_WAVE_START_TIME": 120,
+    "FIRST_WAVE_END_TIME": 140,
+    "FIRST_WAVE_BURST_COUNT": 15,
+    "FIRST_WAVE_BURST_DURATION": 3000,
+    "FIRST_WAVE_SPAWN_INTERVAL": 3000,
+    "SECOND_WAVE_START_TIME": 210,
+    "SECOND_WAVE_BURST_COUNT": 34,
+    "SECOND_WAVE_BURST_DURATION": 3000,
+    "SECOND_WAVE_SPAWN_INTERVAL": 3000,
+    "SECOND_WAVE_CONEHEAD_COUNT": 10,
+    "SECOND_WAVE_BUCKETHEAD_COUNT": 4,
+    "WAVE_WARNING_ADVANCE": 5,
+    "WAVE_BANNER_DURATION": 1800,
+    "WAVE_PROGRESS_RECT": [
+      850,
+      580,
+      130,
+      9
+    ],
+    "WAVE_PROGRESS_PANEL_PADDING": 5,
+    "SHOVEL_RECT": [
+      913,
+      14,
+      73,
+      87
+    ],
+    "SHOVEL_ACTION_DURATION": 360,
+    "DEVELOPER_CATALOG_PAGE_SIZE": 8,
+    "DEVELOPER_ZOMBIE_CHOICES": [
+      [
+        "wild_dog",
+        "野狗",
+        "wild_dog"
+      ],
+      [
+        "normal",
+        "普通僵尸",
+        "zombie"
+      ],
+      [
+        "conehead",
+        "路障僵尸",
+        "conehead"
+      ],
+      [
+        "buckethead",
+        "铁桶僵尸",
+        "buckethead"
+      ],
+      [
+        "newspaper",
+        "读报僵尸",
+        "newspaper"
+      ],
+      [
+        "football",
+        "橄榄球僵尸",
+        "football"
+      ],
+      [
+        "imp",
+        "小鬼僵尸",
+        "imp"
+      ],
+      [
+        "exploder",
+        "自爆僵尸",
+        "exploder"
+      ],
+      [
+        "pole_vault",
+        "撑杆僵尸",
+        "pole_vault"
+      ],
+      [
+        "gargantuar",
+        "巨人 Boss",
+        "gargantuar"
+      ],
+      [
+        "dancer",
+        "舞王 Boss",
+        "dancing"
+      ],
+      [
+        "winged",
+        "翼人 Boss",
+        "winged"
+      ],
+      [
+        "miner",
+        "矿工 Boss",
+        "miner"
+      ],
+      [
+        "writer",
+        "作家 Boss",
+        "writer"
+      ],
+      [
+        "worker_normal",
+        "普通帮工",
+        "zombie"
+      ],
+      [
+        "worker_conehead",
+        "路障帮工",
+        "conehead"
+      ],
+      [
+        "worker_buckethead",
+        "铁桶帮工",
+        "buckethead"
+      ]
+    ],
+    "MOWER_CROSS_TIME": 1.0,
+    "MOWER_ART_SIZE": [
+      72,
+      58
+    ],
+    "MOWER_TRAIL_DURATION": 260,
+    "SAVE_FILE_NAME": "savegame.json",
+    "NOTICE_DURATION": 1400,
+    "START_HINT_DURATION": 4500,
+    "HIT_FLASH_DURATION": 120,
+    "WHITE": [
+      245,
+      245,
+      245
+    ],
+    "BLACK": [
+      25,
+      25,
+      25
+    ],
+    "TOP_PANEL_COLOR": [
+      89,
+      59,
+      38
+    ],
+    "LAWN_LIGHT": [
+      115,
+      176,
+      70
+    ],
+    "LAWN_DARK": [
+      96,
+      158,
+      57
+    ],
+    "GRID_LINE_COLOR": [
+      72,
+      125,
+      45
+    ],
+    "CARD_COLOR": [
+      213,
+      190,
+      123
+    ],
+    "CARD_SELECTED_COLOR": [
+      255,
+      226,
+      111
+    ],
+    "CARD_DISABLED_COLOR": [
+      130,
+      126,
+      110
+    ],
+    "CARD_INSUFFICIENT_COLOR": [
+      154,
+      105,
+      92
+    ],
+    "PLANT_GREEN": [
+      45,
+      150,
+      54
+    ],
+    "PLANT_DARK_GREEN": [
+      29,
+      105,
+      38
+    ],
+    "PEA_COLOR": [
+      121,
+      205,
+      63
+    ],
+    "SUNFLOWER_PETAL_COLOR": [
+      255,
+      196,
+      48
+    ],
+    "SUNFLOWER_CENTER_COLOR": [
+      116,
+      72,
+      34
+    ],
+    "WALLNUT_COLOR": [
+      164,
+      103,
+      54
+    ],
+    "WALLNUT_DARK_COLOR": [
+      91,
+      55,
+      31
+    ],
+    "SQUASH_COLOR": [
+      82,
+      142,
+      50
+    ],
+    "SQUASH_DARK_COLOR": [
+      42,
+      88,
+      37
+    ],
+    "CHERRY_COLOR": [
+      210,
+      48,
+      55
+    ],
+    "CHERRY_DARK_COLOR": [
+      125,
+      28,
+      35
+    ],
+    "POTATO_COLOR": [
+      156,
+      103,
+      54
+    ],
+    "POTATO_DARK_COLOR": [
+      88,
+      57,
+      31
+    ],
+    "EXPLOSION_YELLOW": [
+      255,
+      222,
+      70
+    ],
+    "EXPLOSION_ORANGE": [
+      244,
+      112,
+      35
+    ],
+    "DUST_COLOR": [
+      184,
+      142,
+      82
+    ],
+    "ZOMBIE_COLOR": [
+      113,
+      126,
+      105
+    ],
+    "ZOMBIE_CLOTH_COLOR": [
+      91,
+      75,
+      118
+    ],
+    "CONEHEAD_COLOR": [
+      232,
+      118,
+      38
+    ],
+    "CONEHEAD_STRIPE_COLOR": [
+      250,
+      235,
+      195
+    ],
+    "BUCKETHEAD_COLOR": [
+      145,
+      151,
+      153
+    ],
+    "HEALTH_BACKGROUND": [
+      80,
+      35,
+      35
+    ],
+    "HEALTH_COLOR": [
+      65,
+      205,
+      85
+    ],
+    "SUN_COLOR": [
+      255,
+      210,
+      45
+    ],
+    "RED": [
+      210,
+      55,
+      55
+    ],
+    "VICTORY_COLOR": [
+      105,
+      235,
+      105
+    ],
+    "PLACEMENT_VALID_COLOR": [
+      90,
+      230,
+      105
+    ],
+    "PLACEMENT_INVALID_COLOR": [
+      235,
+      75,
+      75
+    ],
+    "NOTICE_COLOR": [
+      255,
+      238,
+      145
+    ],
+    "ROAD_COLOR": [
+      103,
+      91,
+      75
+    ],
+    "HOUSE_COLOR": [
+      173,
+      118,
+      73
+    ]
+  },
+  "plants": {
+    "peashooter": {
+      "cost": 100,
+      "cooldown": 7000,
+      "name": "豌豆射手",
+      "health": 300
+    },
+    "sunflower": {
+      "cost": 50,
+      "cooldown": 5000,
+      "name": "向日葵",
+      "health": 300
+    },
+    "wallnut": {
+      "cost": 50,
+      "cooldown": 20000,
+      "name": "坚果墙",
+      "health": 2000
+    },
+    "squash": {
+      "cost": 50,
+      "cooldown": 30000,
+      "name": "窝瓜",
+      "health": 30000
+    },
+    "cherry_bomb": {
+      "cost": 150,
+      "cooldown": 35000,
+      "name": "樱桃炸弹",
+      "health": 300
+    },
+    "potato_mine": {
+      "cost": 25,
+      "cooldown": 20000,
+      "name": "土豆地雷",
+      "health": 300
+    },
+    "chomper": {
+      "cost": 150,
+      "cooldown": 20000,
+      "name": "大嘴花",
+      "health": 300
+    },
+    "jalapeno": {
+      "cost": 125,
+      "cooldown": 30000,
+      "name": "火爆辣椒",
+      "health": 300
+    },
+    "starfruit": {
+      "cost": 150,
+      "cooldown": 7500,
+      "name": "杨桃",
+      "health": 300
+    },
+    "corn_thrower": {
+      "cost": 50,
+      "cooldown": 9000,
+      "name": "玉米投手",
+      "health": 300
+    },
+    "watermelon": {
+      "cost": 300,
+      "cooldown": 7000,
+      "name": "西瓜投手",
+      "health": 300
+    },
+    "coffee_shroom": {
+      "cost": 25,
+      "cooldown": 5000,
+      "name": "咖啡菇",
+      "health": 300
+    }
+  },
+  "projectile_plant_classes": {
+    "peashooter": "lane_shot",
+    "sunflower": "lane_shot",
+    "starfruit": "radial_orbiter",
+    "corn_thrower": "lobbed",
+    "watermelon": "lobbed",
+    "coffee_shroom": "lane_shot"
+  },
+  "projectile_plant_requirements": {
+    "sunflower": "sunflower_seed_barrage"
+  },
+  "passives": {
+    "sun_collector": {
+      "name": "阳光收藏家",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        50,
+        100,
+        150,
+        200
+      ],
+      "description": "每关胜利结算时，若剩余阳光达到 3000，额外获得 {value} 金币。"
+    },
+    "plant_immortality": {
+      "name": "植物不朽",
+      "rarities": [
+        "purple",
+        "gold"
+      ],
+      "values": [
+        0.5,
+        1.0
+      ],
+      "description": "非一次性植物被敌方击杀后原地复活一次，生命上限和当前生命均为死亡前生命上限的 {percent}%。复活后变为灰色。"
+    },
+    "last_bequest": {
+      "name": "最后遗赠",
+      "rarities": [
+        "purple"
+      ],
+      "values": [
+        25
+      ],
+      "description": "向日葵消失时掉落 {value} 阳光。铲除时，遗赠与退款合计不超过该株实付阳光；两者均不受阳光膨胀影响。"
+    },
+    "butter_splash": {
+      "name": "黄油四溅",
+      "rarities": [
+        "purple",
+        "gold"
+      ],
+      "values": [
+        1,
+        3
+      ],
+      "description": "被黄油控制的僵尸死亡时，黄油会飞溅并控制附近僵尸。",
+      "description_by_rarity": {
+        "purple": "被黄油控制的僵尸死亡时，同一格内其他僵尸也被黄油控制。",
+        "gold": "被黄油控制的僵尸死亡时，周围3×3格内其他僵尸也被黄油控制。"
+      }
+    },
+    "zombie_cooking": {
+      "name": "僵尸烹饪",
+      "rarities": [
+        "gold"
+      ],
+      "values": [
+        2
+      ],
+      "requires": "butter_time",
+      "description": "被黄油定身的僵尸受到的灼烧伤害翻倍，不影响火焰弹的命中伤害。"
+    },
+    "watermelon_attack_speed": {
+      "name": "瓜如雨下",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        0.1,
+        0.2,
+        0.4,
+        0.8
+      ],
+      "description": "西瓜投手攻击速度提高 {percent}%。"
+    },
+    "fast_watermelon_card": {
+      "name": "急速西瓜",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "description": "西瓜投手种植冷却减少 {value} 秒。"
+    },
+    "qilin_watermelon": {
+      "name": "麒麟瓜",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        0.1,
+        0.2,
+        0.4,
+        0.8
+      ],
+      "description": "西瓜投手的西瓜直击伤害增加 {percent}%，不影响溅射伤害。"
+    },
+    "splash_watermelon": {
+      "name": "汁水四溅",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        0.1,
+        0.2,
+        0.4,
+        0.8
+      ],
+      "description": "西瓜投手的溅射伤害增加 {percent}%，不影响直击伤害。"
+    },
+    "ice_watermelon": {
+      "name": "冰西瓜",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        0.1,
+        0.2,
+        0.3,
+        0.5
+      ],
+      "description": "西瓜直击或溅射命中时，使僵尸减速 {percent}%，持续1秒。",
+      "conflicts": [
+        "hot_watermelon"
+      ]
+    },
+    "hot_watermelon": {
+      "name": "滚烫西瓜",
+      "rarities": [
+        "gold"
+      ],
+      "values": [
+        2
+      ],
+      "description": "西瓜直击或溅射命中时，为僵尸叠加2秒燃烧。",
+      "conflicts": [
+        "ice_watermelon"
+      ]
+    },
+    "bounce_watermelon": {
+      "name": "弹瓜",
+      "rarities": [
+        "purple",
+        "gold"
+      ],
+      "values": [
+        1,
+        2
+      ],
+      "description": "西瓜落地后朝随机的前方弹跳 {value} 次，不追踪僵尸。只有最后一次落地造成溅射；合金西瓜仍无溅射。"
+    },
+    "alloy_watermelon": {
+      "name": "合金西瓜",
+      "rarities": [
+        "gold"
+      ],
+      "values": [
+        2.0
+      ],
+      "replaces": "splash_watermelon",
+      "description": "西瓜投手不再造成溅射伤害，直击伤害增加 {percent}%。可以与冰西瓜或滚烫西瓜同时生效。此能力将覆盖汁水四溅。"
+    },
+    "bloodlust": {
+      "name": "嗜血狂杀",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        0.01,
+        0.02,
+        0.03,
+        0.04
+      ],
+      "description": "发射类植物（含拥有瓜子机关枪的向日葵）每击杀一个僵尸，自身攻击速度增加 {percent}%。",
+      "requires_projectile_plant": true
+    },
+    "eight_way_star": {
+      "name": "八方支援",
+      "rarities": [
+        "gold"
+      ],
+      "values": [
+        8
+      ],
+      "description": "杨桃改为向均匀的八个方向发射星星。拥有卫星环绕时，每次最多补入八颗星星。"
+    },
+    "sunflower_seed_barrage": {
+      "name": "瓜子机关枪",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        0.2,
+        0.4,
+        0.6,
+        0.8
+      ],
+      "description": "向日葵产生阳光的速率降低50%，获得向前发射瓜子的能力。射速为豌豆射手基础射速的3倍，单颗瓜子伤害为豌豆射手基础伤害的{percent}%。此时向日葵属于发射类植物，瓜子可命中翼人僵尸。"
+    },
+    "sun_blessing": {
+      "name": "向阳而生",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "description": "向日葵生产间隔减少 {value} 秒。"
+    },
+    "auto_collect_sun": {
+      "name": "自动拾取阳光",
+      "rarities": [
+        "blue"
+      ],
+      "values": [
+        1
+      ],
+      "description": "天降阳光落地、向日葵阳光生成后自动收集。"
+    },
+    "double_pea": {
+      "name": "双发豌豆",
+      "rarities": [
+        "blue"
+      ],
+      "values": [
+        2
+      ],
+      "description": "豌豆射手每次发射两颗豌豆。"
+    },
+    "gatling_pea": {
+      "name": "机枪射手",
+      "rarities": [
+        "purple"
+      ],
+      "values": [
+        4
+      ],
+      "description": "每次发射四颗豌豆，并覆盖双发豌豆。",
+      "requires": "double_pea",
+      "replaces": "double_pea"
+    },
+    "financial_expert": {
+      "name": "理财能手",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        0.1,
+        0.2,
+        0.3,
+        0.4
+      ],
+      "description": "取得时投入全部金币，每关结束返还投入金币的 {percent}%。"
+    },
+    "threepeater": {
+      "name": "三线射手",
+      "rarities": [
+        "purple"
+      ],
+      "values": [
+        3
+      ],
+      "description": "豌豆射手同时攻击本行、上一行和下一行。"
+    },
+    "split_pea": {
+      "name": "裂荚豌豆",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        20,
+        40,
+        60,
+        80
+      ],
+      "description": "向本行身后单发，基础伤害 {value} 点。继承豌豆的伤害、攻速和元素加成；双发、机枪及三线只影响前射。"
+    },
+    "fire_pea": {
+      "name": "火焰射手",
+      "rarities": [
+        "gold"
+      ],
+      "values": [
+        1
+      ],
+      "description": "豌豆附带火焰；每次命中增加1秒燃烧，每0.5秒使普通僵尸失去最大生命5%、Boss失去1%。",
+      "conflicts": [
+        "ice_pea"
+      ]
+    },
+    "ice_pea": {
+      "name": "寒冰射手",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        0.1,
+        0.2,
+        0.4,
+        0.8
+      ],
+      "description": "豌豆使命中的僵尸减速 {percent}%。",
+      "conflicts": [
+        "fire_pea"
+      ]
+    },
+    "twin_sunflower": {
+      "name": "双头葵花",
+      "rarities": [
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        100,
+        75,
+        50
+      ],
+      "description": "向日葵一次生产两颗阳光，种植价格变为 {value}。同时拥有「瓜子机关枪」时，瓜子射速翻倍（独立乘区）。"
+    },
+    "long_neck_chomper": {
+      "name": "长颈大嘴花",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "description": "大嘴花每张嘴的攻击范围沿该嘴方向增加 {value} 格，伸长颈部时依次吞食（细嚼慢咽则咬击）选中的僵尸，收颈不再攻击。"
+    },
+    "big_chomper": {
+      "name": "大大嘴花",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "description": "每张嘴每次可额外吞食攻击范围内的 {value} 只合法僵尸，Boss及免疫目标不可吞食。拥有细嚼慢咽时，每张嘴每次可额外攻击 {value} 只合法僵尸。"
+    },
+    "double_chomper": {
+      "name": "双头大嘴花",
+      "rarities": [
+        "purple"
+      ],
+      "values": [
+        1
+      ],
+      "description": "大嘴花长出朝后的第二张嘴，前后两张嘴各自索敌、吞食及消化，均继承大嘴花的能力效果。"
+    },
+    "digestive_tablet": {
+      "name": "消食片",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        3,
+        6,
+        9,
+        12
+      ],
+      "description": "大嘴花饱食时间减少 {value} 秒。"
+    },
+    "explosive_wallnut": {
+      "name": "坚果炸弹",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "description": "坚果墙生命值减少50%，种植冷却减少 {value} 秒。被摧毁时仅在自身格子爆炸，伤害为樱桃炸弹基础伤害的25%。",
+      "description_by_rarity": {
+        "blue": "坚果墙生命值减少50%，种植冷却减少 2 秒。被摧毁时仅在自身格子爆炸，伤害为樱桃炸弹基础伤害的50%。",
+        "purple": "坚果墙生命值减少50%，种植冷却减少 3 秒。被摧毁时仅在自身格子爆炸，伤害为樱桃炸弹基础伤害的75%。",
+        "gold": "坚果墙生命值减少50%，种植冷却减少 4 秒。被摧毁时仅在自身格子爆炸，伤害为樱桃炸弹基础伤害的100%。"
+      }
+    },
+    "tall_wallnut": {
+      "name": "高坚果",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        0.0,
+        0.25,
+        0.5,
+        1.0
+      ],
+      "description": "坚果墙长成高坚果，生命值 +{percent}%。\n可拦住撑杆僵尸和飞行敌人。",
+      "description_by_rarity": {
+        "white": "坚果墙长成高坚果。\n可拦住撑杆僵尸和飞行敌人。"
+      }
+    },
+    "super_wallnut": {
+      "name": "超级坚果",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        500,
+        1000,
+        1500,
+        2000
+      ],
+      "description": "坚果墙最大生命增加 {value}。"
+    },
+    "mini_cherry": {
+      "name": "樱桃小丸子",
+      "rarities": [
+        "purple"
+      ],
+      "values": [
+        0.5
+      ],
+      "description": "樱桃炸弹伤害、阳光价格和冷却均变为50%。",
+      "replaces": "cherry_nuke"
+    },
+    "calm_jalapeno": {
+      "name": "冷静辣椒",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        3,
+        4,
+        5,
+        6
+      ],
+      "description": "火爆辣椒改为50阳光、10秒基础冷却，冻结整行 {value} 秒且不造成伤害。",
+      "replaces": "jiangxi_jalapeno"
+    },
+    "coin_expert": {
+      "name": "金币达人",
+      "rarities": [
+        "purple",
+        "gold"
+      ],
+      "values": [
+        1,
+        2
+      ],
+      "description": "每次获得击杀金币时额外获得 {value} 金币。"
+    },
+    "big_squash": {
+      "name": "大屁股",
+      "rarities": [
+        "purple"
+      ],
+      "values": [
+        1
+      ],
+      "description": "窝瓜砸击会伤害落点整格内的全部僵尸。"
+    },
+    "fast_pea_card": {
+      "name": "急速豌豆",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "description": "豌豆射手种植冷却减少 {value} 秒。"
+    },
+    "fast_sunflower_card": {
+      "name": "急速葵花",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "description": "向日葵种植冷却减少 {value} 秒。"
+    },
+    "fast_squash_card": {
+      "name": "急速窝瓜",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        1.5,
+        3,
+        4.5,
+        6
+      ],
+      "description": "窝瓜种植冷却减少 {value} 秒。"
+    },
+    "fast_potato_card": {
+      "name": "急速土豆",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "description": "土豆地雷种植冷却减少 {value} 秒。"
+    },
+    "fast_cherry_card": {
+      "name": "急速樱桃",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        2,
+        4,
+        6,
+        8
+      ],
+      "description": "樱桃炸弹种植冷却减少 {value} 秒。"
+    },
+    "fast_jalapeno_card": {
+      "name": "急速辣椒",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        1.5,
+        3,
+        4.5,
+        6
+      ],
+      "description": "火爆辣椒种植冷却减少 {value} 秒。"
+    },
+    "fast_wallnut_card": {
+      "name": "急速坚果",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "description": "坚果墙种植冷却减少 {value} 秒。"
+    },
+    "fast_chomper_card": {
+      "name": "急速花卉",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "description": "大嘴花种植冷却减少 {value} 秒。"
+    },
+    "fast_starfruit_card": {
+      "name": "急速杨桃",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "description": "杨桃种植冷却减少 {value} 秒。"
+    },
+    "fast_corn_card": {
+      "name": "急速玉米",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "description": "玉米投手种植冷却减少 {value} 秒。"
+    },
+    "plump_corn": {
+      "name": "饱满籽粒",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        3,
+        6,
+        9,
+        12
+      ],
+      "description": "每颗玉米粒基础伤害增加 {value} 点。"
+    },
+    "corn_harvest": {
+      "name": "丰收季",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        0.1,
+        0.2,
+        0.4,
+        0.8
+      ],
+      "description": "玉米投手攻击速度增加 {percent}%。"
+    },
+    "butter_time": {
+      "name": "黄油时间",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        0.05,
+        0.1,
+        0.15,
+        0.2
+      ],
+      "description": "每颗玉米粒有 {percent}% 概率变为黄油，命中普通僵尸定身3秒，Boss定身1秒。",
+      "replaces": "popcorn_corn"
+    },
+    "triple_corn": {
+      "name": "多子玉米",
+      "rarities": [
+        "gold"
+      ],
+      "values": [
+        3
+      ],
+      "description": "玉米投手每次向本行及相邻上下行各抛一颗玉米粒；边缘行保持三颗弹丸。"
+    },
+    "popcorn_corn": {
+      "name": "爆米花",
+      "rarities": [
+        "gold"
+      ],
+      "values": [
+        2
+      ],
+      "description": "每颗玉米粒变为爆米花，伤害为原玉米粒的2倍，落点周围3×3格内的非翼人僵尸均受到伤害。",
+      "replaces": "butter_time"
+    },
+    "star_flow": {
+      "name": "星流涌动",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        0.1,
+        0.2,
+        0.4,
+        0.8
+      ],
+      "description": "杨桃攻击速度增加 {percent}%。"
+    },
+    "star_light_boost": {
+      "name": "星光增幅",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        10,
+        20,
+        30,
+        40
+      ],
+      "description": "每颗杨桃星星伤害增加 {value} 点。"
+    },
+    "starfruit_can": {
+      "name": "杨桃罐头",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        100,
+        200,
+        400,
+        800
+      ],
+      "description": "杨桃最大生命增加 {value}。"
+    },
+    "cheap_starfruit": {
+      "name": "廉价明星",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        25,
+        50,
+        75,
+        100
+      ],
+      "description": "杨桃阳光价格减少 {value}，最低为0。"
+    },
+    "satellite_orbit": {
+      "name": "卫星环绕",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        12,
+        16,
+        20,
+        24
+      ],
+      "description": "杨桃改为发射卫星，扫过从杨桃身边到星环外缘稍外的敌人。每颗首次命中后消失，同时最多环绕 {value} 颗；无敌人时也会补充卫星。"
+    },
+    "star_fire": {
+      "name": "星星之火",
+      "rarities": [
+        "gold"
+      ],
+      "values": [
+        1
+      ],
+      "description": "杨桃星星附带燃烧效果，使僵尸进入燃烧状态。",
+      "conflicts": [
+        "cold_star"
+      ]
+    },
+    "cold_star": {
+      "name": "寒星",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        0.1,
+        0.2,
+        0.3,
+        0.5
+      ],
+      "description": "杨桃星星使命中的僵尸减速 {percent}%，持续1秒。",
+      "conflicts": [
+        "star_fire"
+      ]
+    },
+    "potato_fertilizer": {
+      "name": "土豆肥料",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        1,
+        2,
+        4,
+        8
+      ],
+      "description": "土豆地雷出土时间减少 {value} 秒。"
+    },
+    "shovel_knight": {
+      "name": "铲子骑士",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        100,
+        200,
+        400,
+        800
+      ],
+      "description": "铲子获得15秒冷却，并可对僵尸造成 {value} 伤害。"
+    },
+    "stingy_shovel": {
+      "name": "一毛不拔",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        0.4,
+        0.6,
+        0.8,
+        1.0
+      ],
+      "description": "用铲子铲除植物时，以现场阳光的形式返还该植物价格的 {percent}%。"
+    },
+    "refresh_ticket": {
+      "name": "刷新券",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "description": "每次进入商店可以免费刷新 {value} 次。在商店升级时，只增加两级之间的次数差。"
+    },
+    "membership_card": {
+      "name": "会员卡",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        0.1,
+        0.2,
+        0.3,
+        0.4
+      ],
+      "description": "商店售价减少 {percent}%。"
+    },
+    "strategist": {
+      "name": "谋略大师",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        50,
+        100,
+        200,
+        400
+      ],
+      "description": "每关初始阳光增加 {value}。"
+    },
+    "lawn_driver": {
+      "name": "秋名山车神",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        1,
+        2,
+        3,
+        5
+      ],
+      "description": "每关随机在 {value} 条路线布置小推车。"
+    },
+    "sharpshooter": {
+      "name": "神射手",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        0.1,
+        0.2,
+        0.4,
+        0.8
+      ],
+      "description": "豌豆射手射速增加 {percent}%。"
+    },
+    "jiangxi_jalapeno": {
+      "name": "江西辣椒",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        0.5,
+        1,
+        2,
+        5
+      ],
+      "description": "火爆辣椒基础伤害增加 {percent}%。",
+      "conflicts": [
+        "calm_jalapeno"
+      ]
+    },
+    "imported_cherry": {
+      "name": "进口车厘子",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        0.5,
+        1,
+        2,
+        5
+      ],
+      "description": "樱桃炸弹基础伤害增加 {percent}%。"
+    },
+    "big_stomach": {
+      "name": "大胃袋",
+      "rarities": [
+        "gold"
+      ],
+      "values": [
+        0.9
+      ],
+      "description": "大嘴花饱食时受到的伤害减少90%。"
+    },
+    "tool_juggler": {
+      "name": "杂耍达人",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "description": "每次成功使用战斗道具，使剩余种植冷却最长的 {value} 张植物卡各缩短 1 秒。"
+    },
+    "juggler": {
+      "name": "杂耍大师",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "description": "每关开始随机获得或补充一种主动道具 {value} 个。"
+    },
+    "prepared_bag": {
+      "name": "准备背包",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "description": "主动道具槽位增加 {value} 个。"
+    },
+    "prepared_choice": {
+      "name": "有备无患",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "description": "奇数关被动能力候选增加 {value} 个。"
+    },
+    "supermarket": {
+      "name": "超级市场",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "description": "商店两层各增加 {value} 件商品，但所有商品涨价20%。"
+    },
+    "choice_problem": {
+      "name": "选择困难症",
+      "rarities": [
+        "purple",
+        "gold"
+      ],
+      "values": [
+        1,
+        2
+      ],
+      "description": "奇数关能力奖励可以额外选择 {value} 项。"
+    },
+    "dissatisfied": {
+      "name": "我不满意",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "description": "每次普通关奖励页面可刷新 {value} 次；刷新会清除当前页待确认的选择。"
+    },
+    "trinity": {
+      "name": "一气化三清",
+      "rarities": [
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        3,
+        3,
+        3
+      ],
+      "description": "立即随机获得三个低一档稀有度的可获得被动能力；自身可再次出现。"
+    },
+    "five_flora": {
+      "name": "五花八门",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        0.25,
+        0.5,
+        0.75,
+        1.0
+      ],
+      "description": "场上至少有五种不同植物时，所有植物最大生命和伤害类植物伤害增加 {percent}%。"
+    },
+    "trade_genius": {
+      "name": "贸易奇才",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        0.6,
+        0.7,
+        0.8,
+        1.0
+      ],
+      "description": "每个商店可出售自己的一类道具或一项被动，获得售价的 {percent}%。"
+    },
+    "free_purchase": {
+      "name": "零元购",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        2,
+        4,
+        6,
+        8
+      ],
+      "description": "每个商店的前 {value} 件商品免费，之后不能继续购买。"
+    },
+    "pay_to_plant": {
+      "name": "以财服人",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        0.8,
+        0.6,
+        0.4,
+        0.2
+      ],
+      "description": "阳光不足时可用差额的 {percent}% 金币补足。"
+    },
+    "sun_savings": {
+      "name": "阳光储蓄罐",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        25,
+        50,
+        75,
+        100
+      ],
+      "description": "每关结束时，阳光转换为金币的上限增加 {value} 金币。"
+    },
+    "morning_light": {
+      "name": "晨光祝福",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        0.5,
+        1,
+        2,
+        3
+      ],
+      "description": "自然阳光掉落间隔缩短 {value} 秒；在阴天折算成频率加成，与阴天减频加算。"
+    },
+    "sun_inflation": {
+      "name": "阳光膨胀",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        5,
+        10,
+        15,
+        25
+      ],
+      "description": "每颗阳光价值增加 {value}，但阳光飞行速度降低20%，贴图放大25%。"
+    },
+    "rooted": {
+      "name": "落地生根",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        0.2,
+        0.4,
+        0.6,
+        0.8
+      ],
+      "description": "植物种下后的前3秒受到伤害减少 {percent}%。"
+    },
+    "master_gardener": {
+      "name": "园艺大师",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        0.1,
+        0.2,
+        0.35,
+        0.5
+      ],
+      "description": "所有植物最大生命增加 {percent}%。"
+    },
+    "regenerative_tissue": {
+      "name": "再生组织",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        0.01,
+        0.02,
+        0.04,
+        0.08
+      ],
+      "description": "植物每秒恢复最大生命的 {percent}%，受到伤害后暂停恢复3秒。"
+    },
+    "emergency_repair": {
+      "name": "紧急修补",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        0.1,
+        0.2,
+        0.4,
+        0.6
+      ],
+      "description": "植物生命首次低于30%时恢复最大生命的 {percent}%，每株一次。"
+    },
+    "chlorophyll_armor": {
+      "name": "叶绿素装甲",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        3,
+        4,
+        5,
+        6
+      ],
+      "description": "植物每受到10次攻击，获得持续 {value} 秒的50%减伤。"
+    },
+    "thorn_burst": {
+      "name": "积怨爆发",
+      "rarities": [
+        "gold"
+      ],
+      "values": [
+        1
+      ],
+      "requires": "thorn_nut",
+      "description": "尖刺坚果的生命值每次从至少一半降到一半以下时，向八个方向各射出一枚尖刺。每枚尖刺造成该坚果自种下以来累计实际损失的生命值等量的伤害，只命中第一个可攻击的僵尸。"
+    },
+    "thorn_nut": {
+      "name": "尖刺坚果",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        0.1,
+        0.2,
+        0.3,
+        0.5
+      ],
+      "description": "坚果墙受到伤害时反弹受到伤害的 {percent}%给攻击者。"
+    },
+    "tough_nut": {
+      "name": "坚果强",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        0.5,
+        0.4,
+        0.3,
+        0.2
+      ],
+      "description": "坚果墙受到的单次伤害不超过最大生命的 {percent}%。"
+    },
+    "piercing_pea": {
+      "name": "穿刺豌豆",
+      "rarities": [
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        1,
+        2,
+        3
+      ],
+      "description": "豌豆额外穿透 {value} 只僵尸，穿透子弹伤害降低50%，保留元素效果。"
+    },
+    "pea_critical": {
+      "name": "豌豆暴击",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        0.05,
+        0.1,
+        0.2,
+        0.35
+      ],
+      "description": "豌豆有 {percent}% 概率造成双倍伤害。"
+    },
+    "pea_pod": {
+      "name": "豌豆荚",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        0.01,
+        0.02,
+        0.03,
+        0.04
+      ],
+      "description": "场上每有一个豌豆射手，所有豌豆射手射速增加 {percent}%。"
+    },
+    "charge_shot": {
+      "name": "蓄力射击",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        0.5,
+        1,
+        2,
+        3
+      ],
+      "description": "豌豆射手3秒没有攻击目标时，下一颗豌豆伤害增加 {percent}%。"
+    },
+    "fire_spread": {
+      "name": "火焰扩散",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        2,
+        3,
+        4,
+        5
+      ],
+      "description": "燃烧中的僵尸死亡时，点燃同格僵尸 {value} 秒，重复传播刷新时间。",
+      "requires_any": [
+        "fire_pea",
+        "star_fire",
+        "pepper_afterheat",
+        "hot_watermelon"
+      ]
+    },
+    "freeze_shatter": {
+      "name": "极寒碎裂",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        2,
+        3,
+        4,
+        5
+      ],
+      "description": "减速或冻结中的僵尸死亡时，使同格僵尸获得相同的减速 {value} 秒，以最新一次传播为准。",
+      "requires_any": [
+        "ice_pea",
+        "cold_star",
+        "calm_jalapeno",
+        "butter_time",
+        "ice_watermelon"
+      ]
+    },
+    "ice_fire": {
+      "name": "冰火两重天",
+      "rarities": [
+        "gold"
+      ],
+      "values": [
+        1
+      ],
+      "description": "拥有火焰或寒冰射手之一时才会出现；自动补齐另一个金色能力，豌豆交替附带火焰与寒冰。",
+      "requires_any": [
+        "fire_pea",
+        "ice_pea"
+      ]
+    },
+    "princess_knight": {
+      "name": "公主的骑士",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        0.1,
+        0.2,
+        0.3,
+        0.4
+      ],
+      "description": "豌豆射手正后方同一行、紧邻一格有存活的向日葵时，其攻击速度提升 {percent}%。"
+    },
+    "potato_regrowth": {
+      "name": "再生土豆雷",
+      "rarities": [
+        "purple"
+      ],
+      "values": [
+        1
+      ],
+      "description": "土豆地雷爆炸后保留当前生命值，重新进入未出土阶段，成熟后可再次引爆。"
+    },
+    "potato_chain": {
+      "name": "土豆连锁",
+      "rarities": [
+        "purple"
+      ],
+      "values": [
+        1
+      ],
+      "description": "土豆地雷爆炸时立刻激活相邻未出土的土豆地雷。"
+    },
+    "high_risk_mine": {
+      "name": "高危地雷",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        1,
+        2,
+        4,
+        9
+      ],
+      "description": "土豆地雷爆炸范围：白色为本格与左一格；蓝色为本行左、中、右三格；紫色为本格及上下左右十字五格；金色为周围3×3格。边缘范围自动裁切。"
+    },
+    "supersonic_pea": {
+      "name": "超音波豌豆",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        0.5,
+        1.0,
+        1.5,
+        2.0
+      ],
+      "description": "豌豆飞行速度增加 {percent}%。"
+    },
+    "underground_ambush": {
+      "name": "地下伏兵",
+      "rarities": [
+        "blue"
+      ],
+      "values": [
+        1
+      ],
+      "description": "土豆地雷出土后进入隐蔽状态，僵尸不会停下来攻击它。"
+    },
+    "cherry_nuke": {
+      "name": "樱桃核弹",
+      "rarities": [
+        "gold"
+      ],
+      "values": [
+        1
+      ],
+      "description": "樱桃炸弹全屏爆炸，伤害增加100%，价格和种植冷却增加50%。",
+      "replaces": "mini_cherry"
+    },
+    "second_blast": {
+      "name": "二次爆破",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        0.2,
+        0.4,
+        0.6,
+        0.8
+      ],
+      "description": "樱桃炸弹爆炸后1秒在原地再次爆炸，造成原伤害的 {percent}%。"
+    },
+    "pepper_afterheat": {
+      "name": "辣椒余温",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        10,
+        20,
+        30,
+        40
+      ],
+      "description": "火爆辣椒使用后在该行留下火焰地面 {value} 秒。"
+    },
+    "skyward_pepper": {
+      "name": "朝天椒",
+      "rarities": [
+        "gold"
+      ],
+      "values": [
+        1
+      ],
+      "description": "火爆辣椒同时作用于种植行及相邻上下行（边界只作用合法行）。"
+    },
+    "homing_squash": {
+      "name": "回家窝瓜",
+      "rarities": [
+        "gold"
+      ],
+      "values": [
+        1
+      ],
+      "description": "窝瓜攻击后跳回原位，价格与种植冷却增加100%。"
+    },
+    "slow_chew": {
+      "name": "细嚼慢咽",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        50,
+        100,
+        200,
+        400
+      ],
+      "description": "大嘴花不再吞食僵尸，每张嘴每2秒对攻击范围内最近的1只合法僵尸造成 {value} 点伤害。拥有大大嘴花时可额外攻击更多目标。"
+    },
+    "bounty_mark": {
+      "name": "赏金标记",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        2,
+        4,
+        8,
+        16
+      ],
+      "description": "生成僵尸时有5%概率成为赏金僵尸，击杀金币变为 {value} 倍。"
+    },
+    "penny_pincher": {
+      "name": "精打细算",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        0.2,
+        0.35,
+        0.5,
+        0.75
+      ],
+      "description": "购买植物后剩余阳光不足25时，有 {percent}% 概率返还本次消费。"
+    },
+    "alchemist": {
+      "name": "炼金术士",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        0.05,
+        0.1,
+        0.2,
+        0.4
+      ],
+      "description": "使用主动道具后有 {percent}% 概率不消耗数量。"
+    },
+    "overtime_refusal": {
+      "name": "拒绝加班",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        0.2,
+        0.4,
+        0.6,
+        0.8
+      ],
+      "description": "进度条结束后，僵尸受到的伤害增加 {percent}%。"
+    },
+    "last_stand": {
+      "name": "背水一战",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "description": "最后一波开始后，所有发射类植物的攻击速度提高 {percent}%（含拥有瓜子机关枪的向日葵），但无法再种植植物。阵容和场上均无发射类植物时不生效。",
+      "requires_projectile_plant": true
+    },
+    "boss_hunter": {
+      "name": "Boss猎人",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        0.1,
+        0.2,
+        0.3,
+        0.5
+      ],
+      "description": "植物对Boss造成的伤害增加 {percent}%。"
+    },
+    "orderly_garden": {
+      "name": "秩序井然",
+      "rarities": [
+        "purple"
+      ],
+      "values": [
+        1
+      ],
+      "description": "同一列种满且为同一种植物时，该类植物种植冷却减少1秒。"
+    },
+    "fast_shroom_card": {
+      "name": "急速菌丝",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        0.5,
+        1,
+        1.5,
+        2.5
+      ],
+      "description": "咖啡菇种植冷却减少 {value} 秒。"
+    },
+    "dense_fog": {
+      "name": "浓雾蔓延",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "description": "小喷菇、胆小菇的孢子额外穿透 {value} 个敌人；大喷菇、忧郁菇的穿透射程增加 20%。",
+      "description_by_rarity": {
+        "white": "小喷菇、胆小菇的孢子额外穿透 1 个敌人；大喷菇、忧郁菇的穿透射程增加 20%。",
+        "blue": "小喷菇、胆小菇的孢子额外穿透 2 个敌人；大喷菇、忧郁菇的穿透射程增加 40%。",
+        "purple": "小喷菇、胆小菇的孢子额外穿透 3 个敌人；大喷菇、忧郁菇的穿透射程增加 60%。",
+        "gold": "小喷菇、胆小菇的孢子额外穿透 4 个敌人；大喷菇、忧郁菇的穿透射程增加 100%。"
+      }
+    },
+    "shroom_shield": {
+      "name": "蜕变菌甲",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        150,
+        300,
+        500,
+        800
+      ],
+      "description": "咖啡菇在格内进化时获得 {value} 点护盾，并轻推前方近距非 Boss 僵尸（进化本身即回满生命）。"
+    },
+    "spore_spread": {
+      "name": "孢子繁衍",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        0.15,
+        0.25,
+        0.4,
+        0.6
+      ],
+      "description": "咖啡菇击杀僵尸时，有 {percent}% 概率在周围 3×3 的空草坪上免费萌发一株小喷菇。"
+    },
+    "gloom_shroom": {
+      "name": "忧郁菇",
+      "rarities": [
+        "gold"
+      ],
+      "values": [
+        1
+      ],
+      "description": "大喷菇可继续在同格叠种，进化为忧郁菇，朝周围 3×3 格释放高伤穿透菌雾。"
+    },
+    "auto_ripen": {
+      "name": "自然熟化",
+      "rarities": [
+        "gold"
+      ],
+      "values": [
+        18
+      ],
+      "description": "咖啡菇每存活 {value} 秒或累计击杀 6 个僵尸，自动向上进化一阶（最高大喷菇；拥有忧郁菇时可自动进化至忧郁菇）。"
+    },
+    "double_espresso": {
+      "name": "双倍浓缩",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        0.1,
+        0.2,
+        0.4,
+        0.8
+      ],
+      "description": "咖啡菇所有形态（小喷菇、胆小菇、大喷菇、忧郁菇）攻击速度提高 {percent}%。"
+    },
+    "spore_corrosion": {
+      "name": "孢子侵蚀",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        0.1,
+        0.2,
+        0.3,
+        0.5
+      ],
+      "description": "被咖啡菇的孢子或菌雾命中的僵尸附着紫色孢雾，持续3秒，期间受到的所有伤害增加 {percent}%。"
+    },
+    "hypno_shroom": {
+      "name": "致幻蘑菇",
+      "rarities": [
+        "gold"
+      ],
+      "values": [
+        1
+      ],
+      "description": "咖啡菇最大生命值变为 1；非 Boss 僵尸吃掉它后浑身发紫陷入迷幻，掉头啃食其他僵尸并视为友方单位，不再受己方攻击与状态影响。"
+    },
+    "brave_shroom": {
+      "name": "胆大菇",
+      "rarities": [
+        "purple"
+      ],
+      "values": [
+        1
+      ],
+      "description": "2阶胆小菇不再因僵尸靠近而躲藏（保留50%减伤），且孢子可击中翼人僵尸；位于后排（第1～2列）时，自然熟化不会将其自动进化为近战形态。"
+    },
+    "mycelium_network": {
+      "name": "菌丝网络",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        0.01,
+        0.02,
+        0.03,
+        0.04
+      ],
+      "description": "场上所有咖啡菇的阶数总和每有1阶，咖啡菇造成的伤害提高 {percent}%（最高 +100%）。"
+    },
+    "local_quake": {
+      "name": "局部地震",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "description": "窝瓜坐下后，落点周围 3×3 格内的非 Boss 僵尸陷入晕眩，停滞 {value} 秒（与黄油控制取较长者，不叠加时长）。"
+    },
+    "heavy_squash": {
+      "name": "重磅窝瓜",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        0.5,
+        1.0,
+        2.0,
+        5.0
+      ],
+      "description": "窝瓜砸击伤害增加 {percent}%。"
+    },
+    "endless_terror": {
+      "name": "无限恐怖",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        0.03,
+        0.06,
+        0.09,
+        0.12
+      ],
+      "description": "僵尸身上每有 1 种异常状态（灼烧/冰缓/黄油/晕眩/侵蚀），受到的伤害增加 {percent}%。"
+    },
+    "sacrifice_spirit": {
+      "name": "牺牲精神",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        5,
+        10,
+        15,
+        20
+      ],
+      "description": "坚果墙每次受到敌方伤害且未死亡时，为同行后方所有存活植物增加 {value} 点护盾（该效果单株最多触发 30 次）。"
+    },
+    "gold_might": {
+      "name": "财大气粗",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        0.01,
+        0.02,
+        0.03,
+        0.04
+      ],
+      "description": "当前每持有 100 金币，场上所有伤害类植物的伤害增加 {percent}%。"
+    },
+    "shield_bash": {
+      "name": "盾击",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        0.01,
+        0.02,
+        0.03,
+        0.04
+      ],
+      "description": "植物自身每有 50 点护盾（含南瓜罩及被动护盾），其造成的伤害增加 {percent}%。"
+    },
+    "latte_coffee": {
+      "name": "拿铁咖啡",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        3,
+        6,
+        9,
+        12
+      ],
+      "description": "向日葵每秒为周围 3×3 格内的咖啡菇回复 {value} 点生命。"
+    },
+    "fruit_platter": {
+      "name": "水果拼盘",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        100,
+        200,
+        300,
+        400
+      ],
+      "requires_any_plant": [
+        "starfruit",
+        "watermelon"
+      ],
+      "description": "杨桃、西瓜等水果类植物被敌方击杀时，周围 3×3 格内存活的水果植物获得 {value} 点护盾。"
+    },
+    "free_shroom": {
+      "name": "免费蘑菇",
+      "description": "咖啡菇种植所需阳光减少 {value} 点。",
+      "rarities": [
+        "gold"
+      ],
+      "values": [
+        25
+      ],
+      "requires_plant": "coffee_shroom"
+    },
+    "vanguard_chomp": {
+      "name": "首当其冲",
+      "description": "大嘴花空闲时会吃掉前方一格的植物（触发植物死亡效果，含复活植物），吞食后大嘴花最大生命值增加被吃植物最大生命值的 {percent}%。",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        0.5,
+        1.0,
+        1.5,
+        2.0
+      ],
+      "requires_plant": "chomper"
+    }
+  },
+  "items": {
+    "watering_can": {
+      "name": "水壶",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "description": "使一张植物卡当前冷却减少 {value} 秒。"
+    },
+    "fertilizer": {
+      "name": "肥料",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        3,
+        5,
+        6,
+        8
+      ],
+      "description": "令向日葵生产或豌豆射击间隔减半，持续 {value} 秒。"
+    },
+    "spikeweed": {
+      "name": "地刺",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        10,
+        20,
+        30,
+        40
+      ],
+      "description": "在空格放置地刺，持续 {value} 秒并每秒造成40伤害。"
+    },
+    "ice_shroom": {
+      "name": "寒冰菇",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        3,
+        5,
+        7,
+        10
+      ],
+      "description": "冻结全场所有非Boss僵尸 {value} 秒。"
+    },
+    "mint": {
+      "name": "薄荷",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        2,
+        3,
+        4,
+        5
+      ],
+      "description": "所有植物获得 {value} 秒无敌，期间种下的植物也受到保护。"
+    },
+    "melon_meteor": {
+      "name": "西瓜陨石",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        1000,
+        2000,
+        3000,
+        4000
+      ],
+      "description": "对选择位置周围3×3格造成 {value} 伤害。"
+    },
+    "first_aid": {
+      "name": "急救药箱",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        200,
+        400,
+        600,
+        800
+      ],
+      "description": "对植物使用，恢复 {value} 生命。"
+    },
+    "sun_battery": {
+      "name": "阳光电池",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        2,
+        4,
+        6,
+        8
+      ],
+      "description": "在鼠标附近生成 {value} 颗阳光。"
+    },
+    "coin_magnet": {
+      "name": "金币磁铁",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        10,
+        15,
+        20,
+        30
+      ],
+      "description": "接下来 {value} 秒击杀僵尸获得的金币翻倍。"
+    },
+    "time_hourglass": {
+      "name": "时间沙漏",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "description": "让非Boss僵尸倒退 {value} 格，倒退过程中不能攻击。"
+    },
+    "pumpkin": {
+      "name": "南瓜罩",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        300,
+        600,
+        900,
+        1200
+      ],
+      "description": "给一株植物放置南瓜罩，罩的血量为 {value}。"
+    },
+    "garlic": {
+      "name": "大蒜",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        300,
+        600,
+        900,
+        1200
+      ],
+      "description": "放置大蒜，生命为 {value}，受攻击时随机上下换行。"
+    },
+    "copy_glove": {
+      "name": "复制手套",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "description": "复制一个不高于自身品质的主动道具，数量增加1。"
+    },
+    "wrench": {
+      "name": "万能扳手",
+      "rarities": [
+        "gold"
+      ],
+      "values": [
+        1
+      ],
+      "description": "立即在指定行生成一辆小推车。"
+    },
+    "lucky_coin": {
+      "name": "幸运硬币",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        [
+          0,
+          50
+        ],
+        [
+          15,
+          80
+        ],
+        [
+          30,
+          120
+        ],
+        [
+          50,
+          200
+        ]
+      ],
+      "description": "使用后随机获得 {value} 金币。"
+    },
+    "shopping_catalog": {
+      "name": "购物目录",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "description": "在商店随机替换 {value} 个未购买商品，不增加刷新次数。"
+    }
+  },
+  "passive_plants": {
+    "last_bequest": [
+      "sunflower"
+    ],
+    "zombie_cooking": [
+      "corn_thrower"
+    ],
+    "watermelon_attack_speed": [
+      "watermelon"
+    ],
+    "fast_watermelon_card": [
+      "watermelon"
+    ],
+    "qilin_watermelon": [
+      "watermelon"
+    ],
+    "splash_watermelon": [
+      "watermelon"
+    ],
+    "ice_watermelon": [
+      "watermelon"
+    ],
+    "hot_watermelon": [
+      "watermelon"
+    ],
+    "alloy_watermelon": [
+      "watermelon"
+    ],
+    "bounce_watermelon": [
+      "watermelon"
+    ],
+    "eight_way_star": [
+      "starfruit"
+    ],
+    "double_pea": [
+      "peashooter"
+    ],
+    "gatling_pea": [
+      "peashooter"
+    ],
+    "threepeater": [
+      "peashooter"
+    ],
+    "split_pea": [
+      "peashooter"
+    ],
+    "fire_pea": [
+      "peashooter"
+    ],
+    "ice_pea": [
+      "peashooter"
+    ],
+    "fast_pea_card": [
+      "peashooter"
+    ],
+    "sharpshooter": [
+      "peashooter"
+    ],
+    "piercing_pea": [
+      "peashooter"
+    ],
+    "pea_critical": [
+      "peashooter"
+    ],
+    "pea_pod": [
+      "peashooter"
+    ],
+    "charge_shot": [
+      "peashooter"
+    ],
+    "ice_fire": [
+      "peashooter"
+    ],
+    "supersonic_pea": [
+      "peashooter"
+    ],
+    "sunflower_seed_barrage": [
+      "sunflower"
+    ],
+    "sun_blessing": [
+      "sunflower"
+    ],
+    "twin_sunflower": [
+      "sunflower"
+    ],
+    "fast_sunflower_card": [
+      "sunflower"
+    ],
+    "tall_wallnut": [
+      "wallnut"
+    ],
+    "explosive_wallnut": [
+      "wallnut"
+    ],
+    "super_wallnut": [
+      "wallnut"
+    ],
+    "fast_wallnut_card": [
+      "wallnut"
+    ],
+    "thorn_burst": [
+      "wallnut"
+    ],
+    "thorn_nut": [
+      "wallnut"
+    ],
+    "tough_nut": [
+      "wallnut"
+    ],
+    "big_squash": [
+      "squash"
+    ],
+    "fast_squash_card": [
+      "squash"
+    ],
+    "homing_squash": [
+      "squash"
+    ],
+    "mini_cherry": [
+      "cherry_bomb"
+    ],
+    "fast_cherry_card": [
+      "cherry_bomb"
+    ],
+    "imported_cherry": [
+      "cherry_bomb"
+    ],
+    "cherry_nuke": [
+      "cherry_bomb"
+    ],
+    "second_blast": [
+      "cherry_bomb"
+    ],
+    "fast_potato_card": [
+      "potato_mine"
+    ],
+    "potato_fertilizer": [
+      "potato_mine"
+    ],
+    "potato_regrowth": [
+      "potato_mine"
+    ],
+    "potato_chain": [
+      "potato_mine"
+    ],
+    "high_risk_mine": [
+      "potato_mine"
+    ],
+    "underground_ambush": [
+      "potato_mine"
+    ],
+    "long_neck_chomper": [
+      "chomper"
+    ],
+    "big_chomper": [
+      "chomper"
+    ],
+    "double_chomper": [
+      "chomper"
+    ],
+    "digestive_tablet": [
+      "chomper"
+    ],
+    "fast_chomper_card": [
+      "chomper"
+    ],
+    "big_stomach": [
+      "chomper"
+    ],
+    "slow_chew": [
+      "chomper"
+    ],
+    "calm_jalapeno": [
+      "jalapeno"
+    ],
+    "fast_jalapeno_card": [
+      "jalapeno"
+    ],
+    "jiangxi_jalapeno": [
+      "jalapeno"
+    ],
+    "pepper_afterheat": [
+      "jalapeno"
+    ],
+    "skyward_pepper": [
+      "jalapeno"
+    ],
+    "fast_starfruit_card": [
+      "starfruit"
+    ],
+    "star_flow": [
+      "starfruit"
+    ],
+    "star_light_boost": [
+      "starfruit"
+    ],
+    "starfruit_can": [
+      "starfruit"
+    ],
+    "cheap_starfruit": [
+      "starfruit"
+    ],
+    "satellite_orbit": [
+      "starfruit"
+    ],
+    "star_fire": [
+      "starfruit"
+    ],
+    "cold_star": [
+      "starfruit"
+    ],
+    "fast_corn_card": [
+      "corn_thrower"
+    ],
+    "plump_corn": [
+      "corn_thrower"
+    ],
+    "corn_harvest": [
+      "corn_thrower"
+    ],
+    "butter_splash": [
+      "corn_thrower"
+    ],
+    "butter_time": [
+      "corn_thrower"
+    ],
+    "triple_corn": [
+      "corn_thrower"
+    ],
+    "popcorn_corn": [
+      "corn_thrower"
+    ],
+    "princess_knight": [
+      "sunflower",
+      "peashooter"
+    ],
+    "fast_shroom_card": [
+      "coffee_shroom"
+    ],
+    "dense_fog": [
+      "coffee_shroom"
+    ],
+    "shroom_shield": [
+      "coffee_shroom"
+    ],
+    "spore_spread": [
+      "coffee_shroom"
+    ],
+    "gloom_shroom": [
+      "coffee_shroom"
+    ],
+    "auto_ripen": [
+      "coffee_shroom"
+    ],
+    "double_espresso": [
+      "coffee_shroom"
+    ],
+    "spore_corrosion": [
+      "coffee_shroom"
+    ],
+    "hypno_shroom": [
+      "coffee_shroom"
+    ],
+    "brave_shroom": [
+      "coffee_shroom"
+    ],
+    "mycelium_network": [
+      "coffee_shroom"
+    ],
+    "local_quake": [
+      "squash"
+    ],
+    "heavy_squash": [
+      "squash"
+    ],
+    "sacrifice_spirit": [
+      "wallnut"
+    ],
+    "latte_coffee": [
+      "sunflower",
+      "coffee_shroom"
+    ]
+  },
+  "rarities": [
+    "white",
+    "blue",
+    "purple",
+    "gold"
+  ],
+  "rarity_names": {
+    "white": "白色",
+    "blue": "蓝色",
+    "purple": "紫色",
+    "gold": "金色"
+  },
+  "rarity_colors": {
+    "white": [
+      238,
+      238,
+      225
+    ],
+    "blue": [
+      83,
+      158,
+      244
+    ],
+    "purple": [
+      180,
+      91,
+      230
+    ],
+    "gold": [
+      255,
+      194,
+      55
+    ]
+  },
+  "rarity_weights": {
+    "white": 55,
+    "blue": 28,
+    "purple": 13,
+    "gold": 4
+  },
+  "passive_prices": {
+    "white": [
+      20,
+      30
+    ],
+    "blue": [
+      50,
+      60
+    ],
+    "purple": [
+      100,
+      120
+    ],
+    "gold": [
+      200,
+      240
+    ]
+  },
+  "item_prices": {
+    "white": [
+      10,
+      15
+    ],
+    "blue": [
+      20,
+      30
+    ],
+    "purple": [
+      50,
+      60
+    ],
+    "gold": [
+      80,
+      100
+    ]
+  }
+}

@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="148" viewBox="0 0 128 148">
+  <defs>
+    <linearGradient id="stoneBody" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#9aa2a0"/>
+      <stop offset="48%" stop-color="#767f7c"/>
+      <stop offset="100%" stop-color="#525a58"/>
+    </linearGradient>
+    <linearGradient id="stoneSide" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#4e5654"/>
+      <stop offset="100%" stop-color="#373e3c"/>
+    </linearGradient>
+    <linearGradient id="dirtGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#6e4b2c"/>
+      <stop offset="55%" stop-color="#4e321a"/>
+      <stop offset="100%" stop-color="#34200f"/>
+    </linearGradient>
+    <linearGradient id="mossGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#79aa3e"/>
+      <stop offset="100%" stop-color="#426a1f"/>
+    </linearGradient>
+  </defs>
+  <!-- Ground soft contact shadow -->
+  <ellipse cx="64" cy="129" rx="52" ry="13" fill="#18270d" opacity="0.45"/>
+  <!-- 3D side bevel -->
+  <path d="M90 122 L102 117 L102 58 Q102 24 69 16 L60 18 Q90 28 90 58 Z" fill="url(#stoneSide)" stroke="#232826" stroke-width="3.5" stroke-linejoin="round"/>
+  <!-- Main arched tombstone face -->
+  <path d="M24 124 L24 58 Q24 16 61 16 Q92 16 92 58 L92 124 Z" fill="url(#stoneBody)" stroke="#232826" stroke-width="4" stroke-linejoin="round"/>
+  <!-- Subtle inner bevel highlight -->
+  <path d="M30 116 L30 58 Q30 23 61 23 Q85 23 85 58 L85 116" fill="none" stroke="#c3ccc9" stroke-width="2.5" opacity="0.42"/>
+  <!-- Carved recessed panel -->
+  <path d="M39 108 L39 62 Q39 38 58 38 Q77 38 77 62 L77 108 Z" fill="#5e6663" opacity="0.35" stroke="#39403e" stroke-width="1.8"/>
+  <!-- Cracks -->
+  <path d="M26 70 L37 74 L43 83 L38 89" fill="none" stroke="#2c3331" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M90 48 L79 54 L74 62" fill="none" stroke="#2c3331" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Decorative carved cross/emblem -->
+  <g stroke="#3a413f" stroke-width="4" stroke-linecap="round" opacity="0.72">
+    <line x1="58" y1="54" x2="58" y2="86"/>
+    <line x1="46" y1="66" x2="70" y2="66"/>
+  </g>
+  <g stroke="#a8b2af" stroke-width="1.4" stroke-linecap="round" opacity="0.55">
+    <line x1="57" y1="55" x2="57" y2="85"/>
+    <line x1="47" y1="65" x2="69" y2="65"/>
+  </g>
+  <!-- Moss patches on shoulder and rim -->
+  <path d="M30 42 Q34 26 49 23 Q54 27 49 33 Q42 35 37 44 Z" fill="url(#mossGrad)" stroke="#233312" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M78 106 Q87 96 95 103 Q98 113 88 116 L76 115 Z" fill="url(#mossGrad)" stroke="#233312" stroke-width="2" stroke-linejoin="round"/>
+  <!-- Dirt mound base with pebbles -->
+  <path d="M12 127 Q22 110 42 115 Q58 104 76 114 Q98 107 115 126 Q116 135 102 138 Q64 143 24 138 Q11 135 12 127 Z" fill="url(#dirtGrad)" stroke="#281809" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M22 122 Q44 114 66 118 Q84 114 102 123" fill="none" stroke="#855f3d" stroke-width="2.2" stroke-linecap="round" opacity="0.55"/>
+  <ellipse cx="32" cy="129" rx="5.5" ry="3.5" fill="#7a827f" stroke="#252a28" stroke-width="1.8"/>
+  <ellipse cx="89" cy="131" rx="6.5" ry="3.8" fill="#6b7370" stroke="#252a28" stroke-width="1.8"/>
+  <ellipse cx="59" cy="133" rx="4.2" ry="2.6" fill="#8b6543" opacity="0.7"/>
+  <!-- Small tufts of grass at edges -->
+  <path d="M20 120 Q17 110 22 108 Q22 114 26 119" fill="#5e962b" stroke="#223511" stroke-width="1.6" stroke-linejoin="round"/>
+  <path d="M104 120 Q108 109 113 111 Q110 116 107 122" fill="#5e962b" stroke="#223511" stroke-width="1.6" stroke-linejoin="round"/>
+</svg>

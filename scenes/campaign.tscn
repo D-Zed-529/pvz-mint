@@ -1,0 +1,40 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/campaign_view.gd" id="1"]
+[ext_resource type="Theme" path="res://ui/garden_theme.tres" id="2"]
+[ext_resource type="Shader" path="res://ui/shaders/campaign_reveal.gdshader" id="3"]
+
+[sub_resource type="ShaderMaterial" id="Reveal"]
+resource_local_to_scene = true
+shader = ExtResource("3")
+
+[node name="Campaign" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme = ExtResource("2")
+script = ExtResource("1")
+
+[node name="Stage" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Dissolve" type="CanvasLayer" parent="."]
+layer = 2
+
+[node name="Previous" type="TextureRect" parent="Dissolve"]
+visible = false
+material = SubResource("Reveal")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+expand_mode = 1
+
+[node name="Overlay" type="CanvasLayer" parent="."]
+layer = 4

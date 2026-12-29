@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="176" height="166" viewBox="0 0 176 166">
+<defs>
+ <linearGradient id="shell" x1="0" y1="0" x2="0.8" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#b45237"/><stop offset=".48" stop-color="#813024"/><stop offset="1" stop-color="#471d18"/></linearGradient>
+ <linearGradient id="stripe" x1="0" y1="0" x2=".6" y2="1"><stop stop-color="#f0cc7f"/><stop offset="1" stop-color="#ad702e"/></linearGradient>
+</defs>
+<path d="M20 79 C18 41 45 13 78 8 C99 4 124 8 143 23 C159 35 167 55 168 77 C169 101 158 122 142 133 C128 141 118 141 109 132 L100 115 L94 86 C76 72 42 74 20 79Z" fill="url(#shell)" stroke="#352218" stroke-width="5" stroke-linejoin="round"/>
+<path d="M40 69C42 39 59 20 81 11Q91 7 105 10C85 20 68 39 65 66Z" fill="url(#stripe)" stroke="#865627" stroke-width="1.5"/>
+<path d="M83 10 C55 15 41 39 40 69L45 68C50 42 65 17 91 10Z" fill="#e8be78" opacity=".65"/>
+<path d="M18 79C39 69 70 69 95 79C104 86 109 100 105 116L92 127C64 132 31 118 21 99Z" fill="#3e2f22" stroke="#332419" stroke-width="4"/>
+<path d="M27 82Q62 72 90 83L94 101Q68 90 31 96Z" fill="#655344"/>
+<path d="M17 80C41 69 72 69 97 81M110 102L91 143Q58 162 27 142L14 114L14 102L25 95M15 118Q56 130 106 100M24 137Q58 148 97 123M75 79L78 145M42 83L40 147" fill="none" stroke="#403229" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M17 80C41 69 72 69 97 81M110 102L91 143Q58 162 27 142L14 114L14 102L25 95M15 118Q56 130 106 100M24 137Q58 148 97 123M75 79L78 145M42 83L40 147" fill="none" stroke="#ab9b80" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M16 117Q60 126 104 100M20 79Q54 67 95 80M28 140Q59 158 90 143" fill="none" stroke="#ddd0ac" stroke-width="1.8" stroke-linecap="round"/>
+<circle cx="113" cy="99" r="7" fill="#796b57" stroke="#3b2d20" stroke-width="3"/><circle cx="112" cy="97" r="2" fill="#c4af8a"/>
+<path d="M128 38l16 12m-17-3 19 11m-20-2 9 7m24 11 3 8" fill="none" stroke="#d08c70" stroke-width="2.4" stroke-linecap="round" opacity=".67"/>
+</svg>

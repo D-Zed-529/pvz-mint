@@ -1,0 +1,146 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="260" height="64" viewBox="0 0 260 64">
+  <defs>
+    <!-- Bronze & aged iron frame gradients -->
+    <linearGradient id="bronzeFrame" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#d2a467"/>
+      <stop offset="22%" stop-color="#9e6d3f"/>
+      <stop offset="55%" stop-color="#5a3822"/>
+      <stop offset="85%" stop-color="#7c4f2e"/>
+      <stop offset="100%" stop-color="#351e12"/>
+    </linearGradient>
+    <linearGradient id="ironPlate" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#6a5e5a"/>
+      <stop offset="35%" stop-color="#403534"/>
+      <stop offset="100%" stop-color="#1f1718"/>
+    </linearGradient>
+    <linearGradient id="troughBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0d0405"/>
+      <stop offset="50%" stop-color="#1f0a0c"/>
+      <stop offset="100%" stop-color="#2c1012"/>
+    </linearGradient>
+    <!-- Thorny vine gradient -->
+    <linearGradient id="vineGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#5f4a37"/>
+      <stop offset="45%" stop-color="#3d2c22"/>
+      <stop offset="100%" stop-color="#1e1410"/>
+    </linearGradient>
+    <!-- Thorn / spike gradient -->
+    <linearGradient id="thornGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#d9cbb3"/>
+      <stop offset="40%" stop-color="#7f6a56"/>
+      <stop offset="100%" stop-color="#2b1e19"/>
+    </linearGradient>
+    <!-- Skull ivory shading -->
+    <radialGradient id="skullBone" cx="42%" cy="32%" r="65%">
+      <stop offset="0%" stop-color="#fff9ea"/>
+      <stop offset="52%" stop-color="#e5d4b3"/>
+      <stop offset="88%" stop-color="#b59c78"/>
+      <stop offset="100%" stop-color="#876d4f"/>
+    </radialGradient>
+    <radialGradient id="medallionBg" cx="50%" cy="38%" r="58%">
+      <stop offset="0%" stop-color="#521619"/>
+      <stop offset="70%" stop-color="#290a0c"/>
+      <stop offset="100%" stop-color="#140405"/>
+    </radialGradient>
+    <radialGradient id="eyeEmber" cx="50%" cy="50%" r="55%">
+      <stop offset="0%" stop-color="#ff5a4a"/>
+      <stop offset="55%" stop-color="#8a1216"/>
+      <stop offset="100%" stop-color="#1b0506"/>
+    </radialGradient>
+    <!-- True cutout mask for the inner HP bar trough so dynamic red fill shines right through -->
+    <mask id="hpCutout">
+      <rect x="0" y="0" width="260" height="64" fill="#ffffff"/>
+      <rect x="44" y="25.5" width="186" height="13" rx="3" ry="3" fill="#000000"/>
+    </mask>
+  </defs>
+
+  <!-- Soft ground shadow underneath -->
+  <ellipse cx="130" cy="54" rx="116" ry="6" fill="#0c0705" opacity="0.38"/>
+
+  <!-- Back thorny brambles peeking behind the bar -->
+  <path d="M58 19 C78 9, 98 11, 114 18 M152 18 C172 8, 198 10, 218 19 M84 46 C108 55, 132 54, 156 46 M184 46 C206 54, 224 52, 238 42"
+        fill="none" stroke="#180e0b" stroke-width="6.5" stroke-linecap="round"/>
+  <path d="M58 19 C78 9, 98 11, 114 18 M152 18 C172 8, 198 10, 218 19 M84 46 C108 55, 132 54, 156 46 M184 46 C206 54, 224 52, 238 42"
+        fill="none" stroke="url(#vineGrad)" stroke-width="3.6" stroke-linecap="round"/>
+
+  <!-- Right-side iron/thorn spear tail -->
+  <path d="M236 22 L256 32 L236 42 Z" fill="url(#thornGrad)" stroke="#1a110e" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M240 26 L252 32 L240 34 Z" fill="#efe3cd" opacity="0.35"/>
+
+  <!-- Upper & lower protruding thorns/spikes behind frame -->
+  <path d="M74 17 L69 5 L83 16 Z" fill="url(#thornGrad)" stroke="#1a110e" stroke-width="1.9" stroke-linejoin="round"/>
+  <path d="M116 17 L120 4 L128 17 Z" fill="url(#thornGrad)" stroke="#1a110e" stroke-width="1.9" stroke-linejoin="round"/>
+  <path d="M168 17 L174 3 L180 17 Z" fill="url(#thornGrad)" stroke="#1a110e" stroke-width="1.9" stroke-linejoin="round"/>
+  <path d="M214 18 L223 5 L226 19 Z" fill="url(#thornGrad)" stroke="#1a110e" stroke-width="1.9" stroke-linejoin="round"/>
+
+  <path d="M98 46 L94 58 L108 46 Z" fill="url(#thornGrad)" stroke="#1a110e" stroke-width="1.9" stroke-linejoin="round"/>
+  <path d="M148 46 L154 59 L161 46 Z" fill="url(#thornGrad)" stroke="#1a110e" stroke-width="1.9" stroke-linejoin="round"/>
+  <path d="M201 46 L210 57 L214 45 Z" fill="url(#thornGrad)" stroke="#1a110e" stroke-width="1.9" stroke-linejoin="round"/>
+
+  <!-- Main horizontal bronze/iron bar frame (with true transparent trough cutout) -->
+  <g mask="url(#hpCutout)">
+    <rect x="34" y="17" width="206" height="30" rx="8" ry="8" fill="#180e0b"/>
+    <rect x="36" y="19" width="202" height="26" rx="6.5" ry="6.5" fill="url(#bronzeFrame)" stroke="#1b110d" stroke-width="2.2"/>
+    <rect x="40" y="22.5" width="194" height="19" rx="4.5" ry="4.5" fill="url(#ironPlate)" stroke="#231715" stroke-width="1.4"/>
+  </g>
+
+  <!-- Hollow transparent HP trough outline & bevel shadow -->
+  <rect x="44" y="25.5" width="186" height="13" rx="3" ry="3" fill="none" stroke="#120707" stroke-width="1.4"/>
+  <!-- Inner top bevel shadow -->
+  <path d="M46 27 H228" stroke="#000000" stroke-width="1.5" opacity="0.65"/>
+
+  <!-- Subtle forged rivets on bronze frame -->
+  <g fill="#f0cf99" stroke="#2f1a0f" stroke-width="1">
+    <circle cx="62" cy="21" r="1.6"/>
+    <circle cx="62" cy="43" r="1.6"/>
+    <circle cx="136" cy="21" r="1.6"/>
+    <circle cx="136" cy="43" r="1.6"/>
+    <circle cx="218" cy="21" r="1.6"/>
+    <circle cx="218" cy="43" r="1.6"/>
+  </g>
+
+  <!-- Foreground twisting thorny vines gripping across the frame -->
+  <path d="M46 42 C58 47, 72 44, 82 37 M82 27 C94 16, 110 14, 126 21 M164 43 C178 48, 192 46, 204 38 M208 26 C218 18, 228 19, 236 25"
+        fill="none" stroke="#180e0b" stroke-width="5.2" stroke-linecap="round"/>
+  <path d="M46 42 C58 47, 72 44, 82 37 M82 27 C94 16, 110 14, 126 21 M164 43 C178 48, 192 46, 204 38 M208 26 C218 18, 228 19, 236 25"
+        fill="none" stroke="url(#vineGrad)" stroke-width="2.6" stroke-linecap="round"/>
+  <!-- Tiny sharp foreground rose-thorns -->
+  <path d="M64 45 L61 52 L70 45 Z" fill="#c9b69a" stroke="#190f0c" stroke-width="1.3" stroke-linejoin="round"/>
+  <path d="M104 16 L109 10 L113 17 Z" fill="#c9b69a" stroke="#190f0c" stroke-width="1.3" stroke-linejoin="round"/>
+  <path d="M188 46 L195 52 L195 45 Z" fill="#c9b69a" stroke="#190f0c" stroke-width="1.3" stroke-linejoin="round"/>
+  <path d="M226 21 L234 14 L232 23 Z" fill="#c9b69a" stroke="#190f0c" stroke-width="1.3" stroke-linejoin="round"/>
+
+  <!-- Left Ornate Skull Medallion -->
+  <g transform="translate(30, 32)">
+    <!-- Outer crown spikes on medallion -->
+    <path d="M-21 -6 L-28 -10 L-19 2 Z" fill="url(#thornGrad)" stroke="#190f0c" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M-22 6 L-28 11 L-18 13 Z" fill="url(#thornGrad)" stroke="#190f0c" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M-6 -22 L0 -29 L6 -22 Z" fill="url(#thornGrad)" stroke="#190f0c" stroke-width="1.8" stroke-linejoin="round"/>
+    <!-- Bronze circular ring -->
+    <circle cx="0" cy="0" r="23" fill="#180e0b"/>
+    <circle cx="0" cy="0" r="21" fill="url(#bronzeFrame)" stroke="#1d110c" stroke-width="1.6"/>
+    <circle cx="0" cy="0" r="17" fill="url(#medallionBg)" stroke="#241010" stroke-width="1.4"/>
+    <!-- Medallion rim rivets -->
+    <circle cx="-18.5" cy="0" r="1.4" fill="#f3d49b" stroke="#2c180f" stroke-width="0.7"/>
+    <circle cx="18.5" cy="0" r="1.4" fill="#f3d49b" stroke="#2c180f" stroke-width="0.7"/>
+    <circle cx="0" cy="18.5" r="1.4" fill="#f3d49b" stroke="#2c180f" stroke-width="0.7"/>
+
+    <!-- Illustrated stylized cartoon skull -->
+    <path d="M-11 -2 C-12 -10, -6 -14.5, 0 -14.5 C6 -14.5, 12 -10, 11 -2 C11 2.5, 9 5, 7 6.5 L6.5 11.5 C6.5 13, 5.2 14, 3.8 14 L-3.8 14 C-5.2 14, -6.5 13, -6.5 11.5 L-7 6.5 C-9 5, -11 2.5, -11 -2 Z"
+          fill="url(#skullBone)" stroke="#1d120e" stroke-width="2.2" stroke-linejoin="round"/>
+    <!-- Cheekbone highlight -->
+    <path d="M-7 -9 C-4 -12, 0 -12.5, 3 -11.5" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" opacity="0.65"/>
+    <!-- Brow ridge -->
+    <path d="M-8.5 -3.5 Q-4 -6 0 -2 Q4 -6 8.5 -3.5" fill="none" stroke="#6f553c" stroke-width="1.5" stroke-linecap="round"/>
+    <!-- Shadowed eye sockets with subtle crimson ember -->
+    <ellipse cx="-4.3" cy="0.2" rx="3.4" ry="3.8" transform="rotate(-8 -4.3 0.2)" fill="#1c0809"/>
+    <ellipse cx="4.3" cy="0.2" rx="3.4" ry="3.8" transform="rotate(8 4.3 0.2)" fill="#1c0809"/>
+    <circle cx="-4.0" cy="0.4" r="1.35" fill="url(#eyeEmber)"/>
+    <circle cx="4.0" cy="0.4" r="1.35" fill="url(#eyeEmber)"/>
+    <!-- Nasal cavity -->
+    <path d="M0 3.2 L-1.8 6.4 L1.8 6.4 Z" fill="#23100f"/>
+    <!-- Teeth & jaw slits -->
+    <path d="M-4.6 9.5 H4.6" stroke="#4a3323" stroke-width="1.1"/>
+    <path d="M-2.2 8.2 V13.5 M0 8.2 V13.5 M2.2 8.2 V13.5" stroke="#2f1c14" stroke-width="1.2" stroke-linecap="round"/>
+  </g>
+</svg>

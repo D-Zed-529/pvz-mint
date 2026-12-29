@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="180" viewBox="0 0 320 90">
+<defs>
+  <linearGradient id="body" x1="0" y1="0" x2=".2" y2="1">
+    <stop stop-color="#815036"/><stop offset=".27" stop-color="#64402a"/><stop offset=".76" stop-color="#4a3023"/><stop offset="1" stop-color="#38291e"/>
+  </linearGradient>
+  <linearGradient id="face" x1=".02" y1="0" x2=".32" y2="1">
+    <stop stop-color="#955e36"/><stop offset=".27" stop-color="#734629"/><stop offset=".62" stop-color="#654129"/><stop offset="1" stop-color="#563421"/>
+  </linearGradient>
+  <linearGradient id="inset" x1="0" y1="0" x2="0" y2="1">
+    <stop stop-color="#3c2b24"/><stop offset=".48" stop-color="#483026"/><stop offset="1" stop-color="#51372a"/>
+  </linearGradient>
+  <linearGradient id="bronze" x1="0" y1="0" x2=".72" y2="1">
+    <stop stop-color="#d8ae6e"/><stop offset=".33" stop-color="#997447"/><stop offset=".57" stop-color="#71553a"/><stop offset="1" stop-color="#4a3b30"/>
+  </linearGradient>
+</defs>
+<!-- A thick, hand-hewn walnut slab; grain follows the length, not a noise fill. -->
+<path d="M20 16 Q26 11 38 12 L108 10 L145 12 L176 9 L275 13 Q294 10 305 20 L313 32 L311 69 Q307 79 295 82 L252 81 L213 85 L177 82 L155 84 L133 82 L35 84 Q18 82 12 73 L8 58 L11 24 Z" fill="#181410" opacity=".84"/>
+<path d="M16 14 Q25 8 40 9 L108 7 L144 9 L176 7 L278 10 Q294 8 304 15 L311 27 L309 64 Q308 73 296 78 L252 78 L213 81 L177 79 L156 82 L132 79 L35 81 Q18 77 13 71 L8 55 L9 25 Z" fill="url(#body)" stroke="#2d201a" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M20 16 Q28 11 42 12 L109 10 L145 12 L176 10 L279 13 Q293 11 301 17 L306 28 L304 59 Q301 67 293 70 L253 70 L211 74 L178 72 L156 74 L133 72 L37 74 Q23 71 18 65 L13 54 L14 27 Z" fill="url(#face)" stroke="#ab7448" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M19 22 L14 29 L14 40 M24 15 Q49 13 80 14 M92 14 L108 13 L145 15 L176 13 L202 14 M241 14 Q269 17 281 15 M296 17 Q302 20 305 28"
+      stroke="#efb677" stroke-opacity=".62" stroke-width="1.2" stroke-linecap="round" fill="none"/>
+<path d="M19 67 Q28 73 40 73 L101 72 L132 71 L156 73 L178 71 L212 73 L251 69 L291 70 Q300 67 305 62" stroke="#dca071" stroke-opacity=".52" stroke-width="1.05" fill="none"/>
+<path d="M20 73 Q29 78 39 78 L101 76 L139 77 M181 76 L211 78 L246 75 L272 75 M279 73 L298 74" stroke="#331f16" stroke-opacity=".76" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+<!-- Recess for a painted warning. -->
+<path d="M49 25 Q55 19 70 20 L120 17 L155 19 L194 16 L250 19 Q267 19 273 25 L283 42 L275 58 Q268 64 251 64 L208 66 L155 65 L121 67 L68 66 Q54 65 48 59 L37 45 Z" fill="#2e201a" stroke="#472f21" stroke-width="3" stroke-linejoin="round"/>
+<path d="M51 26 Q59 22 71 22 L120 20 L155 22 L194 19 L250 22 Q264 22 270 27 L279 42 L272 56 Q265 61 251 61 L208 63 L155 62 L121 64 L69 62 Q58 62 51 56 L42 45 Z" fill="url(#inset)"/>
+<path d="M42 49 L52 60 Q59 65 72 64 L120 66 L155 64 L208 65 L251 63 Q266 63 273 57 L279 48"
+      fill="none" stroke="#b77e52" stroke-opacity=".68" stroke-width="1.2" stroke-linecap="round"/>
+<!-- Board seams, narrow bevels, and a few long wood fibers. -->
+<g fill="none" stroke-linecap="round">
+  <path d="M22 29 Q28 25 43 24 M30 35 L21 36 L18 34 M17 52 L25 50 L33 51 M285 33 L302 33 M288 48 Q295 47 305 47 M273 63 Q281 60 295 61 M28 61 Q35 64 48 65 M87 69 Q106 69 119 68 M222 69 L250 68 M79 18 L102 16 M205 17 L228 18"
+        stroke="#301f17" stroke-opacity=".9" stroke-width="1.1"/>
+  <path d="M23 27 Q29 24 39 24 M19 54 L24 52 L33 53 M289 35 L299 35 M287 50 L301 49 M74 68 Q86 69 102 68 M231 70 L252 67 M200 68 L219 68"
+        stroke="#c68a50" stroke-opacity=".5" stroke-width=".8"/>
+  <path d="M52 37 Q75 30 97 32 M53 50 Q66 49 83 51 M226 29 Q249 27 264 32 M225 55 Q253 56 267 52 M123 61 Q134 60 151 61 M166 24 Q183 25 194 23"
+        stroke="#8b5a3f" stroke-opacity=".31" stroke-width="1.2"/>
+  <path d="M26 19 L32 17 L41 17 M24 66 L34 70 M284 18 L294 18 L299 21 M282 67 L297 65" stroke="#e0a064" stroke-opacity=".62" stroke-width="1.25"/>
+</g>
+<!-- Old forged fishplates: dark undersides, sharp shoulder, capped nails. -->
+<path d="M14 27 L20 23 L28 24 L32 29 L29 58 L23 64 L15 59 L11 51 Z M306 26 L299 22 L290 24 L287 30 L291 57 L297 63 L304 58 L309 50 Z"
+      fill="#231c17" opacity=".88"/>
+<path d="M14 26 L21 22 L28 24 L30 28 L27 55 L23 60 L16 57 L12 51 Z M306 25 L299 21 L291 23 L289 29 L293 54 L297 59 L304 55 L308 49 Z"
+      fill="url(#bronze)" stroke="#513a2a" stroke-width="1.2"/>
+<path d="M15 31 L18 26 L24 24 M17 53 L21 57 M305 30 L302 25 L295 23 M303 52 L298 56" fill="none" stroke="#f1bd78" stroke-opacity=".64" stroke-width="1"/>
+<path d="M23 31 L25 33 L24 36 L20 37 L18 34 L19 31 Z M19 49 L22 49 L23 52 L22 54 L19 54 L17 52 Z M296 30 L300 31 L301 34 L299 37 L296 35 L294 33 Z M298 48 L301 48 L303 50 L301 53 L298 53 L296 51 Z"
+      fill="#3b3026" stroke="#bd9866" stroke-width=".75" />
+<path d="M19 33 L23 32 M18 51 L21 50 M296 32 L299 33 M298 51 L300 50" stroke="#f0d099" stroke-opacity=".74" stroke-width=".9" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="366" viewBox="0 0 880 366">
+<defs>
+ <linearGradient id="cover" x2="0" y2="1"><stop stop-color="#ac793f"/><stop offset=".38" stop-color="#694226"/><stop offset="1" stop-color="#41271c"/></linearGradient>
+ <linearGradient id="left"><stop stop-color="#cca062"/><stop offset=".24" stop-color="#f3d69a"/><stop offset=".78" stop-color="#edd1a0"/><stop offset="1" stop-color="#af743b"/></linearGradient>
+ <linearGradient id="right"><stop stop-color="#a76b31"/><stop offset=".16" stop-color="#edcf96"/><stop offset=".8" stop-color="#f2d59e"/><stop offset="1" stop-color="#cba062"/></linearGradient>
+ <linearGradient id="gold" x2="1" y2="1"><stop stop-color="#ffe998"/><stop offset=".38" stop-color="#c59039"/><stop offset=".67" stop-color="#8c4d17"/><stop offset="1" stop-color="#e8b75d"/></linearGradient>
+ <pattern id="grain" width="42" height="31" patternUnits="userSpaceOnUse"><path d="M8 3l4 1m13 11l2 -1M4 25l4 1m20 3l4 -2" stroke="#9e703b" stroke-width=".65" opacity=".3" fill="none"/></pattern>
+</defs>
+<!-- Leather covers and the folded page stack. -->
+<path d="M13 20Q217 4 439 29Q658 4 867 20L875 343Q653 331 440 363Q227 331 5 343Z" fill="#25180f" opacity=".6" stroke="#26150c" stroke-width="9"/>
+<path d="M14 12Q220 -1 440 25Q661 -1 866 12L873 335Q661 322 440 355Q220 322 7 335Z" fill="url(#cover)" stroke="#3b2517" stroke-width="6" stroke-linejoin="round"/>
+<path d="M26 24Q219 10 440 35Q663 10 853 24L860 326Q657 315 440 348Q223 315 20 326Z" fill="#9f713b" stroke="#d19b54" stroke-width="2"/>
+<path d="M28 18Q225 6 438 31L438 340Q227 306 26 321Z" fill="url(#left)" stroke="#996837" stroke-width="2.2"/>
+<path d="M442 31Q659 6 852 18L854 321Q654 306 442 340Z" fill="url(#right)" stroke="#996837" stroke-width="2.2"/>
+<path d="M29 24Q226 12 436 35L436 333Q226 300 30 315Z M444 35Q658 12 850 24L850 315Q654 300 444 333Z" fill="url(#grain)" opacity=".63"/>
+<g stroke="#d29e61" stroke-width="1.25" fill="none" opacity=".9"><path d="M34 326Q229 316 438 346M36 330Q231 320 438 350M846 326Q651 316 442 346M844 330Q649 320 442 350"/></g>
+<path d="M440 30V341" stroke="#5b351b" stroke-width="3.5"/>
+<g fill="url(#gold)" stroke="#70451c" stroke-width="2" stroke-linejoin="round"><path d="M11 19L61 13l-4 11-21 4-1 19-13 11zM869 19l-50-6 4 11 21 4 1 19 13 11zM11 336l50-5-5-12-20-3v-19l-13-11zM869 336l-50-5 5-12 20-3v-19l13-11z"/></g>
+</svg>
+

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="252" height="92" viewBox="0 0 126 46">
+<defs>
+ <linearGradient id="ink" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="126" y2="0">
+  <stop stop-color="#c99743"/><stop offset=".25" stop-color="#fae092"/><stop offset=".50" stop-color="#9e692d"/><stop offset=".78" stop-color="#f9dc8a"/><stop offset="1" stop-color="#c68e32"/>
+ </linearGradient>
+</defs>
+<!-- Unidirectional left-to-right golden ink exchange arrow dipping smoothly across the book gutter -->
+<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+ <path d="M10 23C30 16 45 19 56 26C60 28 66 28 70 26C81 19 96 16 116 23M101 13L117 23L101 33" stroke="#6d3d12" stroke-opacity=".95" stroke-width="5.6"/>
+ <path d="M10 23C30 16 45 19 56 26C60 28 66 28 70 26C81 19 96 16 116 23M101 13L117 23L101 33" stroke="url(#ink)" stroke-width="3.2"/>
+</g>
+<circle cx="10" cy="23" r="3.2" fill="#f3d27a" stroke="#6d3d12" stroke-width="1.2"/>
+</svg>

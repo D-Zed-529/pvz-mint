@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+ <defs>
+  <radialGradient id="flame" cx="48%" cy="52%" r="65%"><stop stop-color="#fff5b5"/><stop offset=".38" stop-color="#ffda53"/><stop offset=".69" stop-color="#f78d29"/><stop offset="1" stop-color="#b8391c"/></radialGradient>
+  <linearGradient id="shell" x1=".20" y1="0" x2=".78" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#f5cf83"/><stop offset=".34" stop-color="#d49b52"/><stop offset=".79" stop-color="#9f6533"/><stop offset="1" stop-color="#694127"/></linearGradient>
+  <linearGradient id="inside" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff0b4"/><stop offset="1" stop-color="#b9824d"/></linearGradient>
+ </defs>
+ <ellipse cx="128" cy="230" rx="89" ry="11" fill="#41251b" opacity=".24"/>
+ <path d="M126 74 139 23 152 66 188 36 176 92 229 78 205 119 245 143 200 157 223 203 174 185 169 233 137 196 110 237 97 187 48 212 62 163 13 147 53 119 25 78 81 93 73 41 107 77Z" fill="url(#flame)" stroke="#9d3d23" stroke-width="5" stroke-linejoin="round"/>
+ <path d="M125 79 140 58 147 98 184 82 168 115 208 132 175 144 188 179 151 159 140 202 123 170 102 202 100 160 61 177 80 142 50 128 89 118 79 82 110 102Z" fill="#ffe16d" stroke="#f89e27" stroke-width="4" stroke-linejoin="round"/>
+ <!-- Northwest shell piece, with the original walnut silhouette and grain. -->
+ <g transform="translate(-14 -12) rotate(-8 124 112)" stroke-linejoin="round">
+  <path d="M118 43C81 43 51 70 44 107L64 120 92 112 99 129 124 111 115 87 127 70Z" fill="url(#shell)" stroke="#4d2d20" stroke-width="5"/>
+  <path d="M118 45 127 70 115 87 124 111 99 129 92 112 64 120 44 107" fill="none" stroke="#f7dc9c" stroke-width="7" stroke-linecap="round"/>
+  <path d="M63 88q9-17 26-25M74 101q11-15 26-17M56 101q3-9 8-12" fill="none" stroke="#906036" stroke-width="4" stroke-linecap="round"/>
+  <path d="M70 67q14-11 32-15" fill="none" stroke="#f5d68b" stroke-width="5" stroke-linecap="round"/>
+  <ellipse cx="94" cy="100" rx="11" ry="14" fill="#fff7db" stroke="#4e3525" stroke-width="3"/><ellipse cx="97" cy="102" rx="4.8" ry="7" fill="#29211c"/>
+ </g>
+ <!-- Northeast shell and second eye. -->
+ <g transform="translate(14 -12) rotate(9 132 112)" stroke-linejoin="round">
+  <path d="M130 43C169 44 199 69 211 108L184 121 166 110 145 126 130 109 137 89 127 70Z" fill="url(#shell)" stroke="#4d2d20" stroke-width="5"/>
+  <path d="M130 45 127 70 137 89 130 109 145 126 166 110 184 121 211 108" fill="none" stroke="#f5da9a" stroke-width="6" stroke-linecap="round"/>
+  <ellipse cx="164" cy="100" rx="11" ry="14" fill="#fff7db" stroke="#4e3525" stroke-width="3"/><ellipse cx="161" cy="102" rx="4.7" ry="7" fill="#29211c"/>
+  <path d="M153 58q24 6 36 23M178 91q14 4 21 15" fill="none" stroke="#986739" stroke-width="4" stroke-linecap="round"/>
+ </g>
+ <!-- Lower cheek, lower jaw and cap break into separate chunks. -->
+ <g transform="translate(-16 11) rotate(-12 119 148)" stroke-linejoin="round">
+  <path d="M43 117C39 146 46 174 66 192L93 179 105 158 98 130 77 135 64 122Z" fill="url(#shell)" stroke="#4d2d20" stroke-width="5"/>
+  <path d="M43 117 64 122 77 135 98 130 105 158 93 179 66 192" fill="none" stroke="#f5da9a" stroke-width="6"/>
+  <path d="M51 143q4 15 13 23M63 142q6 14 13 19" fill="none" stroke="#90582d" stroke-width="4" stroke-linecap="round"/>
+ </g>
+ <g transform="translate(16 11) rotate(13 139 148)" stroke-linejoin="round">
+  <path d="M211 117C216 145 209 177 188 192L162 181 150 158 157 133 175 138 186 123Z" fill="url(#shell)" stroke="#4d2d20" stroke-width="5"/>
+  <path d="M211 117 186 123 175 138 157 133 150 158 162 181 188 192" fill="none" stroke="#f0ce8b" stroke-width="6"/>
+  <path d="M196 143q-4 13-11 23M208 146q-6 19-15 26" fill="none" stroke="#8c582f" stroke-width="4" stroke-linecap="round"/>
+ </g>
+ <g transform="translate(0 20) rotate(3 126 164)" stroke-linejoin="round">
+  <path d="M99 159 116 147 127 157 139 147 154 161 174 194C145 211 107 212 80 196Z" fill="url(#shell)" stroke="#4d2d20" stroke-width="5"/>
+  <path d="M80 196 99 159 116 147 127 157 139 147 154 161 174 194" fill="none" stroke="#f6d58b" stroke-width="6"/>
+  <path d="M111 177q14-10 29 0" fill="none" stroke="#4d2d20" stroke-width="4" stroke-linecap="round"/>
+ </g>
+ <g fill="#d99750" stroke="#653b24" stroke-width="3" stroke-linejoin="round">
+  <path d="m30 56 11-8 9 13-11 9Z"/><path d="m220 58 13-12 7 11-6 14Z"/>
+  <path d="m17 191 18-9 4 13-9 8Z"/><path d="m222 204 11-9 10 5-6 12Z"/>
+ </g>
+ <g fill="#ffed9a"><path d="m118 13 4-12 5 14Z"/><path d="m235 104 17-6-10 14Z"/><path d="m8 110 14 1-8 8Z"/></g>
+</svg>

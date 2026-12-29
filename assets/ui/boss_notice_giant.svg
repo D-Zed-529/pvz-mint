@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="180" viewBox="0 0 320 90">
+  <title>Giant, chiselled stone lettering</title>
+  <defs>
+    <linearGradient id="rock" x1="0" y1="17" x2="11" y2="73" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#eee2d4"/><stop offset=".37" stop-color="#bcb2a7"/><stop offset=".69" stop-color="#a69891"/><stop offset="1" stop-color="#7a706d"/>
+    </linearGradient>
+    <linearGradient id="metal" x1="54" y1="30" x2="65" y2="56" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#dec18b"/><stop offset=".55" stop-color="#ad7b4a"/><stop offset="1" stop-color="#81563d"/>
+    </linearGradient>
+  </defs>
+  <!-- Sparse recoil cuts and the giant's brass-banded hammer, behind the name. -->
+  <g fill="none" stroke="#c18a63" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M47 56 54 53 58 55 63 52m11 9 4-4 6 1m165 1 6 2 3-4 10-1m-18-9 10-4m2 6 7-3" opacity=".52" stroke-width="1.25"/>
+    <path d="M77 30l4 5-3 5m173-13-3 5 5 4m-2 32 5 2 5-4 5 1" opacity=".52" stroke-width="1"/>
+  </g>
+  <g transform="translate(65 46) scale(.78) rotate(23) translate(-67 -44)">
+    <path d="M64 50 70 50 70 63 68 65 64 64Z" fill="#97633e" stroke="#413027" stroke-width="1.15"/>
+    <path d="M57 31 73 31 77 35 78 47 74 51 58 51 54 47 54 36Z" fill="#7c716d" stroke="#362b27" stroke-width="1.65" stroke-linejoin="round"/>
+    <path d="m55 36 5-4h13l4 4-5 2-13-1z" fill="#b4a69b"/>
+    <path d="M55 40 77 39 77 44 55 45Z" fill="url(#metal)" stroke="#59422e" stroke-width=".6"/>
+    <path d="M59 43h.1m13-.6h.1" fill="none" stroke="#ebc993" stroke-width="1.5" stroke-linecap="round"/>
+  </g>
+  <g fill="#bd8565" opacity=".61"><path d="m251 26 3-2 2 3-2 2zm-201 8-3-1 2-3 2 2zm205 34 4 1-2 3-3-2z"/></g>
+  <!-- Shared shadow and individual stone-cel facets. All strokes are drawn, not font glyphs. -->
+  <g id="oversized-stone-title" transform="translate(158 42) scale(1.29 1.22) translate(-160 -44)">
+  <g fill="#302627" stroke="#292023" stroke-width="4" stroke-linejoin="round" transform="translate(.7 3.5)">
+    <path d="M104 19 146 17 151 21 150 26 147 29 115 29 114 57 146 56 151 60 150 66 146 69 106 71 101 65 101 25Z"/>
+    <path d="M112 33 140 31 145 34 147 37 145 47 141 51 113 53 111 47 114 44 136 43 137 39 113 40Z"/>
+    <path d="M187 19 194 17 200 20 200 25 194 38 185 51 175 63 164 70 158 69 157 64 171 49 180 36 185 23Z"/>
+    <path d="M194 34 199 39 204 47 214 55 224 61 227 66 222 71 216 72 205 66 196 58 190 50 187 43Z"/>
+  </g>
+  <g fill="url(#rock)" stroke="#423534" stroke-width="1.45" stroke-linejoin="round">
+    <path d="M104 19 146 17 151 21 150 26 147 29 115 29 114 57 146 56 151 60 150 66 146 69 106 71 101 65 101 25Z"/>
+    <path d="M112 33 140 31 145 34 147 37 145 47 141 51 113 53 111 47 114 44 136 43 137 39 113 40Z"/>
+    <path d="M187 19 194 17 200 20 200 25 194 38 185 51 175 63 164 70 158 69 157 64 171 49 180 36 185 23Z"/>
+    <path d="M194 34 199 39 204 47 214 55 224 61 227 66 222 71 216 72 205 66 196 58 190 50 187 43Z"/>
+  </g>
+  <g fill="#756760" opacity=".73">
+    <path d="M103 27 108 29 107 59 111 66 145 65 149 61 147 67 107 70 102 65Z"/>
+    <path d="M115 47 138 45 143 39 145 37 144 47 139 50 114 52Z"/>
+    <path d="M159 65 173 55 184 43 196 22 199 22 199 25 191 41 180 56 169 66 164 69 158 68Z"/>
+    <path d="M194 47 206 60 217 66 224 65 225 67 221 70 215 71 204 64 197 58 189 47Z"/>
+  </g>
+  <g fill="#f4e3cb" opacity=".56">
+    <path d="m105 21 41-3 3 3-7 2-32 1-5 5-2-4z"/>
+    <path d="m116 34 22-2 5 2-5 2-22 2z"/>
+    <path d="m115 58 27-1 6 2-7 2-25 1z"/>
+    <path d="m188 20 6-2 4 2-5 4-6 10-9 13-6 4 9-13z"/>
+    <path d="m198 42 8 8 10 7 8 5-4 1-11-6-8-7z"/>
+  </g>
+  <!-- Chipped rather than random texture; keep the title legible at the small window. -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="m125 19 2 4-1 3 3 3m15 28-5 3 1 3-4 3m-32-20 5 1 2-3 3 1m77-20 3 4-2 5m-24 19 5 1 1 3 2 1m35 2 4 2 3-1 4 3" stroke="#64534e" stroke-width="1.22" opacity=".8"/>
+    <path d="m126 20 2 3-1 3m13 39-2 2m-27-19 2-2m82-19 1 3-2 4m22 33 3 1" stroke="#eee0cb" stroke-width=".65" opacity=".7"/>
+  </g>
+  </g>
+</svg>

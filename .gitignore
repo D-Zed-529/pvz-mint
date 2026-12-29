@@ -1,0 +1,8 @@
+/.godot/
+/captures/
+/dist/
+/.quality-*/
+/undefined/
+__pycache__/
+*.pyc
+*.tmp

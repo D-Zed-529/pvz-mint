@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="328" height="300" viewBox="0 0 328 300">
+<!-- Left grip. The right-hand edge tucks into the sleeve; the thumb and curled
+     fingers are opaque over the shaft. Wrist 282,155. Grip 149,150. -->
+<defs>
+ <linearGradient id="skin" gradientUnits="userSpaceOnUse" x1="11" y1="5" x2="107" y2="208">
+  <stop stop-color="#ecddb5"/><stop offset=".42" stop-color="#baaf88"/><stop offset=".85" stop-color="#8a8161"/><stop offset="1" stop-color="#665f47"/>
+ </linearGradient>
+ <linearGradient id="thumb" gradientUnits="userSpaceOnUse" x1="85" y1="22" x2="136" y2="111">
+  <stop stop-color="#f0dfb8"/><stop offset=".48" stop-color="#d5c69d"/><stop offset=".82" stop-color="#afa27b"/><stop offset="1" stop-color="#877e59"/>
+ </linearGradient>
+</defs>
+<g transform="translate(64,44)" stroke-linecap="round" stroke-linejoin="round">
+ <!-- Concentrate the silhouette in a chunky curl, tapering to a narrow wrist. -->
+ <path d="M229 62 Q211 58 193 54 C173 48 161 20 134 10 C116 2 103 1 86 4 L29 4 C5 4 -20 15 -28 31 Q-35 47 -21 63 C-42 72 -47 101 -29 116 Q-38 146 -15 159 C-14 179 1 198 24 202 Q46 222 75 215 L117 207 C149 202 162 180 179 161 Q195 142 224 144 Q246 115 229 62Z" fill="url(#skin)" stroke="#2f251e" stroke-width="14"/>
+ <path d="M216 75 L182 83 C172 91 164 122 141 135 C117 148 86 143 63 152 Q40 157 26 150 Q31 167 62 167 Q62 183 40 188 L13 185 Q17 194 32 197 Q56 218 81 207 C120 204 139 192 155 178 C180 145 191 137 220 137 Q235 111 224 82Z" fill="#70694e"/>
+ <path d="M101 170 C138 157 150 139 156 118 Q159 143 144 157 Q132 168 101 170Z" fill="#504c39"/>
+ <path d="M181 80 Q203 91 222 83 L224 103 Q200 96 184 110Z" fill="#b7ad89"/>
+ <!-- Hooked index and knuckles recede behind the thumb. -->
+ <path d="M-18 49 C-26 31 -1 11 23 12 L60 15 Q42 22 31 37 L8 35 Q-10 34 -18 49Z" fill="#f4e1b4"/>
+ <path d="M-26 91 C-24 71 -5 64 10 70 L54 80 Q28 84 8 84 Q-12 80 -26 91Z" fill="#e6d6a9"/>
+ <path d="M-20 131 Q-21 119 -9 119 L42 126 Q52 128 54 134 Q25 132 0 137Z" fill="#d7c69b"/>
+ <path d="M-7 164 Q26 164 56 176 Q14 174 6 179Z" fill="#c2b78a"/>
+ <path d="M-21 63 C0 55 13 58 55 68 Q62 78 59 89 M-29 116 Q-19 106 -5 108 L44 116 Q57 120 57 132 M-15 159 Q10 151 48 163" fill="none" stroke="#433729" stroke-width="11.5"/>
+ <path d="M56 63 Q102 44 148 71 Q132 104 84 129 C56 140 33 128 29 106 Q25 83 56 63Z" fill="#4e452f"/>
+ <!-- Foreshortened left thumb: its pad crosses the folded fingers, not the wrist. -->
+ <path d="M159 54 Q151 27 133 14 C114 -2 91 -3 74 13 C60 29 53 44 25 61 C8 72 9 99 27 110 Q45 123 69 110 Q91 98 108 78 Q129 86 141 110" fill="url(#thumb)" stroke="#30271f" stroke-width="12.5"/>
+ <path d="M155 58 L130 44 Q109 39 96 57 Q66 94 32 98 C44 112 66 103 82 87 L108 66 Q124 62 145 86Z" fill="#a89a72"/>
+ <path d="M117 15 C99 5 82 14 72 31 Q66 43 57 51 Q78 44 95 29Z" fill="#fff0cc"/>
+ <path d="M22 78 Q29 66 43 66 Q58 67 63 79 Q50 100 36 100 Q22 95 22 78Z" fill="#e8d8ab" stroke="#897a52" stroke-width="5"/>
+ <path d="M29 79 Q37 69 48 74" fill="none" stroke="#fff2cd" stroke-width="5"/>
+ <path d="M192 63 Q195 70 190 75 M208 105 Q196 111 196 121" fill="none" stroke="#504632" stroke-width="5"/>
+</g>
+</svg>

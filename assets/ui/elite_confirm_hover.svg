@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="332" height="88" viewBox="0 0 166 44">
+<defs>
+  <linearGradient id="bevel" x2="0" y2="1"><stop stop-color="#e6bf82"/><stop offset=".4" stop-color="#b99963"/><stop offset="1" stop-color="#392d1d"/></linearGradient>
+  <linearGradient id="ink" x2="0" y2="1"><stop stop-color="#53604a"/><stop offset=".43" stop-color="#394b38"/><stop offset="1" stop-color="#2e4035"/></linearGradient>
+</defs>
+<path d="M12 9L26 5L139 5L154 9L164 19L164 26L154 35L142 40L26 40L12 36L2 26L2 19Z" fill="#171718" opacity=".82"/>
+<g transform="translate(0 0)" stroke-linejoin="round">
+ <path d="M12 7L25 3L141 3L154 7L162 17L162 24L154 33L141 38L25 38L12 33L4 24L4 17Z" fill="url(#bevel)" stroke="#392d1d" stroke-width="1.6"/>
+ <path d="M15 10L27 7L139 7L151 10L157 18L157 23L151 31L139 34L27 34L15 31L9 23L9 18Z" fill="url(#ink)" stroke="#392d1d" stroke-width="1.35"/>
+ <path d="M15 11L28 8L139 8L150 11M16 31L27 35L139 35L151 31" fill="none" stroke="#d4b57a" stroke-width=".85"/>
+ <path d="M30 11Q42 12 57 10L62 10M102 10L109 10Q124 12 136 11" fill="none" stroke="#d4b57a" stroke-width=".6" opacity=".61"/>
+ <path d="M22 15Q26 17 28 21Q26 25 22 27Q19 24 16 21Q19 18 22 15Z M144 15Q147 18 150 21Q147 24 144 27Q140 25 138 21Q140 17 144 15Z" fill="#d4b57a" stroke="#392d1d" stroke-width=".8"/>
+ <path d="M22 18L24 21L22 24L20 21Z M144 18L146 21L144 24L142 21Z" fill="#fae4ad" opacity=".89"/>
+</g>
+</svg>

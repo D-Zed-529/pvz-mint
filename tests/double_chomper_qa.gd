@@ -1,0 +1,142 @@
+extends SceneTree
+const ID := "double_chomper"
+const CELL := Vector2i(4,2)
+var c:=MintCatalog.from_baseline()
+var failures:=0
+var front:int=0
+var rear:int=0
+func _initialize()->void:
+	call_deferred("_test")
+func ck(ok:bool,label:String)->void:
+	if not ok:
+		failures+=1
+		printerr("FAIL ",label)
+
+func field(passives:Dictionary={}) -> MintBattle:
+	var r:=MintRun.new(c,81)
+	r.passives=passives.duplicate()
+	r.plant_loadout=["chomper","peashooter"]
+	var b:=MintBattle.new(r)
+	b.events=null
+	b.waves.next_regular_ms=100000.0
+	b.next_sky=100000.0
+	b.next_airdrop=100000.0
+	return b
+
+func enemy(b:MintBattle,p:MintPlant,shift:float,kind:="normal",lane:=2)->MintZombie:
+	var z:=b.add_zombie(lane,kind,false)
+	z.x=p.bounds.get_center().x+shift-z.width*.5
+	z.speed=0.0
+	z.freeze_until=100000.0
+	return z
+
+func _watch(b:MintBattle)->void:
+	front=0
+	rear=0
+	b.chomper_bite.connect(func(_p:MintPlant,_z:MintZombie):front+=1)
+	b.rear_chomper_bite.connect(func(_p:MintPlant,_z:MintZombie):rear+=1)
+
+func _test()->void:
+	ck(c.passives[ID].rarities==["purple"],"purple only")
+	var r:=MintRun.new(c,1)
+	r.apply_wisdom({})
+	r.plant_loadout=["sunflower"]
+	ck(not r.can_offer_passive(ID,"purple"),"requires chomper")
+	r.plant_loadout=["chomper"]
+	ck(r.can_offer_passive(ID,"purple") and not r.can_offer_passive(ID,"gold"),"natural purple")
+	ck(not preload("res://scripts/campaign/wisdom.gd").nodes().any(func(n:Dictionary)->bool:return n.id==ID),"not a paid leaf")
+	# Without ability, the original ordinary front swallow still works.
+	var b:=field()
+	var p:=b.add_plant("chomper",CELL)
+	var f:=enemy(b,p,100)
+	var back:=enemy(b,p,-100)
+	_watch(b)
+	b.advance(.017)
+	ck(f.life<=0 and back.life>0 and front==1 and rear==0,"ordinary only facing front")
+	ck(p.state=="digesting" and p.art=="chomper_full","old state and art")
+	# Native update from both sides at once; no second damage on shared boundary.
+	b=field({ID:"purple","digestive_tablet":"gold","big_stomach":"gold"})
+	p=b.add_plant("chomper",CELL)
+	f=enemy(b,p,80)
+	back=enemy(b,p,-80)
+	var more:=enemy(b,p,145)
+	var other_row:=enemy(b,p,-80,"normal",1)
+	var outside:=enemy(b,p,-210)
+	var f_dead:float=f.life
+	_watch(b)
+	b.advance(.017)
+	ck(f_dead>0 and f.life<=0 and back.life<=0 and more.life>0 and other_row.life>0 and outside.life>0,"near in both separate directions, range and row")
+	ck(b.zombies_defeated==2 and front==1 and rear==1,"exactly two kills/animations")
+	ck(p.state=="digesting" and p.rear_chomp_state=="digesting","both digest")
+	var duration:=float(b.t.CHOMPER_DIGEST_TIME)-float(b.run.passive_value("digestive_tablet"))*1000
+	ck(is_equal_approx(p.ready_at-b.now,duration) and is_equal_approx(p.rear_chomp_ready_at-b.now,duration),"digestive tablet each mouth")
+	var prior:=p.health
+	p.damage(100.0,b.now,b.run)
+	ck(is_equal_approx(prior-p.health,10.0),"shared HP gets big stomach once, not twice")
+	# Let only the rear digest one second later; restore exact distinct timers.
+	p.rear_chomp_ready_at+=1000.0
+	var snap:=MintCheckpoint.pack(b)
+	var copy:MintBattle=MintCheckpoint.restore(c,snap).battle
+	var cp:MintPlant=copy.plants[CELL]
+	ck(cp.ready_at==p.ready_at and cp.rear_chomp_ready_at==p.rear_chomp_ready_at and cp.front_chomp_bite_at==p.front_chomp_bite_at and cp.rear_chomp_bite_at==p.rear_chomp_bite_at,"independent saved clocks and cues")
+	ck(cp.health==p.health and cp.state=="digesting" and cp.rear_chomp_state=="digesting","shared saved health/states")
+	copy.now=cp.ready_at
+	MintPlantActions.update(cp,copy,0)
+	ck(cp.state=="swallowing" and cp.rear_chomp_state=="digesting","front independent swallow")
+	copy.now=cp.ready_at
+	MintPlantActions.update(cp,copy,0)
+	ck(cp.state=="digesting" and cp.rear_chomp_state=="digesting","front already reconsumes second zombie while rear digesting")
+	# Rear-only possession still receives 90 percent damage mitigation.
+	b=field({ID:"purple","big_stomach":"gold"})
+	p=b.add_plant("chomper",CELL)
+	back=enemy(b,p,-70)
+	b.advance(.017)
+	ck(p.state=="" and p.rear_chomp_state=="digesting" and back.life<=0,"rear-only eating")
+	prior=p.health
+	p.damage(100.0,b.now,b.run)
+	ck(is_equal_approx(prior-p.health,10.0),"rear-only stomach")
+	# Old save omitted all new fields and should continue as an ordinary plant.
+	var old:=MintCheckpoint.pack(field())
+	b=field()
+	p=b.add_plant("chomper",CELL)
+	old=MintCheckpoint.pack(b)
+	for k in ["rear_chomp_state","rear_chomp_ready_at","front_chomp_bite_at","rear_chomp_bite_at","front_chomp_pressure","rear_chomp_pressure"]:
+		old.battle.plants[0].erase(k)
+	copy=MintCheckpoint.restore(c,old).battle
+	cp=copy.plants[CELL]
+	ck(cp.rear_chomp_state=="" and cp.front_chomp_bite_at<0 and cp.rear_chomp_bite_at<0,"old save initialized defaults")
+	# Slow chew must use plant damage, boss multiplier, separate rear clock.
+	b=field({ID:"purple","slow_chew":"blue","boss_hunter":"gold","big_chomper":"gold"})
+	p=b.add_plant("chomper",CELL)
+	p.damage_multiplier=2.0
+	var boss:=enemy(b,p,-140,"gargantuar")
+	var wing:=enemy(b,p,130,"winged")
+	f=enemy(b,p,85)
+	back=enemy(b,p,-85)
+	var middle:=enemy(b,p,0,"buckethead")
+	var b0:=boss.life
+	var w0:=wing.life
+	var f0:=f.life
+	var r0:=back.life
+	var mid0:=middle.life
+	_watch(b)
+	b.advance(.017)
+	ck(is_equal_approx(b0-boss.life,300.0),"rear boss damage and shared actual multiplier")
+	ck(wing.life==w0,"winged immune")
+	ck(is_equal_approx(f0-f.life,200.0) and is_equal_approx(r0-back.life,200.0),"front/rear chew damage")
+	ck(is_equal_approx(mid0-middle.life,200.0),"center assigned once")
+	ck(front==1 and rear==1 and p.front_chomp_pressure and p.rear_chomp_pressure,"separate animated pressure bites")
+	ck(is_equal_approx(p.ready_at-b.now,2000) and is_equal_approx(p.rear_chomp_ready_at-b.now,2000),"separate chew timers")
+	# Actual revive preserves clocks, returns shared health, no new seeds.
+	b=field({ID:"purple","plant_immortality":"purple"})
+	p=b.add_plant("chomper",CELL)
+	back=enemy(b,p,-70)
+	b.advance(.017)
+	var previous_ready:=p.rear_chomp_ready_at
+	var max_hp:=p.max_health
+	p.destroy_by_enemy(b.now)
+	b.advance(.001)
+	ck(p.immortality_used and is_equal_approx(p.max_health,max_hp*.5) and p.rear_chomp_ready_at==previous_ready,"revive same plant/rear clock")
+	ck(b.plants[CELL]==p,"same living plant")
+	if failures==0:print("PASS Double Chomper: native front/rear swallow, disjoint targeting, independent digestion/chew, shared HP and buffs, boss/winged, save/legacy, revival, purple pool")
+	quit(1 if failures else 0)

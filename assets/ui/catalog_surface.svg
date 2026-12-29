@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200">
+<defs>
+<linearGradient id="wood" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#a56a36"/><stop offset=".43" stop-color="#724527"/><stop offset="1" stop-color="#4c2e1d"/></linearGradient>
+<linearGradient id="felt" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#313e2b"/><stop offset=".62" stop-color="#273425"/><stop offset="1" stop-color="#202c20"/></linearGradient>
+</defs>
+<rect x="2" y="3" width="316" height="195" rx="15" fill="#251c12"/>
+<rect x="4" y="4" width="312" height="190" rx="14" fill="url(#wood)" stroke="#e0ab6b" stroke-opacity=".72" stroke-width="1.5"/>
+<rect x="10" y="10" width="300" height="176" rx="9" fill="#312116" stroke="#4e2f1e" stroke-width="2"/>
+<rect x="13" y="13" width="294" height="170" rx="7" fill="url(#felt)" stroke="#b08452" stroke-opacity=".63"/>
+<path d="M27 7h266M24 190h269M8 23v148m304-148v148" stroke="#e3a762" stroke-opacity=".31"/>
+<path d="M19 31h282m-282 44h282m-282 53h282m-282 40h282" stroke="#80926a" stroke-opacity=".055"/>
+</svg>

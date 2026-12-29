@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 22 22">
+  <defs>
+    <linearGradient id="metal" x2="0" y2="1"><stop stop-color="#fff0b8"/><stop offset=".42" stop-color="#be8e55"/><stop offset="1" stop-color="#85633f"/></linearGradient>
+    <linearGradient id="well" x2="0" y2="1"><stop stop-color="#4e3024"/><stop offset="1" stop-color="#221810"/></linearGradient>
+  </defs>
+  <path d="M5 2h12l3.4 3v10L11 21.5l-9.4-6.4V5z" fill="#211811" stroke="#211710" stroke-width="1.7" stroke-linejoin="round"/>
+  <path d="M5.5 2.5h11l3 2.7v9.2L11 20.2l-8.5-5.8V5.2z" fill="url(#metal)"/>
+  <path d="M6.2 4.4h9.6l1.9 1.8v7.2L11 17.9l-6.7-4.5V6.2z" fill="url(#well)"/>
+  <path d="M5.5 4.6 4.3 6v3m12.2-4.4L17.7 6v3" fill="none" stroke="#fbe4a6" stroke-opacity=".6" stroke-linecap="round"/>
+</svg>

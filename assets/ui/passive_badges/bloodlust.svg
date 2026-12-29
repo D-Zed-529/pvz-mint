@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160">
+<defs>
+<linearGradient id="ring" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#e7b671"/><stop offset="1" stop-color="#7b3926"/></linearGradient>
+<linearGradient id="red" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#ef9060"/><stop offset=".45" stop-color="#b94738"/><stop offset="1" stop-color="#721e32"/></linearGradient>
+<linearGradient id="green" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#d2e185"/><stop offset=".52" stop-color="#79ae56"/><stop offset="1" stop-color="#3e6c39"/></linearGradient>
+</defs>
+<path d="M22 79 Q25 46 57 31 Q91 15 120 42 Q142 60 138 90 Q131 120 107 132 Q69 150 41 124 Q19 107 22 79Z" fill="#392d2c" stroke="#222223" stroke-width="5"/>
+<path d="M29 78 Q33 48 63 35 Q90 24 114 45 Q134 61 131 88 Q127 112 101 127 Q72 140 47 119 Q27 105 29 78Z" fill="none" stroke="url(#ring)" stroke-width="4"/>
+<path d="M41 96 L56 93 M44 110 L63 103 M58 117 L70 112" fill="none" stroke="#e1b977" stroke-width="3" stroke-linecap="round"/>
+<path d="M45 98 Q62 90 68 74 Q72 66 77 65 Q74 76 81 84 Q84 67 94 56 Q105 47 114 45 Q116 58 124 66 Q135 79 124 94 Q111 110 96 118 Q70 133 60 118 Q56 110 60 103 Q51 106 45 98Z" fill="url(#red)" stroke="#3a2629" stroke-width="4" stroke-linejoin="round"/>
+<path d="M77 105 Q78 96 90 87 L93 72 Q95 73 97 84 Q111 82 118 74 Q118 90 108 100 Q99 110 87 111Z" fill="#e57950"/>
+<ellipse cx="104" cy="74" rx="17" ry="15" transform="rotate(-28 104 74)" fill="url(#green)" stroke="#35462d" stroke-width="3"/>
+<path d="M94 69 Q97 63 106 62" fill="none" stroke="#f1efa8" stroke-width="3" stroke-linecap="round"/>
+<path d="M118 36 l4 6 m6 1 l4 -5 m0 12 l8 2" fill="none" stroke="#f4c679" stroke-width="3" stroke-linecap="round"/>
+</svg>

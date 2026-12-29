@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+<defs>
+ <radialGradient id="body" cx=".32" cy=".24" r=".85"><stop stop-color="#c7c3ac"/><stop offset=".31" stop-color="#8b9092"/><stop offset=".63" stop-color="#525960"/><stop offset="1" stop-color="#242830"/></radialGradient>
+ <linearGradient id="band" x1=".05" y1="0" x2=".9" y2=".96" gradientUnits="objectBoundingBox"><stop stop-color="#f4e4ad"/><stop offset=".25" stop-color="#ad8a4d"/><stop offset=".47" stop-color="#ffde8b"/><stop offset=".68" stop-color="#987349"/><stop offset="1" stop-color="#4d3929"/></linearGradient>
+ <linearGradient id="steel" x1="0" y1="0" x2=".85" y2="1"><stop stop-color="#e1ddd0"/><stop offset=".31" stop-color="#969a91"/><stop offset=".66" stop-color="#56636a"/><stop offset="1" stop-color="#3c444a"/></linearGradient>
+ <linearGradient id="leaf" x1="0" y1=".15" x2=".8" y2=".98"><stop stop-color="#b5a567"/><stop offset=".47" stop-color="#70704e"/><stop offset="1" stop-color="#363a35"/></linearGradient>
+ <path id="shell" d="M42 75C69 47 112 43 150 48c43 5 78 32 86 66 10 43-18 83-60 101-39 18-95 14-131-11C5 176 8 108 42 75Z"/>
+ <clipPath id="cut"><use href="#shell"/></clipPath>
+</defs>
+<ellipse cx="133" cy="222" rx="86" ry="10" fill="#231c19" opacity=".24"/>
+<g stroke-linejoin="round">
+ <path d="M138 58c11-17 29-25 42-27-10-11-29-11-40-4-8 5-11 17-9 29Z" fill="url(#leaf)" stroke="#37352d" stroke-width="4"/>
+ <path d="M138 52c6-11 17-17 32-21" fill="none" stroke="#c2ad72" stroke-width="2.2" stroke-linecap="round"/>
+ <path d="M126 57c-2-12-11-18-23-20-10-2-15-9-12-14 3-7 12-6 15-2" fill="none" stroke="#302d29" stroke-width="10" stroke-linecap="round"/>
+ <path d="M126 56c-2-12-11-18-23-20-9-2-14-8-11-13 3-5 10-5 14-2" fill="none" stroke="#ae8c55" stroke-width="5.2" stroke-linecap="round"/>
+ <use href="#shell" fill="url(#body)" stroke="#222326" stroke-width="8"/>
+ <g clip-path="url(#cut)">
+  <path d="M34 80c10-10 34-24 54-29-17 22-22 43-18 72 5 39 26 70 55 102-30-3-56-14-71-27-26-24-37-83-20-118Z" fill="url(#steel)" opacity=".9"/>
+  <path d="M109 47c-14 28-17 55-4 87 11 28 35 57 67 84l11-5c-29-26-52-56-62-84-12-30-11-54 2-83Z" fill="#272b31"/>
+  <path d="M107 46c-16 29-16 58-5 90 12 34 41 65 65 83l10-3c-22-20-55-56-65-84-10-27-12-58 6-86Z" fill="url(#band)" stroke="#413628" stroke-width="2.6"/>
+  <path d="M150 49c-4 22 5 48 18 67 12 19 33 37 62 55l6-14c-24-15-47-35-57-51-12-18-17-35-17-55Z" fill="url(#band)" stroke="#423526" stroke-width="3"/>
+  <path d="M61 58c-18 21-25 40-24 69 2 35 15 62 41 84l-11-2c-28-20-40-49-41-79-2-28 10-51 26-68Z" fill="url(#band)" stroke="#3d3429" stroke-width="2.6"/>
+  <path d="M25 148c44 12 80 3 113-17 25-16 51-23 88-22" fill="none" stroke="#32383c" stroke-width="2.4" opacity=".75"/>
+  <path d="M25 150c49 11 82 3 114-17 25-15 53-24 87-22" fill="none" stroke="#e4d4a7" stroke-width="1.4" opacity=".45"/>
+  <path d="M57 86c8-10 25-19 34-21m40-6c11-5 21-4 28-2m30 16c11 7 21 15 25 23" fill="none" stroke="#fff2ce" stroke-width="3.2" stroke-linecap="round" opacity=".62"/>
+  <path d="M65 107l6-10m60-11l8-6m41 96 13-7M80 170l8 12m100-33 10-7" fill="none" stroke="#d6ccb2" stroke-width="1.3" stroke-linecap="round" opacity=".5"/>
+ </g>
+ <use href="#shell" fill="none" stroke="#252424" stroke-width="5"/>
+ <path d="M29 156c4 18 12 31 25 42m129 13c21-9 36-23 44-37" fill="none" stroke="#a89364" stroke-width="2" opacity=".7" stroke-linecap="round"/>
+ <g fill="url(#band)" stroke="#3c3428" stroke-width="2.4">
+  <circle cx="107" cy="94" r="4.5"/><circle cx="120" cy="150" r="4.5"/><circle cx="150" cy="193" r="4.4"/>
+  <circle cx="160" cy="77" r="4.2"/><circle cx="192" cy="129" r="4.5"/><circle cx="216" cy="153" r="4.6"/>
+ </g>
+ <path d="M104.5 94l4 0m9 56 4 0m26 43 4 0m6-116h4m28 52h4m20 24h4" stroke="#4d4034" stroke-width="1.35" stroke-linecap="round"/>
+</g>
+</svg>

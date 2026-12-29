@@ -1,0 +1,31 @@
+config_version=5
+
+[application]
+config/name="植物大战僵尸薄荷版"
+config/version="0.3.75"
+config/use_custom_user_dir=true
+config/custom_user_dir_name="PVZ Mint Godot"
+run/main_scene="res://scenes/title.tscn"
+config/features=PackedStringArray("4.7", "GL Compatibility")
+config/icon="res://assets/mint_icon.png"
+boot_splash/show_image=false
+boot_splash/bg_color=Color(0.075, 0.105, 0.079, 1)
+
+[autoload]
+Library="*res://scripts/data/library.gd"
+Audio="*res://scripts/audio/mint_audio.gd"
+
+[display]
+window/size/viewport_width=1000
+window/size/viewport_height=600
+window/size/window_width_override=1200
+window/size/window_height_override=720
+window/size/mode=3
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+environment/defaults/default_clear_color=Color(0.075, 0.105, 0.079, 1)
+

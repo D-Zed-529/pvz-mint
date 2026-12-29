@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+<defs>
+ <radialGradient id="r" cx="31%" cy="24%" r="78%"><stop stop-color="#adc76a"/><stop offset=".45" stop-color="#699446"/><stop offset="1" stop-color="#253f32"/></radialGradient>
+ <linearGradient id="g"><stop stop-color="#d3a24e"/><stop offset=".5" stop-color="#fff1aa"/><stop offset="1" stop-color="#93613a"/></linearGradient>
+ <clipPath id="c"><ellipse cx="139" cy="106" rx="65" ry="52" transform="rotate(24 139 106)"/></clipPath>
+</defs>
+<path d="M17 143Q49 146 76 192Q120 66 205 174l12 25 20-32" fill="none" stroke="#49352a" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M17 143Q52 142 76 192Q120 68 204 174l13 25 20-32" fill="none" stroke="url(#g)" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="139" cy="106" rx="65" ry="52" transform="rotate(24 139 106)" fill="url(#r)" stroke="#243a30" stroke-width="7"/>
+<g clip-path="url(#c)" fill="none" stroke-linecap="round">
+ <path d="M106 44q-13 23-13 41t8 34q11 17 11 38m27-111q-20 26-20 47t17 38q14 11 15 35m9-112q-12 21-8 37t20 34q10 12 13 34m-1-96q-5 25 14 43t20 33" stroke="#345b41" stroke-width="12"/>
+ <path d="M106 44q-13 23-13 41t8 34q11 17 11 38m27-111q-20 26-20 47t17 38q14 11 15 35m9-112q-12 21-8 37t20 34q10 12 13 34" stroke="#d2d27e" stroke-opacity=".34" stroke-width="3"/>
+ <path d="M92 85q10-19 32-22m7-1 10 1" stroke="#f5e8ad" stroke-opacity=".7" stroke-width="4"/>
+</g>
+<path d="M62 204l-14-10m15 22-19 3m37-13 12 12m116-6-5 14m21-12 15 5" fill="none" stroke="#e8c072" stroke-width="5" stroke-linecap="round"/>
+</svg>

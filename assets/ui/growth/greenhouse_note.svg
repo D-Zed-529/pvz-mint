@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 333 427">
+<defs>
+ <linearGradient id="paper" x1="0" y1="0" x2=".9" y2="1"><stop stop-color="#f9efd6"/><stop offset=".47" stop-color="#eee5c7"/><stop offset="1" stop-color="#d4ccac"/></linearGradient>
+ <linearGradient id="brass" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#eee1a5"/><stop offset=".38" stop-color="#c9a165"/><stop offset="1" stop-color="#8f6d3d"/></linearGradient>
+ <pattern id="fibres" width="15" height="14" patternUnits="userSpaceOnUse"><path d="M1 4l3 1M10 12l3-.5M8 2l1-1" stroke="#68563a" stroke-opacity=".16" fill="none" stroke-width=".55"/></pattern>
+ <path id="page" d="M21 22L67 16l73 3 68-4 99 9 7 17 1 338-12 19-27 3-97-3-87 4-66-5-10-15 2-277z"/>
+</defs>
+<path d="M12 32Q8 22 31 18l271 6q20 1 26 20l-3 355-11 14-282 2q-19-3-23-17z" fill="#0e1e1a" fill-opacity=".63"/>
+<path d="M29 26l281-4q12 0 13 15l-1 349q-2 17-15 18l-283 2Q9 406 11 390l1-346q1-16 17-18z" fill="#544c32" stroke="#201d13" stroke-width="3"/>
+<path d="M21 22L67 16l73 3 68-4 99 9 7 17 1 338-12 19-27 3-97-3-87 4-66-5-10-15 2-277z" fill="url(#paper)" stroke="#ada889" stroke-width="1.7"/><path d="M21 22L67 16l73 3 68-4 99 9 7 17 1 338-12 19-27 3-97-3-87 4-66-5-10-15 2-277z" fill="url(#fibres)"/>
+<path d="M31 53l22-14h63m103 0h70l14 12m-273 327 14 12h71m118-1 57-2 12-9" fill="none" stroke="#938864" opacity=".54"/>
+<path d="M30 63h269M43 231h246M43 340h246" fill="none" stroke="#9b9873" opacity=".65"/>
+<path d="M129 20l9-13h52l12 12v12h-73z" fill="url(#brass)" stroke="#755b33" stroke-width="1.7"/>
+<path d="M143 15h44l5 7h-54z" fill="#53452e" stroke="#f0d898" stroke-width="1.1"/>
+<path d="M128 31h75" stroke="#6c5d3e" opacity=".6" stroke-width="4"/>
+<g stroke="#76846a" stroke-width="1.2" fill="none" opacity=".65">
+ <path d="M70 204c-26-18-24-51-12-79m-2 63c-9 0-17-5-18-14 8-1 14 4 18 14zm-8-16c-8-5-11-13-9-20 8 6 10 13 9 20zm1-18c1-10 4-16 12-20 2 9-3 16-12 20zm4 30c0-8 6-16 15-18 0 10-7 15-15 18z"/>
+ <path d="M254 200c26-18 24-51 12-79m2 63c9 0 17-5 18-14-8-1-14 4-18 14zm8-16c8-5 11-13 9-20-8 6-10 13-9 20zm-1-18c-1-10-4-16-12-20-2 9 3 16 12 20zm-4 30c0-8-6-16-15-18 0 10 7 15 15 18z"/>
+</g>
+<circle cx="44" cy="63" r="2" fill="#8b9672"/><circle cx="289" cy="63" r="2" fill="#8b9672"/>
+<path d="M306 389l8-11-15 2-8 16z" fill="#b4a884" opacity=".8"/>
+</svg>

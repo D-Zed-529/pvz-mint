@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1020" height="572" viewBox="0 0 510 286">
+<defs>
+ <linearGradient id="gunmetal" x2=".55" y2="1"><stop stop-color="#71645f"/><stop offset=".22" stop-color="#3e3536"/><stop offset=".49" stop-color="#4c4141"/><stop offset="1" stop-color="#21191c"/></linearGradient>
+ <linearGradient id="steel" x2=".75" y2="1"><stop stop-color="#bb9880"/><stop offset=".28" stop-color="#62514f"/><stop offset=".47" stop-color="#43383b"/><stop offset=".74" stop-color="#514247"/><stop offset="1" stop-color="#a07b66"/></linearGradient>
+ <radialGradient id="velvet" cx=".49" cy=".36" r=".66"><stop stop-color="#452c32"/><stop offset=".52" stop-color="#312026"/><stop offset="1" stop-color="#161218"/></radialGradient>
+ <linearGradient id="inlay" x2="0" y2="1"><stop stop-color="#d6a78a"/><stop offset=".45" stop-color="#c76a61"/><stop offset="1" stop-color="#5a282e"/></linearGradient>
+</defs>
+<!-- Bent iron silhouette, scissored shoulders and visible cut rivets. -->
+<path d="M33 29 52 14 213 14 241 8 255 2 270 8 297 14 454 14 476 27 488 22 487 37 504 54 504 104 499 114 504 125 504 236 490 261 473 274 304 278 271 274 255 282 239 274 206 278 40 274 20 261 6 236 6 179 11 166 6 158 6 52 24 36 23 22Z" fill="#0d0b10" stroke="#0c090c" stroke-width="6" stroke-linejoin="round"/>
+<path d="M34 26 53 12 212 12 240 7 255 1 271 7 298 12 453 12 476 25 483 23 483 36 501 54 501 104 496 113 501 125 501 235 488 259 471 271 304 275 271 272 255 279 239 272 207 275 41 271 22 259 9 235 9 180 14 166 9 157 9 54 25 36 26 23Z" fill="url(#gunmetal)" stroke="#2c2023" stroke-width="2" stroke-linejoin="round"/>
+<path d="M51 23 213 23 244 15 255 9 267 15 298 23 452 23 474 38 490 59 489 104 486 114 490 127 490 231 476 251 463 259 304 263 271 259 255 268 239 259 205 263 48 258 34 248 21 230 21 179 25 166 21 154 21 59 35 38Z" fill="url(#velvet)" stroke="#120d13" stroke-width="4.4" stroke-linejoin="round"/>
+<path d="M35 28 54 16 213 16 239 12 255 5 272 12 298 16 453 16 472 28 478 26 480 38 497 56 497 102 493 112 497 126 497 233 485 256 470 267 303 271 271 267 255 275 239 267 206 271 42 267 25 256 13 233 13 181 18 166 13 155 13 56 29 37 29 25Z" fill="none" stroke="url(#steel)" stroke-width="1.5"/>
+<path d="M51 25 212 25 244 17 255 11 267 17 297 25 451 25 472 40 488 60 487 104 484 114 488 128 488 230 475 249 462 257 305 261 271 257 255 266 239 257 206 261 49 256 35 246 23 229 23 180 27 166 23 153 23 60 37 40Z" fill="none" stroke="#b07968" stroke-width=".73" opacity=".48"/>
+<!-- A muted warning etching. Corners near text remain quiet. -->
+<g fill="none" stroke="#c48b7c" stroke-linecap="round">
+ <path d="M56 54 104 52 151 51 173 51M338 51h27l43 1 47 2M190 191 233 191l7-.6m29 0 10 .6h42" opacity=".5" stroke-width=".75"/>
+ <path d="M55 257 102 258m9 0h26m230 0h15m19 1 51-2M18 66v22m0 31v21M491 199l-1 23" opacity=".48" stroke-width="1.1"/>
+ <path d="M255 22 260 28 255 34 250 28Z" fill="url(#inlay)" stroke="#d69c89" stroke-width=".7"/>
+ <path d="M255 187l4 4-4 4-4-4z" fill="#b66f66" stroke="none"/>
+</g>
+<!-- Asymmetric damaged joints underneath the liquid layer. -->
+<g stroke-linejoin="round" stroke-linecap="round">
+ <!-- Offset highlights reveal chipped metal rather than painted swatches. -->
+ <path d="M55 18L49 24L39 24L43 31L33 36L36 42L29 50L32 57L25 64M43 31L48 40L44 46L51 53M36 42L24 40L18 48" fill="none" stroke="#b48773" stroke-width="1.1" opacity=".75"/>
+ <path d="M54 17L48 23L38 23L42 30L32 35L35 41L28 49L31 56L24 63M42 30L47 39L43 45L50 52M35 41L23 39L18 45" fill="none" stroke="#170f13" stroke-width="1.85"/>
+ <path d="M34 35L42 30L48 32L46 40L37 47L33 44Z" fill="#170d12"/>
+ <path d="M31 37L36 36L35 40L29 44Z M43 32L47 31L45 37L44 38Z M36 45L40 45L36 50L34 49Z" fill="#ba8a77" opacity=".67"/>
+ <path d="M485 91L491 96L486 106L490 112L481 119L484 128L477 135M481 119L475 113L470 119M490 112L497 107L500 112" fill="none" stroke="#b18472" stroke-width="1" opacity=".75"/>
+ <path d="M485 90L490 95L485 105L489 111L480 118L483 127L476 134M480 118L474 112L469 118M489 111L496 106L500 111" fill="none" stroke="#130b11" stroke-width="1.7"/>
+ <path d="M489 105L493 108L489 116L482 123L479 117L483 112Z" fill="#1a1015"/>
+ <path d="M493 109L497 107L499 110L494 114Z M480 118L482 122L479 125L475 124Z" fill="#b38977" opacity=".7"/>
+</g>
+<g fill="none" stroke-linecap="round">
+ <path d="M75 21l9-1 13-.2m-29 42 16-7m403 121 8-15m-7 25 6-9m-125 84 11-4 12 1m-357-33 8 9m335-170 8 3m-11 5 10 5" stroke="#26191d" stroke-width="1.35"/>
+ <path d="M107 21h20m-29 2 5-1m-63 31 5-2m448 137 4-8m-17 65 5-6m-103 23 10-3m-350-17 7 7" stroke="#ba8b77" stroke-width=".8" opacity=".65"/>
+</g>
+<g fill="#ad8474" stroke="#1f161a" stroke-width="1.1">
+ <path d="M25 61 30 58 34 61 33 66 28 67 25 65Z"/><path d="M475 51 480 49 484 52 483 57 479 59 475 56Z"/>
+ <path d="M28 225 33 223 37 226 35 231 31 233 28 230Z"/><path d="M473 226 478 223 482 227 481 232 475 234 472 231Z"/>
+</g>
+<path d="m28 64 4-2m446 54v0m-1-63 4 3M30 228l4-2m441 4 4-2" fill="none" stroke="#39272a" stroke-width="1.2" stroke-linecap="round"/>
+</svg>

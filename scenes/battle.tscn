@@ -1,0 +1,64 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/battle_view.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/combat/lawn_close_view.tres" id="2"]
+[ext_resource type="Theme" path="res://ui/garden_theme.tres" id="3"]
+[ext_resource type="Script" path="res://scripts/ui/lawn_canvas.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/ui/battle_art.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/ui/battle_hud.gd" id="6"]
+[ext_resource type="Shader" path="res://ui/shaders/street_surface.gdshader" id="7"]
+[ext_resource type="Texture2D" path="res://assets/combat/mown_lawn_surface.png" id="8"]
+
+[sub_resource type="ShaderMaterial" id="Street"]
+shader = ExtResource("7")
+shader_parameter/turf_paint = ExtResource("8")
+
+
+[node name="Battle" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = ExtResource("3")
+script = ExtResource("1")
+
+[node name="Backdrop" type="TextureRect" parent="."]
+material = SubResource("Street")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+texture = ExtResource("2")
+expand_mode = 1
+
+[node name="Board" type="Node2D" parent="."]
+script = ExtResource("4")
+
+[node name="Preview" type="TextureRect" parent="."]
+visible = false
+mouse_filter = 2
+modulate = Color(0.88, 1.0, 0.87, 0.64)
+expand_mode = 1
+stretch_mode = 5
+
+[node name="SeedRackLip" type="Control" parent="."]
+mouse_filter = 2
+
+[node name="Actors" type="Node2D" parent="."]
+script = ExtResource("5")
+
+[node name="Readout" type="CanvasLayer" parent="."]
+layer = 1
+
+[node name="HUD" type="Control" parent="Readout"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme = ExtResource("3")
+script = ExtResource("6")

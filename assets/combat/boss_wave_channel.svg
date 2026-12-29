@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="173" height="13" viewBox="0 0 173 13">
+  <defs>
+    <linearGradient id="pocket" x2="0" y2="1"><stop stop-color="#1a100d"/><stop offset=".54" stop-color="#2c1912"/><stop offset="1" stop-color="#3d2519"/></linearGradient>
+  </defs>
+  <path d="M4.5 1.5h164a5 5 0 0 1 0 10H4.5a5 5 0 0 1 0-10z" fill="#2e1910" stroke="#361d12"/>
+  <path d="M5 2h163a4.5 4.5 0 0 1 0 9H5a4.5 4.5 0 0 1 0-9z" fill="url(#pocket)" stroke="#7e5234"/>
+  <path d="M5.5 11h162" fill="none" stroke="#a37244" stroke-opacity=".55" stroke-linecap="round"/>
+</svg>

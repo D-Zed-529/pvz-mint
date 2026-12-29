@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="109" height="72" viewBox="0 0 109 72">
+ <defs>
+  <linearGradient id="groove" x2="1" y2="0">
+   <stop stop-color="#0d1310"/><stop offset=".39" stop-color="#192117"/><stop offset=".72" stop-color="#24291a"/><stop offset="1" stop-color="#342a1b"/>
+  </linearGradient>
+  <linearGradient id="bevel" x2="1" y2="0">
+   <stop stop-color="#bd8451"/><stop offset=".28" stop-color="#ce9457"/><stop offset=".72" stop-color="#956039"/><stop offset="1" stop-color="#4c3024"/>
+  </linearGradient>
+  <linearGradient id="wood" x2="1" y2="0">
+   <stop stop-color="#b78951"/><stop offset=".34" stop-color="#d7a467"/><stop offset=".76" stop-color="#ae7648"/><stop offset="1" stop-color="#86532e"/>
+  </linearGradient>
+  <radialGradient id="metal" cx=".34" cy=".25" r=".88">
+   <stop stop-color="#ffdda0"/><stop offset=".48" stop-color="#cc9d5b"/><stop offset="1" stop-color="#655033"/>
+  </radialGradient>
+ </defs>
+ <g id="channel-v" transform="translate(3 3)" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M5 1.5H9L11.3 4V40L9 42.5H5L2.7 40V4Z" fill="#201613" stroke="#1a1713" stroke-width=".8"/>
+  <path d="M5.4 2.8H8.6L10.1 4.5V39.5L8.6 41.2H5.4L3.9 39.5V4.5Z" fill="url(#groove)"/>
+  <path d="M3.4 5.5V38.6L5.2 41H8.8L10.5 39M10.6 4.8V38" fill="none" stroke="#b37d53" stroke-opacity=".55" stroke-width=".75"/>
+  <path d="M5.1 6.2V37.8M8.8 6.4V37.4" fill="none" stroke="#42352a" stroke-width=".55"/>
+  <path d="M7 2.45 8.5 4 7 5.55 5.5 4ZM7 38.45 8.5 40 7 41.55 5.5 40Z" fill="url(#metal)" stroke="#36271a" stroke-width=".6"/>
+ </g>
+ <g id="thumb-v" transform="translate(25 3)" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M4 1H10L12.4 3.4 12.8 7V37L11.6 41 9.7 43H4.3L1.7 40.7 1.2 37V7L2.1 3.3Z" fill="#241b16"/>
+  <path d="M4 1.4H10L12 3.8 12.3 7V37L11.2 40.2 9.5 42.2H4.5L2.5 40.1 1.7 37V7L2.5 3.7Z" fill="url(#bevel)" stroke="#422a1e" stroke-width=".7"/>
+  <path d="M4.8 3.1H9.2L10.4 4.8 10.75 7V37.2L9.55 40.6H4.55L3.25 38.8 3.1 37V7L3.65 4.7Z" fill="url(#wood)" stroke="#694229" stroke-width=".55"/>
+  <path d="M4.3 2.1H9.2M2.8 5.2Q2.5 6.7 2.55 8V37.5M3 39 4.1 40.6" fill="none" stroke="#f4c080" stroke-width=".8" stroke-opacity=".88"/>
+  <path d="M5 8.8C4.4 16.1 5.7 18.4 5.25 23.7S4.8 28.3 5.3 35.8M8.8 8.7Q9.3 12.4 8.55 17.8T8.8 26.5Q9.3 32 8.6 35.8" fill="none" stroke="#633c26" stroke-opacity=".60" stroke-width=".75"/>
+  <path d="M6.1 9.5C6.6 14.2 5.6 17.7 6.3 23.6S5.8 31.4 6.55 34.5M8.15 10.4Q8.35 14.2 7.9 16.5" fill="none" stroke="#f6d092" stroke-opacity=".57" stroke-width=".6"/>
+  <path d="M9.4 12.4V18.4M8.5 28.5l-.3 3.6" fill="none" stroke="#5a3b27" stroke-opacity=".50" stroke-width=".58"/>
+  <circle cx="7" cy="5.6" r="1.72" fill="url(#metal)" stroke="#573b26" stroke-width=".74"/>
+  <circle cx="7" cy="38.4" r="1.72" fill="url(#metal)" stroke="#573b26" stroke-width=".74"/>
+ </g>
+ <g id="channel-h" transform="translate(47 56) scale(1 .857142857) rotate(90)" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M5 1.5H9L11.3 4V40L9 42.5H5L2.7 40V4Z" fill="#201613" stroke="#1a1713" stroke-width=".8"/>
+  <path d="M5.4 2.8H8.6L10.1 4.5V39.5L8.6 41.2H5.4L3.9 39.5V4.5Z" fill="url(#groove)"/>
+  <path d="M3.4 5.5V38.6L5.2 41H8.8L10.5 39M10.6 4.8V38" fill="none" stroke="#b37d53" stroke-opacity=".55" stroke-width=".75"/>
+  <path d="M5.1 6.2V37.8M8.8 6.4V37.4" fill="none" stroke="#42352a" stroke-width=".55"/>
+  <path d="M7 2.45 8.5 4 7 5.55 5.5 4ZM7 38.45 8.5 40 7 41.55 5.5 40Z" fill="url(#metal)" stroke="#36271a" stroke-width=".6"/>
+ </g>
+ <g id="thumb-h" transform="translate(99 56) scale(1 .857142857) rotate(90)" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M4 1H10L12.4 3.4 12.8 7V37L11.6 41 9.7 43H4.3L1.7 40.7 1.2 37V7L2.1 3.3Z" fill="#241b16"/>
+  <path d="M4 1.4H10L12 3.8 12.3 7V37L11.2 40.2 9.5 42.2H4.5L2.5 40.1 1.7 37V7L2.5 3.7Z" fill="url(#bevel)" stroke="#422a1e" stroke-width=".7"/>
+  <path d="M4.8 3.1H9.2L10.4 4.8 10.75 7V37.2L9.55 40.6H4.55L3.25 38.8 3.1 37V7L3.65 4.7Z" fill="url(#wood)" stroke="#694229" stroke-width=".55"/>
+  <path d="M4.3 2.1H9.2M2.8 5.2Q2.5 6.7 2.55 8V37.5M3 39 4.1 40.6" fill="none" stroke="#f4c080" stroke-width=".8" stroke-opacity=".88"/>
+  <path d="M5 8.8C4.4 16.1 5.7 18.4 5.25 23.7S4.8 28.3 5.3 35.8M8.8 8.7Q9.3 12.4 8.55 17.8T8.8 26.5Q9.3 32 8.6 35.8" fill="none" stroke="#633c26" stroke-opacity=".60" stroke-width=".75"/>
+  <path d="M6.1 9.5C6.6 14.2 5.6 17.7 6.3 23.6S5.8 31.4 6.55 34.5M8.15 10.4Q8.35 14.2 7.9 16.5" fill="none" stroke="#f6d092" stroke-opacity=".57" stroke-width=".6"/>
+  <path d="M9.4 12.4V18.4M8.5 28.5l-.3 3.6" fill="none" stroke="#5a3b27" stroke-opacity=".50" stroke-width=".58"/>
+  <circle cx="7" cy="5.6" r="1.72" fill="url(#metal)" stroke="#573b26" stroke-width=".74"/>
+  <circle cx="7" cy="38.4" r="1.72" fill="url(#metal)" stroke="#573b26" stroke-width=".74"/>
+ </g>
+</svg>

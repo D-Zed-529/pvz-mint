@@ -1,6 +1,6 @@
 # 植物大战僵尸薄荷版 (PVZ Mint)
 
-Windows 64 位免安装同人策略塔防游戏（Godot 4 引擎）。
+Windows 64 位免安装同人策略塔防游戏（Godot 4.7.2 引擎）。本仓库现已包含 `v0.3.75` 完整 Godot 工程源码、美术/音频源文件、自动化测试与设计文档。
 
 ## 最新版本下载
 
@@ -11,7 +11,29 @@ Windows 64 位免安装同人策略塔防游戏（Godot 4 引擎）。
 ### 开始游玩
 1. 下载压缩包并选择「全部解压缩」到任意可写入目录。
 2. 双击文件夹内的 `PVZ-Mint-Preview-0.3.75.exe` 即可直接开始游戏，无需安装运行库或联网。
-3. 存档目录：`%APPDATA%\PVZ Mint Godot`；快捷键：`Q` 切换铲子、`Tab` 切换倍速、`Esc` 暂停与图鉴、`1-6` 使用道具。
+3. 存档目录：`%APPDATA%\PVZ Mint Godot`；快捷键：`Q` 切换铲子、`Tab` 切换倍速、`Esc` 暂停与图鉴、`1-6` 使用道具、`Ctrl + K` 打开开发者模式（战斗/商店/智慧树可用）。
+
+## 源码开发与运行（Godot 4.7.2）
+
+- **引擎版本**：Godot 4.7.2 Standard（GL Compatibility）
+- **目录结构**：
+  - `project.godot` / `scenes/`：工程入口与核心场景
+  - `scripts/battle/`：棋盘、出怪、植物与僵尸战斗规则
+  - `scripts/campaign/`：跨关流程、奖励、商店、存档与智慧树逻辑
+  - `scripts/ui/`、`ui/`：战斗演出、动画表现与界面主题
+  - `data/`：植物/僵尸/被动/道具/智慧树配置 JSON
+  - `assets/`：全部美术帧、立绘、UI、字体与音效源文件
+  - `tests/`、`tools/`：自动化回归测试、动画对比脚本与构建脚本
+  - `docs/`：动画复用规范与历次美术验收记录（含 `docs/art-review/`）
+- **首次检出运行**：
+  ```powershell
+  # 首次导入资源（自动重建 .godot/ 缓存）
+  powershell -File tools/godot.ps1 -Action import -GodotRoot "<你的 Godot 4.7.2 目录>"
+  # 运行核心回归测试
+  powershell -File tools/godot.ps1 -Action test -GodotRoot "<你的 Godot 4.7.2 目录>"
+  # 启动游戏
+  powershell -File tools/godot.ps1 -Action play -GodotRoot "<你的 Godot 4.7.2 目录>"
+  ```
 
 ## 历史里程碑归档
 

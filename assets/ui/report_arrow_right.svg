@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="162" height="162" viewBox="0 0 54 54">
+ <defs>
+  <linearGradient id="moss" x2="0" y2="1">
+   <stop stop-color="#d3cd83"/><stop offset=".32" stop-color="#879052"/><stop offset=".68" stop-color="#5e6a3c"/><stop offset="1" stop-color="#354023"/>
+  </linearGradient>
+  <linearGradient id="oak" x2="0" y2="1">
+   <stop stop-color="#b67a42"/><stop offset=".15" stop-color="#ebbd76"/><stop offset=".31" stop-color="#ffe0a0"/><stop offset=".58" stop-color="#efd08a"/><stop offset=".85" stop-color="#d6a45a"/><stop offset="1" stop-color="#91602e"/>
+  </linearGradient>
+  <linearGradient id="cut" x2="0" y2="1">
+   <stop stop-color="#211e12"/><stop offset=".55" stop-color="#394325"/><stop offset="1" stop-color="#525734"/>
+  </linearGradient>
+  <radialGradient id="pin" cx=".36" cy=".21" r=".88">
+   <stop stop-color="#fff7b6"/><stop offset=".48" stop-color="#c9974b"/><stop offset="1" stop-color="#664426"/>
+  </radialGradient>
+ </defs>
+ <g  stroke-linejoin="round" stroke-linecap="round">
+  <path fill="#150f19" opacity=".8" d="M8 9H30L50 24Q54 28 52 33L32 49Q30 51 27 51L9 50L2 44V16Z"/>
+  <path fill="#37291c" stroke="#1c1920" stroke-width="1.9" d="M9 7H29L33 9L51 24Q53 26 51 30L32 47L29 48H9L3 43V13Z"/>
+  <path fill="url(#moss)" stroke="#353825" stroke-width="1.6" d="M9 6L29 6L33 8L51 23Q53 25 51 28L32 44L29 45H9L3 40V12Z"/>
+  <path fill="none" stroke="#bfb96f" stroke-width="1.25" d="M5 13L10 7L29 7L32 9L49 23"/>
+  <path fill="url(#oak)" stroke="#66502b" stroke-width="1.4" d="M11 10H28L31 12L47 25.3L30 40L27 41H11L7.5 37V14Z"/>
+  <path fill="none" stroke="#ffedbc" stroke-width="1.15" d="M9.5 15L12 12H27L30 13L44.5 25.2"/>
+  <path fill="none" stroke="#875629" opacity=".36" stroke-width=".95" d="M10 17Q16 15.2 20 16M27 16Q34 16.3 37 19M9 21C14 21 15 18.5 23 19S30 22 35 21Q38 20.7 42 22M9 29C12 27 14 29.7 20 28.8M31 30Q37 28 42 29M10 34Q15 31.2 24 33Q28 34 36 32M15 38Q20 36.6 24 37L30 37"/>
+  <path fill="none" stroke="#fff1bd" opacity=".74" stroke-width=".75" d="M10 22.3Q16 20.5 20 20.6M11 35.5Q15 33 20 34M32 31Q36 29.4 39 30"/>
+  <path fill="#ffedb5" d="M19.5 18.1L23.7 16.8Q25.7 16.8 27.4 18.1L37.9 26.6L27.1 35.5Q25.4 36.6 23.5 36.4L19.3 34.7L26.9 26.6Z"/>
+  <path fill="url(#cut)" stroke="#584120" stroke-width=".95" d="M19.5 16.9L23.7 15.6Q25.7 15.6 27.4 16.9L37.9 25.4L27.1 34.3Q25.4 35.4 23.5 35.2L19.3 33.5L26.9 25.4Z"/>
+  <path fill="none" stroke="#292213" stroke-width="1.6" d="M21.5 17.2L25 16.5L36.8 25.4L25.4 33.9"/>
+  <g fill="url(#pin)" stroke="#705129" stroke-width=".7"><circle cx="13.5" cy="25.5" r="2.1"/></g>
+ </g>
+</svg>
