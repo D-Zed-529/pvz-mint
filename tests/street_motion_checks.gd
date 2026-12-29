@@ -46,17 +46,17 @@ func _check() -> void:
 			var actor := walkers[row]
 			var rig: MintWalkerVisual = stage.art.peeks[actor.get_instance_id()].rig
 			var body := rig.street
-			var hat := rig.gear
+			var puppet := body.puppet
 			var jaw := _jaw_pose(rig)
 			if jaw < 0:
 				return _fail("row %d did not draw its expected head/crown cel at %.1f ms" % [row, world.now])
-			if hat.visible or body.has_fitted_crown():
-				var socket := Vector2(-40, -338 if actor.id == "buckethead" else -385)
-				if hat.global_position.distance_to(body.head.to_global(socket)) > 0.05:
+			if puppet.hat_sp.visible:
+				var socket := Vector2(-34, -140) if actor.id == "buckethead" else Vector2(-24, -210)
+				if puppet.hat_sp.global_position.distance_to(puppet.head_bone.to_global(socket)) > 0.05:
 					return _fail("helmet uncoupled from head")
-			# The bare walker now only lifts on contact, never during prediction.
-			var to_interrupt: bool = body.leaf.visible if row != 4 else (
-				actor.attacking and body.ordinary.lift_weight > 0.23)
+				if rig.gear.global_position.distance_to(puppet.hat_global_position()) > 0.05:
+					return _fail("release socket does not follow helmet")
+			var to_interrupt := body.leaf.visible if row != 4 else actor.attacking and body.meal.lift > 0.23
 			if row in [3, 4] and not starts.has(row) and to_interrupt:
 				if not world.shovel(food[row].bounds.get_center()): return _fail("test shovel missed")
 				starts[row] = world.now
@@ -70,10 +70,19 @@ func _check() -> void:
 				bites[row] += 1
 				if jaw != 0 or body.leaf.visible: return _fail("bite tick is not a clench")
 			for i in 2:
-				var tip := body.hands[i].to_global(body.FINGERS)
-				if hit and tip.distance_to(body.to_global(body.mouth)) > 73.0 * body.scale.x:
+				var wrist := puppet.wrist_near if i else puppet.wrist_far
+				var hand := puppet.hand_near_sp if i else puppet.hand_far_sp
+				var palm := puppet.PALM if i else puppet.GRAB
+				var rest := puppet.HAND_WALK_NEAR_ANG if i else puppet.HAND_WALK_FAR_ANG
+				if hand.texture in [puppet.TEX_HAND_WALK_NEAR, puppet.TEX_HAND_WALK_FAR]:
+					palm = Vector2.from_angle(rest) * palm.length()
+				var tip := wrist.to_global(palm)
+				if i == 1 and hit and tip.distance_to(puppet.head_bone.to_global(puppet.LIP)) > 73.0 * body.scale.x:
 					return _fail("fingers missed lip")
-				var points := [tip, body.sleeves[i].global_position, body.boots[i].global_position, body.head.global_position]
+				if i == 1 and body.leaf.visible and tip.distance_to(body.leaf.global_position) > 0.05:
+					return _fail("leaf detached from visible palm")
+				var elbow := puppet.elbow_near if i else puppet.elbow_far
+				var points := [tip, elbow.global_position, puppet.sole_world(i), puppet.head_bone.global_position]
 				for k in 4:
 					var key := Vector3i(row, i, k)
 					var point: Vector2 = points[k]
@@ -89,42 +98,33 @@ func _check() -> void:
 		return _fail("unexpected damage or interruption %s / %s" % [bites, starts])
 	if not _armor_cycle(world, stage, [walkers[0], walkers[1]]): return
 	print("PASS: live hand, matching open/closed cel, helmet socket and shedding, consecutive bites, two shovel interruptions and replant")
+	await preload("res://tests/scene_cleanup.gd").finish(self, stage)
 	quit()
 
 # Return the visible pose rather than trusting the timing flag or the hidden
 # legacy jaw. A texture swap to the wrong armor column/row must still fail.
 func _jaw_pose(rig: MintWalkerVisual) -> int:
 	var body := rig.street
-	if not body.clean_body: return int(body.jaw.visible)
-	if body.ordinary != null:
-		var ink := body.ordinary
-		if not ink.is_visible_in_tree() or body.spine.is_visible_in_tree() or ink.texture != body.OrdinaryCels.ATLAS:
-			return -1
-		var rect := Rect2(Vector2i(ink.index % 8, ink.index / 8) * ink.CELL, ink.CELL)
-		if ink.region_rect != rect: return -1
-		if not ink.upper.is_visible_in_tree() or ink.upper.texture != body.OrdinaryCels.UPPER_ATLAS:
-			return -1
-		return 0 if ink.meal_index == 6 else 1
-	var face := body.face_art
-	var kind := rig.active_gear
-	if body.jaw.visible or body.neck.visible or rig.gear.visible or not face.visible or not face.region_enabled \
-			or face.get_parent() != body.head or body.visual_crown != kind or face.texture != body.Finish.face_sheet(kind):
+	var puppet := body.puppet
+	if not puppet or not puppet.head_sp.is_visible_in_tree() or body.spine.is_visible_in_tree():
 		return -1
-	# Atlas layout is independently checked here to catch a bad registration.
-	var column := ["","conehead","conehead_damaged","buckethead","buckethead_damaged"].find(kind)
-	if column<0: return -1
-	var at := Vector2(400*column,488 if not body.mouth_closed else 0)
-	var tile := Rect2(at,Vector2(400,488)) if column>0 else Rect2(at+Vector2(32,132),Vector2(338,352))
-	if face.region_rect != tile or not face.offset.is_equal_approx(tile.get_center() - (at+Vector2(269,426))): return -1
-	return 1 if at.y == 488 else 0
+	if puppet.head_sp.get_parent() != puppet.head_bone or puppet.hat_sp.get_parent() != puppet.head_bone:
+		return -1
+	if rig.gear.visible or puppet.hat_sp.visible != (rig.active_gear != ""):
+		return -1
+	if puppet.hat_sp.texture != puppet.hat_texture(rig.active_gear):
+		return -1
+	if puppet.head_sp.texture == puppet.TEX_HEAD_CLOSED: return 0
+	if puppet.head_sp.texture in [puppet.TEX_HEAD_WALK, puppet.TEX_HEAD_BITE]: return 1
+	return -1
 
 func _armor_cycle(world: MintBattle, stage, armored: Array[MintZombie]) -> bool:
 	var before: int = stage.art.helmet_falls.size()
-	var kits := ["conehead_damaged", "buckethead_damaged"]
-	for worn in [true, false]:
+	for wear in 3:
+		var worn := wear < 2
 		for i in armored.size():
 			var actor := armored[i]
-			var target: float = actor.max_life * ([0.62, 0.40][i] if worn else 0.17)
+			var target: float = actor.max_life * [[0.70, 0.45], [0.62, 0.35], [0.17, 0.17]][wear][i]
 			if actor.life <= target or not world.hit(actor, actor.life - target, "pea"):
 				_fail("test hit did not cross the %s armor threshold" % actor.id)
 				return false
@@ -137,7 +137,7 @@ func _armor_cycle(world: MintBattle, stage, armored: Array[MintZombie]) -> bool:
 			var actor := armored[i]
 			var rig: MintWalkerVisual = stage.art.peeks[actor.get_instance_id()].rig
 			var released: MintHelmetFall = stage.art.helmet_falls[before+i]
-			var outfit: String = kits[i] if worn else ""
+			var outfit: String = actor.id + ("_damaged" if wear == 0 else "_heavy") if worn else ""
 			if rig.active_gear != outfit or _jaw_pose(rig) < 0 or released.chipped != worn:
 				_fail("wrong damage cel or loose armor on " + actor.id)
 				return false

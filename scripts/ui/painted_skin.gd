@@ -50,17 +50,36 @@ static func tessellate(specs: Array, pick_group: Callable, source: Vector2, grou
 			coords.append(p - ground)
 			uv.append(f * pixel_span)
 			var group: Array = pick_group.call(p)
-			var values: Array[float] = []
+			# Normalize relative to the closest joint in the paint group. Far
+			# corners must still have weights summing to one, never a zero pose.
+			var distances := PackedFloat32Array()
+			distances.resize(specs.size())
+			var minimum := INF
+			for i: int in group:
+				distances[i] = pow(_distance(specs[i], p), 2.0)
+				minimum = minf(minimum, distances[i])
 			var total := 0.0
+			for i: int in group:
+				distances[i] = exp(-4.3 * (distances[i] - minimum))
+				total += distances[i]
 			for i in specs.size():
-				var weight: float = exp(-4.3 * pow(_distance(specs[i],p),2.0)) if i in group else 0.0
-				values.append(weight)
-				total += weight
-			for i in specs.size():
-				weights[i].append(values[i] / maxf(total, 0.00000001))
+				weights[i].append(distances[i] / total)
 			if x < width and y < height:
 				var k := y * (width+1) + x
 				cells.append(PackedInt32Array([k,k+1,k+width+2,k+width+1]))
 	return {"vertices":coords, "uv":uv, "cells":cells, "weights":weights}
 
-
+# Analytical 2-bone IK in master pixel space:
+# bend_sign = +1 bends knee forward-left (-X); bend_sign = -1 bends elbow down-back (+Y/+X).
+static func solve_joint(root_pos: Vector2, target: Vector2, l1: float, l2: float, bend_sign: float) -> Vector2:
+	var d := target - root_pos
+	var raw_len := d.length()
+	if raw_len < 1.0:
+		return root_pos + Vector2(0.0, l1)
+	var max_reach := (l1 + l2) * 0.992
+	var min_reach := absf(l1 - l2) + 2.0
+	var dist := clampf(raw_len, min_reach, max_reach)
+	var base_ang := d.angle()
+	var cos_a := clampf((l1 * l1 + dist * dist - l2 * l2) / (2.0 * l1 * dist), -1.0, 1.0)
+	var ang := base_ang + bend_sign * acos(cos_a)
+	return root_pos + Vector2(cos(ang), sin(ang)) * l1

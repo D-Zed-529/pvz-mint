@@ -190,17 +190,22 @@ func _leg_to(i: int, hip: Vector2, shoe: Transform2D) -> void:
 
 # Capture once at the lethal frame, including a lifted foot or a hand at the mouth.
 func begin_fall(pop_head := false) -> void:
+	leaf.hide()
+	if puppet != null:
+		puppet.material = null
+		puppet.begin_fall(pop_head)
+		_release_worker_tool()
+		return
 	fall_spine = spine.transform
 	fall_head = head.rotation
 	var local := global_transform.affine_inverse()
 	for i in 2:
 		fall_feet.append(local * boots[i].global_transform)
 		fall_hands.append(local * hands[i].global_transform)
-	leaf.hide()
-	if puppet != null:
-		puppet.material = null
-		puppet.begin_fall(pop_head)
 	_release_worker_tool()
+
+func falling() -> bool:
+	return puppet.fall_started if puppet != null else fall_hands.size() == 2
 
 func fall(age: float) -> void:
 	if puppet != null:
@@ -285,13 +290,14 @@ func pose(z: MintZombie, now: float, height: float, travel: float, hit: float, f
 			neck.hide()
 			Finish.paint(face_art, visual_crown, mouth_closed)
 		if clean_body:
-			# Legacy sockets still carry the non-visual timings. The true rigid-body
-			# multi-part hand-painted skeleton drives all 6 ordinary/worker variants.
+			# All ordinary and worker variants share the hand-painted skeleton.
 			spine.hide()
 			for leg in thighs: leg.hide()
 			puppet = PuppetRig.new()
 			puppet.set_variant(visual_crown, z.worker)
 			add_child(puppet)
+			# Draw the morsel on top of the eating palm, including a mirrored helper.
+			leaf.z_index = 8 if z.worker else 9
 			move_child(leaf, -1)
 		if z.id == "normal":
 			bare_hand_width = float(Profiles.BARE_FINISH.relaxed_hand)
@@ -317,7 +323,7 @@ func pose(z: MintZombie, now: float, height: float, travel: float, hit: float, f
 	sway = sin(TAU * falling) * float(AIR.swing) if suspended > 0.0 else 0.0
 	# The last bite may happen without a braced step. Preserve the planted feet
 	# instead of forcing both shoes into a wide stance on that single frame.
-	var stance := lower_tool if z.worker else float(z.attacking and not finishing)
+	var stance := float(z.attacking and not finishing)
 	var step := gait.advance(dt, travel / scale.x, stance)
 	# Planting into a walker resets its cooldown without dealing damage.
 	var struck := z.last_bite > 0.0 and (finishing or z.blocked == null or z.last_bite > z.blocked.born)
@@ -325,6 +331,18 @@ func pose(z: MintZombie, now: float, height: float, travel: float, hit: float, f
 		struck, now - z.last_bite, z.bite_interval)
 	var arm_weight := meal.reach
 	var carry := meal.lift
+	leaf.visible = meal.morsel > 0.0
+	leaf.modulate = Color(1.0, 0.60, 0.44) if target.y > -25.0 else Color.WHITE
+	leaf.rotation = -0.35 + 0.5 * carry
+	leaf.scale = Vector2.ONE * 1.7 * meal.morsel
+	if puppet != null:
+		# The old body is hidden. Resolve the four IK chains only once and
+		# use those same bones for the morsel and the loose helmet.
+		var feeding := finishing or (z.attacking and z.blocked != null and z.blocked.health > 0.0)
+		puppet.update_pose(gait, meal, hit, suspended, sway, lower_tool, feeding, dt)
+		leaf.position = puppet.morsel_rig_pos()
+		_mount(hat, height, Transform2D.IDENTITY)
+		return
 	var chew := meal.chew
 	var lean := arm_weight * meal.pluck * (1.0 - carry)
 	var stoop := smoothstep(-425.0, -150.0, meal.pickup.y) * lean
@@ -358,17 +376,8 @@ func pose(z: MintZombie, now: float, height: float, travel: float, hit: float, f
 			_arm_to(i,WorkerTool.wrist_for(socket,turn),turn)
 		else:
 			_reach(i, idle.lerp(reach, arm_weight), arm_weight * (0.71 + 0.29 * carry))
-	leaf.visible = meal.morsel > 0.0
-	leaf.modulate = Color(1.0, 0.60, 0.44) if target.y > -25.0 else Color.WHITE
 	leaf.position = grip
-	leaf.rotation = -0.35 + 0.5 * carry
-	leaf.scale = Vector2.ONE * 1.7 * meal.morsel
-	if puppet != null:
-		var feeding := finishing or (z.attacking and z.blocked != null and z.blocked.health > 0.0)
-		puppet.update_pose(gait, meal, hit, suspended, sway, lower_tool, feeding, dt)
-		leaf.position = puppet.morsel_rig_pos()
-		_mount(hat, height, face)
-	elif ordinary != null:
+	if ordinary != null:
 		# The shovel can invalidate the blocker between simulation updates.
 		# A genuine final bite still gets its finish; a shoveled tile does not.
 		var feeding := finishing or (z.attacking and z.blocked != null and z.blocked.health > 0.0)

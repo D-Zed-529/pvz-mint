@@ -63,8 +63,10 @@ func _run() -> void:
 		var z := actors[i]
 		var rig = art.peeks[z.get_instance_id()].rig
 		check(rig.active_gear == z.id+"_heavy", "heavy head protection "+roster[i])
-		var family = rig.street.family
-		check(family.cap_key == z.id+"_heavy" and family.atlas_index == (12 if z.worker else 10) + int(z.id == "buckethead"), "real heavy atlas swaps into frozen pose "+roster[i])
+		var puppet: MintWalkerPuppetRig = rig.street.puppet
+		check(puppet.crown_key == z.id+"_heavy" and puppet.hat_sp.get_parent() == puppet.head_bone
+				and puppet.hat_sp.is_visible_in_tree() and absf(puppet.hat_sp.rotation) > 0.15,
+				"loose armor follows the frozen head " + roster[i])
 		check(w.hit(z,z.life-z.max_life*0.20,"pea"), "actual armor drop threshold")
 	art.update_views(0.016)
 	check(art.helmet_falls.size() == 12, "four actual loose remnants")
@@ -86,7 +88,7 @@ func _run() -> void:
 		z.attacking = true
 		art.update_views(0.05)
 		var rig = art.peeks[z.get_instance_id()].rig
-		check(rig.street.family.cap_key == z.id+"_heavy", "blocked actor keeps heavy crown "+roster[i])
+		check(rig.street.puppet.crown_key == z.id+"_heavy", "blocked actor keeps heavy crown "+roster[i])
 	football.attacking = true
 	var target := w.add_plant("wallnut",Vector2i(4,football.row))
 	football.blocked = target
@@ -99,4 +101,5 @@ func _run() -> void:
 	view.queue_free()
 	await process_frame
 	if errors == 0: print("PASS: four armored types, bare helper, football stages, freeze, bite continuity, no duplicate debris")
+	await preload("res://tests/scene_cleanup.gd").finish(self)
 	quit(errors)

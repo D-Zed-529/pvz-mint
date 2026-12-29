@@ -27,11 +27,13 @@ func _film() -> void:
 	await process_frame
 	await process_frame
 	var visuals: Dictionary = view.art.peeks[athlete.get_instance_id()]
-	var sprite: Sprite2D = visuals.sprite
+	var skin = visuals.football_skin
+	if not skin.mesh.is_visible_in_tree() or visuals.sprite.visible: return _fail("expected a single live skin")
 	var running := {}
 	while battle.now < 740.0:
-		if sprite.texture not in running:
-			running[sprite.texture] = true
+		var beat := floori(float(skin.stride) * 5.0)
+		if beat not in running:
+			running[beat] = true
 			if args.has("stride") and not await _capture(folder, "football-step-%d" % running.size()):
 				return _fail("record each charge silhouette")
 		await physics_frame
@@ -87,18 +89,19 @@ func _film() -> void:
 	athlete.last_bite = battle.now
 	var stop := athlete.last_bite + period + 380.0
 	while battle.now < stop:
-		if athlete.attacking and visuals.has("meal"): chewing[roundi(visuals.meal.carry * 10)] = true
+		if athlete.attacking: chewing[roundi(skin.drive * 10)] = true
 		var until_bite := athlete.last_bite + period - battle.now
 		if args.has("stride") and not captured_ready and athlete.attacking and until_bite > 0.0 and until_bite < 355.0:
 			captured_ready = await _capture(folder, "football-ready")
 			if not captured_ready: return _fail("record anticipation behind the wall")
-			ready = visuals.meal.wrist
+			ready = skin.joints[6].global_position
 		if not captured_bite and wall.health < initial_health:
 			captured_bite = await _capture(folder, "football-bite")
 			if not captured_bite: return _fail("save the damaged bite")
 			if args.has("stride") and not before:
-				if visuals.meal.wrist.distance_to(visuals.meal.lips) > 50 or visuals.meal.wrist == ready or sprite.texture.atlas != MintZombieVisuals.FIELD_MEAL or wall.health != initial_health - bite:
-					return _fail("gloves travel from the brace to the lips at the original hit")
+				var glove: Vector2 = skin.joints[6].global_position
+				if glove.distance_to(skin.joints[16].global_position) > 50 or glove == ready or skin.mesh.texture != skin.TEX or wall.health != initial_health - bite:
+					return _fail("glove follows through on the real bite with a bare head")
 		await physics_frame
 	if not captured_bite or not athlete.attacking or (not before and (chewing.size() < 6 or not chewing.has(0) or not chewing.has(10))):
 		return _fail("the original bite needs intermediate arm movement from brace to contact")
@@ -119,8 +122,10 @@ func _film() -> void:
 		top.x = 409.0
 		await create_timer(0.16).timeout
 		var top_peek: Dictionary = view.art.peeks[top.get_instance_id()]
-		var figure: Sprite2D = top_peek.sprite
-		var roof: float = top_peek.node.position.y + figure.position.y - figure.texture.get_height() * figure.scale.y * 0.5
+		var upper = top_peek.football_skin
+		var crown: Vector2 = upper.joints[3].to_global(Vector2(605,32) - upper.JOINTS[3][2])
+		var roof: float = view.art.to_local(crown).y
+		print("MOTION top ",roof)
 		if roof < 79.0 or not await _capture(folder, "football-top"):
 			return _fail("first lane must stay clear of the HUD")
 		var actor: Node2D = visuals.node
@@ -128,6 +133,7 @@ func _film() -> void:
 		await create_timer(0.55).timeout
 		if athlete in battle.zombies or is_instance_valid(actor): return _fail("dead elite uses the existing cleanup path")
 	print("PASS: elite charge, half-life costume, hit, bite cadence, checkpoint and cleanup")
+	await preload("res://tests/scene_cleanup.gd").finish(self, view)
 	quit()
 
 func _capture(folder: String, name: String) -> bool:

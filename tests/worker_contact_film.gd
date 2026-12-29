@@ -10,7 +10,7 @@ func _run() -> void:
 		Engine.max_fps = 72
 		Engine.time_scale = 1.5
 	var args := OS.get_cmdline_user_args()
-	folder = args[0]
+	folder = args[0] if not args.is_empty() else "user://"
 	var small := args.has("small")
 	root.mode = Window.MODE_WINDOWED
 	root.size = Vector2i(800, 480) if small else Vector2i(1200, 720)
@@ -58,18 +58,18 @@ func _run() -> void:
 	while not worker.attacking:
 		if model.now > 12000.0: return _fail("natural approach reaches a plant")
 		bridge.sample(worker.id,walker)
-		if walker.tool_blend==0.0 and not stride_shot:
+		if not stride_shot and walker.street.puppet.pick_sp.is_visible_in_tree():
 			if not await _capture("worker-before-contact"): return _fail("approach screenshot")
 			stride_shot = true
 		await process_frame
 	if not bridge.passed(1) or not stride_shot or worker.direction()!=1 or walker.active_item!="pickaxe":
 		return _fail("right-facing continuous feet, face, and unique fitted tool")
-	if not await _until(func() -> bool: return walker.street.family != null and walker.street.family.jaw_cel == 2 and walnut.health < walnut.max_health):
+	if not await _until(func() -> bool: return walker.street.puppet.head_sp.texture == MintWalkerPuppetRig.TEX_HEAD_CLOSED and walker.street.meal.clench > 0.9 and walnut.health < walnut.max_health):
 		return _fail("both feet brace on the actual bite tick")
 	if not is_equal_approx(walnut.max_health - walnut.health, worker.bite) or neighbor.health != neighbor.max_health:
 		return _fail("first bite changes the expected plant and damage only")
 	if not await _capture("worker-contact"): return _fail("contact screenshot")
-	if not await _until(func() -> bool: return walker.street.family.feeding_frame in [13,14,15,16,17] and walker.street.family.carries_pick and not walker.hand_item.is_visible_in_tree()):
+	if not await _until(func() -> bool: return walker.street.meal.lift < 0.05 and walker.street.puppet.pick_sp.is_visible_in_tree() and not walker.hand_item.is_visible_in_tree()):
 		return _fail("worker straightens into the planted rest pose between bites")
 	if not await _capture("worker-brace"): return _fail("brace screenshot")
 	var coins := run.coins
@@ -77,7 +77,7 @@ func _run() -> void:
 	if not await _capture("worker-hit") or run.coins != coins or not art.retired_enemies.is_empty():
 		return _fail("nonlethal feedback leaves the worker alive")
 	model.hit(worker, worker.life + 1.0, "pea")
-	if not await _until(func() -> bool: return walker.street.fall_hands.size()==2 and not walker.street.picking and walker.hand_item.get_parent()==walker.street):
+	if not await _until(func() -> bool: return walker.street.falling() and not walker.street.picking and walker.street.puppet.pick_sp.get_parent()==walker.street.puppet.rig_root):
 		return _fail("same right-facing rig releases its original tool at defeat")
 	if display.sprite.visible or walker.scale.x>=0.0 or not await _capture("worker-grounded"):
 		return _fail("old grounded portrait never replaces the live skeleton")
@@ -91,6 +91,7 @@ func _run() -> void:
 	if not await _until(func() -> bool: return art.retired_enemies.is_empty()) or run.coins != coins + worker.coin or model.zombies_defeated != 1:
 		return _fail("collapse clears and awards the unchanged bounty exactly once")
 	print("PASS: real emergence and walk; same bite and neighboring lane; planted tool poses, hit, mirrored fade, pause and reward")
+	await preload("res://tests/scene_cleanup.gd").finish(self, view)
 	quit()
 
 func _until(predicate: Callable) -> bool:

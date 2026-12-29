@@ -38,13 +38,14 @@ func exercise() -> void:
 	await process_frame
 	var a = view.art
 	var v: Dictionary = a.peeks[z.get_instance_id()]
-	check(not v.has("football_skin") and v.sprite.visible, "helmet stays on reel")
+	var dressed = v.football_skin
+	check(dressed.mesh.is_visible_in_tree() and dressed.mesh.texture == dressed.HELMET_TEX and not v.sprite.visible, "intact helmet uses the real rig")
 	var before_life := z.max_life
 	world.hit(z,z.max_life*0.78,"pea")
 	await process_frame
 	await process_frame
 	v = a.peeks[z.get_instance_id()]
-	check(v.has("football_skin") and not v.sprite.visible, "helmet loss activates skin")
+	check(v.football_skin == dressed and dressed.mesh.texture == dressed.TEX and not v.sprite.visible, "helmet loss keeps the same rig")
 	if not v.has("football_skin"):
 		quit(1)
 		return
@@ -60,7 +61,7 @@ func exercise() -> void:
 	check(not is_zero_approx(moved), "head turns in gait")
 	r.draw_pose(0.0,-1.0,false,0,true)
 	check(is_equal_approx(moved,r.joints[3].rotation), "freeze holds pose")
-	r.draw_pose(0.0,0.8,true,1,false)
+	r.draw_pose(0.0,0.8,true,1,false,100.0,0.0,0.0)
 	check(r.joints[16].rotation > 0.0 and r.mesh.texture == texture, "jaw contact and same master texture")
 	check(z.max_life == before_life, "stats are unchanged")
 	var out := OS.get_environment("APPDATA")
@@ -81,5 +82,6 @@ func exercise() -> void:
 		await process_frame
 		check(m.material is ShaderMaterial, "active mower wheels animate")
 	print("FOOTBALL / MOWER QA ", "FAIL" if failed else "PASS")
+	await preload("res://tests/scene_cleanup.gd").finish(self, stage)
 	quit(int(failed))
 

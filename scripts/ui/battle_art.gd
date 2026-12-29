@@ -1117,6 +1117,12 @@ func _zombie(z: MintZombie) -> void:
 		# Collision uses floor(x); the distance-driven walk and reach need subpixel travel.
 		foot.x += 16.0 + (z.x - bounds.position.x) * projection.stretch.x
 		extent.y = minf(extent.y, BodySize.STREET)
+	elif (z.worker and not underground) or z.id == "football":
+		# Skeletons need the subpixel distance even while they prepare to bite.
+		foot.x += (z.x - bounds.position.x) * projection.stretch.x
+	if z.id == "football":
+		# Preserve the planted feet while leaving room for the crown's high point.
+		extent.y = minf(extent.y, maxf(96.0, foot.y - 82.0))
 	var dancer := z.id in ["dancer", "backup_dancer"] and not underground
 	if z.id == "dancer": extent.y = 133.0
 	# A live rig paints every visible part. Keep its empty Sprite2D for the
@@ -1140,7 +1146,7 @@ func _zombie(z: MintZombie) -> void:
 			node.position.x += sin(rise_t * PI * 6.0) * (1.0 - eased) * 3.0
 			node.modulate.a = clampf(rise_t * 2.2, 0.25, 1.0)
 	# Resolve the current body angle before sampling world-space gear sockets.
-	var posed_hit := street_walker or z.id in ["writer", "dancer", "miner", "wild_dog"]
+	var posed_hit := street_walker or (rigged and z.worker) or z.id in ["football", "writer", "dancer", "miner", "wild_dog"]
 	if not posed_hit: _hit_reaction(view, node, z.hit_until)
 	node.z_index = 110 if z.boss and z.id != "backup_dancer" else 0
 	node.visible = z.mining != "returning"
@@ -1223,7 +1229,7 @@ func _zombie(z: MintZombie) -> void:
 				if wait < lead:
 					lead = wait
 					reach_gap = gap
-	if reach_gap > 0.0:
+	if reach_gap > 0.0 and z.id != "football":
 		node.position.x = foot.x - reach_gap * projection.stretch.x
 		view["reach_gap"] = reach_gap
 	elif field and view.has("reach_gap"):
@@ -1244,7 +1250,7 @@ func _zombie(z: MintZombie) -> void:
 			walker.reparent(node,false)
 			view.worker_gate.hide()
 		walker.show()
-		walker.position = Vector2(0.0 if street_walker else lean, -height)
+		walker.position = Vector2(0.0 if street_walker or z.worker else lean, -height)
 		if z.worker and view.has("worker_mouth"): _worker_exit(view, walker, foot)
 		# Use only an on-screen blocker to anticipate an immediately due bite after a long walk.
 		# This is visual lead time; movement and the first hit remain simulation events.
@@ -1279,6 +1285,10 @@ func _zombie(z: MintZombie) -> void:
 		walker.set_outfit(z)
 		var pulse := smoothstep(0.0, float(model.t.HIT_FLASH_DURATION), z.hit_until - model.now)
 		if street_walker: glow *= 0.64 * pulse
+		if street_walker or z.worker:
+			# Flash on impact, then let the spine absorb it over two frames.
+			var recoil_age := model.now + float(model.t.HIT_FLASH_DURATION) - z.hit_until
+			pulse *= smoothstep(0.0, HIT_PEAK_MS, recoil_age + 8.0)
 		var target := Vector2(-44, -55)
 		if (street_walker or z.worker) and food != null:
 			var plant_view: Dictionary = peeks[food.get_instance_id()]
@@ -1616,6 +1626,7 @@ func _reel_actor(view: Dictionary, z: MintZombie, span: float, lift: float, froz
 	var skin: FootballBareRig = view.get("football_skin")
 	if skin == null:
 		skin = FootballBareRig.new()
+		skin.start_phase = fposmod(z.row * 0.37 + z.x / 79.0, 1.0)
 		view.node.add_child(skin)
 		view["football_skin"] = skin
 	skin.set_helmeted(not worn)
@@ -1623,15 +1634,17 @@ func _reel_actor(view: Dictionary, z: MintZombie, span: float, lift: float, froz
 	skin.position = Vector2(float(pose.offset) * side, -lift)
 	skin.scale = Vector2(side, 1.0) * span / FootballBareRig.ART_HEIGHT
 	var close := not frozen and BiteClock.happened(z, model.now)
-	skin.draw_pose(float(view.distance), BiteClock.phase(z, model.now) if z.attacking or finishing else -1.0,
-		close, BiteClock.hand(z), frozen)
+	var impact_age := model.now + float(model.t.HIT_FLASH_DURATION) - z.hit_until
+	var pulse := smoothstep(0.0, HIT_PEAK_MS, impact_age + 8.0) * smoothstep(0.0, float(model.t.HIT_FLASH_DURATION), z.hit_until - model.now)
+	var reach := BiteClock.phase(z, model.now) if z.attacking or finishing else -1.0
+	if is_finite(lead): reach = 1.0 - lead / 810.0
+	skin.draw_pose(float(view.distance) * projection.stretch.x, reach, close, BiteClock.hand(z), frozen,
+		model.now, pulse, BiteClock.since(z, model.now), is_finite(lead))
 	skin.mesh.material = _flash_surface(glow)
 	sprite.hide()
 	var cracked: bool = worn and view.get("helmet_intact", false)
 	view["helmet_intact"] = not worn
-	var fracture: Vector2 = pose.helmet_origin - sprite.texture.get_size() * 0.5
-	if sprite.flip_h: fracture.x = -fracture.x
-	return fracture if cracked else Vector2.INF
+	return sprite.to_local(skin.helmet_world()) if cracked else Vector2.INF
 
 func _hammer_contact(giant: MintZombie, target: MintPlant, destroyed: bool) -> void:
 	var center := projection.point(Vector2(target.bounds.get_center().x, target.bounds.end.y + 3.0))
@@ -2617,6 +2630,8 @@ func _begin_defeat(view: Dictionary) -> void:
 	if view.has("football_skin") and (view.has("ash") or view.get("melon_drop", false)):
 		view.football_skin.hide()
 		sprite.show()
+	elif view.has("football_skin"):
+		view.football_skin.begin_fall()
 	if view.get("melon_drop", false):
 		var track := MelonHead.new()
 		if track.start(view):
@@ -2688,6 +2703,14 @@ func _update_retired_enemies() -> void:
 		var buckle := smoothstep(0.0, 118.0, age)
 		var ground := smoothstep(72.0, DEFEAT_GROUND_MS, age)
 		var fade := 1.0 - smoothstep(315.0, duration, age)
+		if kind == "football" and view.has("football_skin") and view.football_skin.visible:
+			var skin: FootballBareRig = view.football_skin
+			skin.fall(age, actor, origin)
+			actor.modulate.a = fade
+			shadow.position = origin + Vector2(skin.position.x + 42.0 * away * ground, 2.0)
+			shadow.scale = Vector2(view.defeat_shadow) * Vector2(1.0 + 0.8 * ground, 1.0)
+			shadow.modulate.a = 0.86 * fade
+			continue
 		if runner:
 			# Roll back around the trailing sole, then settle onto the shoulder.
 			var figure: Sprite2D = view.sprite
@@ -2706,7 +2729,7 @@ func _update_retired_enemies() -> void:
 			shadow.scale = Vector2(view.defeat_shadow) * Vector2(1.0+0.83*ground,1.0)
 			shadow.modulate.a = 0.86*fade
 			continue
-		if view.rig != null and view.rig.street != null and view.rig.street.fall_hands.size() == 2:
+		if view.rig != null and view.rig.street != null and view.rig.street.falling():
 			view.rig.street.fall(age)
 			actor.modulate.a = fade
 			shadow.scale = Vector2(view.defeat_shadow) * Vector2(1.0 + ground, 1.0)
