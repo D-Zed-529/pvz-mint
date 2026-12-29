@@ -3,8 +3,10 @@ extends Node2D
 ## chains. The left head uses the same right-facing paint under a mirrored
 ## neck bone, never a duplicated full plant picture.
 const FOLDER := "res://assets/combat/double_chomper_"
+const PlantSpring := preload("res://scripts/ui/plant_spring.gd")
 const NAMES := ["root", "neck", "upper", "lower"]
 static var cutouts: Dictionary = {}
+var body_hit := {}
 var skeleton: Skeleton2D
 var root_bone: Bone2D
 var leaf: Sprite2D
@@ -44,10 +46,14 @@ func build(extent: Vector2, dual := true) -> void:
 	for i in (2 if dual else 1):
 		var facing := 1.0 if i==0 else -1.0
 		var side := "Front" if i==0 else "Rear"
-		var neck := _bone(root_bone, side+"Neck", Vector2(5.0*facing,-9.0), 37.0)
+		var length := 37.0 if i == 0 else 34.0
+		var neck := _bone(root_bone, side+"Neck", Vector2(5.0*facing,-9.0), length)
 		# Preserve one painted neck per head, reflected at its own rooted pivot.
 		var neck_delta := anchor("neck","top") - anchor("neck","foot")
-		var neck_fit := (37.0 if i==0 else 34.0) / maxf(neck_delta.length(),1.0)
+		neck.set_bone_angle(neck_delta.angle())
+		neck.scale = Vector2(facing, 1.0)
+		neck.rest = neck.transform
+		var neck_fit := length / maxf(neck_delta.length(), 1.0)
 		var neck_paint := _part(neck,"neck",anchor("neck","foot"),neck_fit)
 		var extended := _long_stem(neck)
 		var hinge := _bone(neck,side+"Head",neck_delta * neck_fit, 22.0)
@@ -137,86 +143,89 @@ func update_pose(plant: MintPlant, now: float, swallow_time: float, surface: Mat
 	position.y = -jump
 	for sprite in parts:
 		if sprite.material != surface: sprite.material = surface
-	var hurt := 0.0
-	if now < plant.hit_until:
-		var since := 1.0-clampf((plant.hit_until-now)/maxf(flash_time,1.0),0.0,1.0)
-		hurt = sin(since*PI) * 0.09
-	root_bone.rotation = hurt * 0.25
+	# Only the neck flexes when the body takes damage. A pumpkin may have
+	# absorbed the hit that triggered the flash.
+	var since := PlantSpring.body_age(plant, body_hit, now, flash_time)
+	var hurt := sin(PI * clampf(since / maxf(flash_time, 1.0), 0.0, 1.0)) * 0.09
 	for i in heads.size():
-		var rear := i==1
-		var h: Dictionary=heads[i]
+		var rear := i == 1
+		var h: Dictionary = heads[i]
 		var state: String = plant.rear_chomp_state if rear else plant.state
 		var ready: float = plant.rear_chomp_ready_at if rear else plant.ready_at
 		var bite_at: float = plant.rear_chomp_bite_at if rear else plant.front_chomp_bite_at
 		var pressure: bool = plant.rear_chomp_pressure if rear else plant.front_chomp_pressure
 		var sweep: Dictionary = plant.rear_chomp_sweep if rear else plant.front_chomp_sweep
-		var age := now-bite_at if bite_at>=0.0 else INF
-		var breathe := sin((now + plant.cell.x*180.0 + i*410.0)*0.0035)
-		var drive := 0.018*breathe
-		var opening := 0.80+0.035*breathe
+		var age := now - bite_at if bite_at >= 0.0 else INF
+		var clock := now + plant.cell.x * 180.0 + plant.cell.y * 117.0 + i * 410.0
+		var breathe := sin(clock * 0.0035)
+		var idle := 0.80 + 0.035 * breathe
+		var drive := 0.018 * breathe
+		var opening := idle
 		var belly := 0.0
-		var lift := 0.0
-		if age>=0.0 and age<245.0:
-			# Open quickly, lunge to the target and close with a recoil.
-			var mouth := smoothstep(0.0,52.0,age)*(1.0-smoothstep(75.0,160.0,age))
-			var lunge := sin(clampf(age/220.0,0.0,1.0)*PI)
-			# The approved jaw pieces are authored OPEN. During a snap they
-			# open further, then rotate about the shared hinge into closure.
-			opening = lerpf(0.80, 1.30 if pressure else 1.42, mouth)
-			opening *= 1.0-smoothstep(103.0,155.0,age)
-			if pressure: opening += 0.80*smoothstep(174.0,245.0,age)
-			drive+=0.25*lunge-0.12*sin(clampf((age-118.0)/105.0,0.0,1.0)*PI)
-			lift=1.8*lunge
-		elif state=="digesting":
-			belly=0.19+0.025*sin((now+i*310.0)*0.008)
-			opening=0.015+0.024*(1.0+sin((now+i*500.0)*0.011))
-			drive+=0.03*sin((now+i*220.0)*0.006)
-		elif state=="swallowing":
-			var swallow := clampf(1.0-(ready-now)/maxf(swallow_time,1.0),0.0,1.0)
-			belly=0.19*(1.0-swallow)
-			drive-=0.18*sin(swallow*PI)
-			opening = 0.05+0.75*smoothstep(0.32,1.0,swallow)
-		var neck: Bone2D=h.neck
-		var head: Bone2D=h.head
-		var upper: Bone2D=h.upper
-		var lower: Bone2D=h.lower
-		var facing: float=h.facing
-		neck.position = h.foot + Vector2(facing*lift,0)
+		if state == "digesting" or state == "swallowing":
+			# Inflate only as the jaw locks. Fade the same pose into a
+			# swallow, including when a checkpoint resumes mid-chew.
+			var swallow := 0.0
+			if state == "swallowing":
+				swallow = clampf(1.0 - (ready - now) / maxf(swallow_time, 1.0), 0.0, 1.0)
+			var chew := smoothstep(133.0, 258.0, age) * (1.0 - smoothstep(0.0, 1.0, swallow))
+			belly = (0.19 + 0.025 * sin(clock * 0.008)) * chew
+			drive += 0.03 * sin(clock * 0.006) * chew - 0.18 * sin(swallow * PI)
+			opening = lerpf(0.039 + 0.024 * sin(clock * 0.011), idle, smoothstep(0.32, 1.0, swallow))
+		if sweep.is_empty() and age >= 0.0 and age < 245.0:
+			var snap := smoothstep(0.0, 52.0, age)
+			var lunge := smoothstep(0.0, 85.0, age) * (1.0 - smoothstep(85.0, 195.0, age))
+			drive += 0.30 * lunge - 0.092 * sin(clampf((age - 118.0) / 127.0, 0.0, 1.0) * PI)
+			opening = lerpf(idle, 1.30 if pressure else 1.42, snap) * (1.0 - smoothstep(82.0, 158.0, age))
+			if pressure or state.is_empty():
+				opening += idle * smoothstep(174.0, 245.0, age)
+			else:
+				opening += (0.039 + 0.024 * sin(clock * 0.011)) * smoothstep(158.0, 245.0, age)
+		var neck: Bone2D = h.neck
+		var head: Bone2D = h.head
+		var upper: Bone2D = h.upper
+		var lower: Bone2D = h.lower
+		var facing: float = h.facing
+		# Keep both basal pivots fixed. Mirror the whole local chain once,
+		# so Godot never decomposes a negative X scale between frames.
+		neck.transform = Transform2D(facing * (drive - hurt), Vector2(facing, 1.0), 0.0, h.foot)
 		head.position = h.rest_head
-		neck.rotation = facing*(drive-hurt)
-		neck.scale = Vector2(facing,1.0)
-		head.rotation = -drive*0.25
-		head.scale = Vector2(1.0+belly*0.65,1.0+belly)
-		upper.rotation = -0.07*opening
-		# The lower painted open jaw closes at roughly -35 degrees.
-		lower.rotation = lerpf(-0.69,-0.04,opening)
-		if sweep.is_empty():
-			h.neck_paint.show()
-			for line: Line2D in h.extended: line.hide()
+		head.rotation = -drive * 0.25
+		head.scale = Vector2(1.0 + belly * 0.65, 1.0 + belly)
+		upper.rotation = -0.07 * opening
+		lower.rotation = lerpf(-0.69, -0.04, opening)
+		if not sweep.is_empty():
+			_sweep_pose(h, plant, sweep, now, proj_scale_x, hurt, drive)
+		var extended: bool = head.position.x > h.rest_head.x + 1.5
+		h.neck_paint.visible = not extended
+		if extended: _curve_stem(h, head.position, plant.immortality_used, hurt)
 		else:
-			# Actual mouth position comes from the deterministic battle
-			# action, so visual reach and damage use the same sweep.
-			neck.position = h.foot
-			neck.rotation = 0.0
-			var distance := absf(float(sweep.mouth_x)-plant.bounds.get_center().x) * proj_scale_x / maxf(scale.x,0.01)
-			var rest: Vector2 = h.rest_head
-			var reach_x := maxf(rest.x, distance-float(h.mouth_tip)-absf(float(h.foot.x)))
-			head.position = Vector2(reach_x,rest.y)
-			head.rotation = -0.03 if not bool(sweep.out_done) else 0.02
-			var extended := reach_x>rest.x+1.5
-			h.neck_paint.visible = not extended
-			if extended: _curve_stem(h,head.position,plant.immortality_used,hurt)
-			else:
-				for line: Line2D in h.extended: line.hide()
-			if not bool(sweep.out_done):
-				upper.rotation=-0.095
-				lower.rotation=0.19
-				head.scale = Vector2(1.0+0.05*float(sweep.ate),1.0+0.10*float(sweep.ate))
-			elif bool(sweep.ate):
-				upper.rotation=0.0
-				lower.rotation=-0.69
-				head.scale=Vector2(1.12,1.19)
-			else:
-				var recover := smoothstep(240.0,420.0,now-float(sweep.start))
-				upper.rotation=-0.04
-				lower.rotation=lerpf(-0.53,-0.10,recover)
+			for line: Line2D in h.extended: line.hide()
+
+func _sweep_pose(h: Dictionary, plant: MintPlant, sweep: Dictionary, now: float, proj_scale_x: float, hurt: float, drive: float) -> void:
+	var elapsed := now - float(sweep.start)
+	var turn := MintPlantActions.CHOMP_EXTEND_MS
+	var finish := turn + MintPlantActions.CHOMP_RETURN_MS
+	var returning := smoothstep(turn, finish, elapsed)
+	var carry := smoothstep(0.0, 52.0, elapsed) * (1.0 - smoothstep(finish - 52.0, finish, elapsed))
+	var close := smoothstep(turn - 18.0, turn + 52.0, elapsed)
+	var ate := bool(sweep.ate)
+	var neck: Bone2D = h.neck
+	var head: Bone2D = h.head
+	var upper: Bone2D = h.upper
+	var lower: Bone2D = h.lower
+	var facing: float = h.facing
+	# Follow the same outward crossing as the battle. Bend into the reach
+	# and settle back to the current idle/digest pose at either endpoint.
+	var distance := absf(float(sweep.mouth_x) - plant.bounds.get_center().x) * proj_scale_x / maxf(scale.x, 0.01)
+	var rest: Vector2 = h.rest_head
+	var reach := maxf(rest.x, distance - float(h.mouth_tip) - absf(float(h.foot.x)))
+	neck.transform = Transform2D(facing * (drive - hurt) * (1.0 - carry), Vector2(facing, 1.0), 0.0, h.foot)
+	head.position.x = reach
+	head.rotation = lerpf(head.rotation, lerpf(-0.03, 0.02, close), carry)
+	var fullness := smoothstep(turn, turn + 100.0, elapsed) if ate else 0.0
+	head.scale = Vector2.ONE.lerp(head.scale, fullness)
+	var closed := 0.0 if ate else lerpf(0.19, 0.80, smoothstep(0.25, 1.0, returning))
+	var opening := lerpf(1.35, closed, close)
+	upper.rotation = lerpf(upper.rotation, -0.07 * opening, carry)
+	lower.rotation = lerpf(lower.rotation, -0.69 + 0.65 * opening, carry)

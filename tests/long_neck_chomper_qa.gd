@@ -49,7 +49,7 @@ func watch(b:MintBattle)->void:
 func step(b:MintBattle,n:int)->void:
 	for i in n:b.advance(1.0/60.0)
 func _catalog()->void:
-	ck(c.passives.size()==119 and c.passives[ID].rarities==GRADES,"four ordinary grades/119 count")
+	ck(c.passives.size()==140 and c.passives[ID].rarities==GRADES,"four ordinary grades/140 count")
 	ck(not WISDOM.nodes().any(func(n:Dictionary)->bool:return n.id==ID),"no wisdom leaf")
 	for i in 4:
 		var r:=MintRun.new(c,2)

@@ -111,6 +111,7 @@ func _run()->void:
 			if not await _capture("revived-gray-pressure-200ms.png"):return _fail("gray long stems")
 		if frame==26 and (front_hits.size()!=3 or rear_hits.size()!=3 or world.zombies_defeated!=0):return _fail("true non-consumption long bite")
 	print("PASS actual GPU grounded one/two head skeletons, same-frame outbound contact, connected stretching stems, 3+6 targets, gray long-neck pressure; return untouched")
+	await preload("res://tests/scene_cleanup.gd").finish(self, panel)
 	quit()
 
 func _enemy(p:MintPlant,offset:float,kind:String)->void:

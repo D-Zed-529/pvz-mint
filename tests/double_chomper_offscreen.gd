@@ -78,6 +78,7 @@ func _run()->void:
 	if battle.art.peeks[ordinary.get_instance_id()].sprite.material!=null:return _fail("neighbor must keep color")
 	if not await _capture("06-revived-gray.png"):return _fail("gray image")
 	print("PASS native field, actual 9 bones/7 cutouts, independent rear/front bite/chew and belly, real card/drag/badge, whole rig grayscale")
+	await preload("res://tests/scene_cleanup.gd").finish(self, panel)
 	quit()
 
 func _source(texture:Texture2D)->String:
