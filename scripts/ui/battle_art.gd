@@ -31,6 +31,7 @@ const HAMMER_FALL_MS := 170.0
 const HAMMER_CONTACT_MS := 108.0
 const HAMMER_RECOVER_MS := 308.0
 const Elements := preload("res://scripts/ui/element_signals.gd")
+const StemRig := preload("res://scripts/ui/plant_stem_rig.gd")
 const PlantSpring := preload("res://scripts/ui/plant_spring.gd")
 const DoubleChomper := preload("res://scripts/ui/double_chomper_rig.gd")
 const PlantPigment := preload("res://scripts/ui/plant_pigment.gd")
@@ -197,7 +198,6 @@ func connect_model(battle: MintBattle, camera: MintLawnProjection) -> void:
 	model.zombie_defeated.connect(_mark_defeat)
 	model.effect.connect(effect)
 	model.coin_credited.connect(_on_coin_credited)
-	model.plant_fired.connect(fire_sway)
 	model.plant_release.connect(plant_launch.record)
 	model.plant_placed.connect(_on_plant_placed)
 	model.shroom_evolved.connect(_on_shroom_evolved)
@@ -292,7 +292,7 @@ func _anchor_for(actor: Object, health: bool) -> Dictionary:
 			shadow.texture = SHADOW
 			shadows.add_child(shadow)
 		peeks[key] = {"node": anchor, "sprite": sprite, "path": "", "meter": meter,
-			"recoil": 0.0, "overlay": null, "shadow": shadow, "rig": null,
+			"overlay": null, "shadow": shadow, "rig": null,
 			"enemy": false, "distance": 0.0, "last_x": NAN, "hit_mark": 0.0}
 	return peeks[key]
 
@@ -372,7 +372,6 @@ func update_views(delta: float) -> void:
 		var stem := MintPeaMotion.profile(p)
 		var rooted_stem := not stem.is_empty()
 		var sway := 0.0 if rooted_stem else sin((model.now + p.cell.x * 156 + p.cell.y * 217) * 0.003) * 0.035
-		view.recoil = move_toward(view.recoil, 0.0, delta * 38.0)
 		node.position = projection.point(base)
 		var fire_age := model.now - p.last_shot if (p.id == "sunflower" and p.last_shot >= 0.0 and portrait.ends_with("_barrage")) else -1.0
 		var spitting := fire_age >= 0.0 and fire_age < 138.0 and ResourceLoader.exists(PLANTS + portrait + "_fire.png")
@@ -402,25 +401,14 @@ func update_views(delta: float) -> void:
 			if ev_age >= 0.0 and ev_age < 260.0:
 				var eu := 1.0 - ev_age / 260.0
 				sprite.scale *= Vector2(1.0 + sin(eu * TAU) * 0.16 * eu, 1.0 - sin(eu * TAU) * 0.18 * eu)
-			if p.shroom_stage >= 4 and p.last_shot >= 0.0:
-				var gl_age := model.now - p.last_shot
-				if gl_age >= 0.0 and gl_age < 220.0:
-					var gp := sin((gl_age / 220.0) * PI)
-					sprite.scale *= Vector2(1.0 + 0.12 * gp, 1.0 - 0.08 * gp)
-		var spit_x := 0.0
-		var spit_rot := 0.0
-		if fire_age >= 0.0 and fire_age < 185.0:
-			if fire_age < 46.0:
-				var f := sin((fire_age / 46.0) * PI)
-				sprite.scale *= Vector2(1.0 + 0.078 * f, 1.0 - 0.068 * f)
-				spit_x = 3.8 * f
-				spit_rot = 0.045 * f
-			else:
-				var u := (fire_age - 46.0) / 139.0
-				var k := sin(u * PI) * (1.0 - u)
-				sprite.scale *= Vector2(1.0 - 0.056 * k, 1.0 + 0.052 * k)
-				spit_x = -2.5 * k
-				spit_rot = -0.048 * k
+		var stem_roll := Vector4.ZERO
+		var swell := 1.0
+		if p.id == "coffee_shroom" and p.shroom_stage >= 4:
+			var puff := clampf((model.now - p.last_shot) / 220.0, 0.0, 1.0)
+			swell += 0.078 * sin(puff * PI)
+		elif fire_age >= 0.0 and fire_age < 185.0:
+			swell += 0.043 * sin(PI * minf(1.0, fire_age / 70.0))
+			swell -= 0.024 * sin(PI * maxf(0.0, (fire_age - 70.0) / 115.0))
 		var stem_bend := Vector4.ZERO
 		var stem_limb := Vector4.ZERO
 		var spring := Vector3.ZERO
@@ -432,8 +420,8 @@ func update_views(delta: float) -> void:
 		if spring != Vector3.ZERO:
 			sprite.scale *= Vector2(1.0+spring.x,1.0+spring.y)
 			sway += spring.z
-		sprite.rotation = (0.0 if rooted_stem else sway) + spit_rot
-		sprite.position = Vector2(float(view.recoil) + spit_x, -sprite.texture.get_height() * sprite.scale.y * 0.5)
+		sprite.rotation = sway
+		sprite.position = Vector2(0.0, -sprite.texture.get_height() * sprite.scale.y * 0.5)
 		# Rotate about the soil contact, not the image center. Bloom and bite
 		# cels supply their own painted root below and still take precedence.
 		if p.id == "watermelon":
@@ -503,11 +491,21 @@ func update_views(delta: float) -> void:
 			elif "fire_pea" in p.bonus_passives: color_kind = "fire"
 			elif "ice_pea" in p.bonus_passives: color_kind = "ice"
 		var split_stem := bool(stem.get("forked",false)) or (p.id == "peashooter" and portrait.ends_with("_split"))
+		var stem_rig: StemRig = view.get("stem_rig")
+		if stem_rig != null: stem_rig.active = rooted_stem
 		if rooted_stem:
-			stem_bend = MintPeaMotion.sample(p,stem,view,model.now,float(model.t.HIT_FLASH_DURATION))
-			stem_limb = MintPeaMotion.limb_profile(stem, model.now - p.last_shot)
+			if stem_rig == null:
+				stem_rig = StemRig.new()
+				stem_rig.build(sprite, p.id == "corn_thrower")
+				view["stem_rig"] = stem_rig
+			var motion := MintPeaMotion.sample(p, stem, view, model.now, float(model.t.HIT_FLASH_DURATION))
+			stem_rig.pose(sprite, stem, motion, split_stem, MintPeaMotion.nod(p, stem, motion, model.now),
+				MintPeaMotion.limb_profile(stem, model.now - p.last_shot), swell)
+			stem_bend = stem_rig.bend
+			stem_limb = stem_rig.limb
+			stem_roll = stem_rig.roll
 			MintPeaMotion.paint(sprite, view, stem_bend, split_stem, glow,
-				PlantPigment.profile(portrait), PlantPigment.details(portrait), stem_limb, MintSeedLooks.pea_color_index(color_kind) if p.id == "peashooter" else 0)
+				PlantPigment.profile(portrait), PlantPigment.details(portrait), stem_limb, MintSeedLooks.pea_color_index(color_kind) if p.id == "peashooter" else 0, stem_roll, model.now)
 		elif p.id == "potato_mine" and p.ready_at - model.now < 600.0:
 			_mine_rise(view, sprite, p.ready_at - model.now, glow)
 		elif color_kind.is_empty(): _flash(sprite, glow)
@@ -524,14 +522,14 @@ func update_views(delta: float) -> void:
 		_hypno_plant_aura(view, p)
 		_sync_latte_heal_fx(view, p)
 		var protected_for := p.mint_until - model.now
-		_mint_rim(view, "mint_rim", sprite, 0.0 if not sprite.visible else protected_for, stem_bend, split_stem, stem_limb, p.immortality_used)
+		_mint_rim(view, "mint_rim", sprite, 0.0 if not sprite.visible else protected_for, stem_bend, split_stem, stem_limb, p.immortality_used, stem_roll)
 		if view.has("double_chomper_rig"):
 			var dual = view.double_chomper_rig
 			for part_index in dual.parts.size():
 				_mint_rim(view, "double_rim_%d" % part_index, dual.parts[part_index], protected_for if dual.visible else 0.0, Vector4.ZERO, false, Vector4.ZERO, p.immortality_used)
 		if view.overlay != null:
 			_mint_rim(view, "mint_shell_rim", view.overlay, protected_for if (p.has_pumpkin_shell and p.shield > 0.0) else 0.0, Vector4.ZERO, false, Vector4.ZERO, p.immortality_used)
-		plant_launch.follow(p, portrait, sprite, stem_bend)
+		plant_launch.follow(p, portrait, sprite, stem_rig)
 	plant_launch.end_frame()
 	_sync_tombstones()
 	_sync_coin_pops(delta)
@@ -555,6 +553,11 @@ func update_views(delta: float) -> void:
 		view.node.position = projection.point(p.position)
 		view.node.z_index = 80
 		view.sprite.flip_h = p.heading < 0
+		if p.type in ["spore_small", "spore_long", "sunflower_seed"]:
+			var port: Vector3 = plant_launch.muzzles.get(p.get_instance_id(), Vector3.ZERO)
+			if port.z > 0.0:
+				view.node.position = MintPlantLaunch.depart(view.node.position, port, p.heading)
+				view.sprite.scale *= 1.0 - 0.45 * port.z
 		if p.type == "star":
 			view.sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 			var tip: Vector3 = plant_launch.star_tips.get(p.get_instance_id(), Vector3.ZERO)
@@ -669,12 +672,18 @@ func _pea_flight(p: MintProjectile, clustered: bool) -> void:
 		sprite.scale = view.base
 		sprite.modulate.a = 1.0
 	sprite.position = projection.point(p.position) + Vector2(view.inset) + Vector2(plant_launch.double_pea_offsets.get(key, 0.0), 0.0)
-	if view.opening:
+	var port: Vector3 = plant_launch.muzzles.get(key, Vector3.ZERO)
+	if view.opening or port.z > 0.0:
 		var size := plant_launch.pea_departure(p, 0.56 if packed else 0.42)
 		var alpha := plant_launch.pea_opacity(p) if packed else 1.0
+		if port.z > 0.0:
+			var gap := (sprite.position.x - port.x) * p.heading
+			sprite.position = MintPlantLaunch.depart(sprite.position, port, p.heading)
+			size = minf(size, 1.0 - 0.53 * port.z)
+			alpha *= 1.0 - port.z * (1.0 - smoothstep(-14.0, 1.0, gap))
 		sprite.scale = Vector2(view.base) * size
 		sprite.modulate.a = alpha
-		if size >= 1.0 and alpha >= 1.0: view.opening = false
+		view.opening = size < 1.0 or alpha < 1.0
 
 # Painted anticipation/opening own their pivot; only idle takes the common stem.
 func _sunflower_pose(p: MintPlant, view: Dictionary, extent: Vector2) -> bool:
@@ -716,7 +725,7 @@ func _set_flower_cel(sprite: Sprite2D, twin: bool, phase: int, extent: Vector2) 
 	sprite.position = Vector2.ZERO
 
 func _mint_rim(view: Dictionary, key: String, figure: Sprite2D, remaining: float,
-		bend := Vector4.ZERO, split := false, limb := Vector4.ZERO, gray := false) -> void:
+		bend := Vector4.ZERO, split := false, limb := Vector4.ZERO, gray := false, roll := Vector4.ZERO) -> void:
 	var rim: Sprite2D = view.get(key)
 	if remaining <= 0.0:
 		if rim != null: rim.hide()
@@ -738,13 +747,14 @@ func _mint_rim(view: Dictionary, key: String, figure: Sprite2D, remaining: float
 	rim.centered = figure.centered
 	finish.set_shader_parameter("clock_ms", model.now)
 	finish.set_shader_parameter("strength", lerpf(0.48, 1.0, smoothstep(0.0, 310.0, remaining)))
-	var shaped := bend != Vector4.ZERO or limb != Vector4.ZERO
+	var shaped := bend != Vector4.ZERO or limb != Vector4.ZERO or roll != Vector4.ZERO
 	finish.set_shader_parameter("shaped", shaped)
 	if shaped:
 		if view.get(key + "_limb") != limb:
 			finish.set_shader_parameter("stem_limb", limb)
 			view[key + "_limb"] = limb
 		finish.set_shader_parameter("bend", bend)
+		finish.set_shader_parameter("crown_pose", roll)
 		finish.set_shader_parameter("forked", split)
 	rim.show()
 
@@ -826,7 +836,7 @@ func _update_retired_plants() -> void:
 			var flinch := sin(clampf(age / 0.34, 0.0, 1.0) * PI) * 0.07
 			MintPeaMotion.paint(view.sprite, view, Vector4(0.0, 0.0, 0.176 * droop,
 				side * (flinch + 0.15 * droop)), view.retire_pea_split, 0.0,
-				float(view.get("pea_leaf_grade", 0.0)), view.get("pea_painted_details", Vector3.ZERO), Vector4.ZERO, view.get("pea_element", 0))
+				float(view.get("pea_leaf_grade", 0.0)), view.get("pea_painted_details", Vector3.ZERO), Vector4.ZERO, view.get("pea_element", 0), Vector4.ZERO, model.now)
 			actor.modulate = Color(1.0, 1.0 - droop * 0.14, 1.0 - droop * 0.24, 1.0 - smoothstep(0.49, 1.0, age))
 		else:
 			var fold := smoothstep(0.03, 0.56, age)
@@ -3310,12 +3320,6 @@ func _writer_cut(plant: MintPlant, commit_time: float) -> void:
 		var center := projection.point(Vector2(plant.bounds.get_center().x, plant.bounds.end.y + 3)) - Vector2(0, texture.get_height() * ratio * 0.5)
 		var pose := Transform2D(0.0, Vector2.ONE * ratio, 0.0, center)
 		writer_effects.shatter(texture, pose, commit_time, pattern)
-
-func fire_sway(p: MintPlant) -> void:
-	if p.id in ["peashooter", "starfruit", "corn_thrower", "squash", "chomper", "sunflower"]: return
-	if p.id == "coffee_shroom" and p.shroom_stage >= 4: return
-	var view: Dictionary = peeks.get(p.get_instance_id(), {})
-	if not view.is_empty(): view.recoil = -5.0
 
 func _status_spread(family: String, source: Vector2, recipient_id: int) -> void:
 	projectile_fx.relay(family, projection.point(source), recipient_id, model.now)

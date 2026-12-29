@@ -28,6 +28,8 @@ func _test() -> void:
 	var tips := 0
 	var clearance := INF
 	var rendered := 0
+	var thrown := 0.0
+	var returned := 0.0
 	for frame in 90:
 		if frame == 36:
 			var actor := world.add_zombie(2, "buckethead", false)
@@ -41,10 +43,16 @@ func _test() -> void:
 			var sprite: Sprite2D = view.sprite
 			var pivot := sprite.to_global(sprite.offset + Vector2(0.0, 0.5 * sprite.texture.get_height()))
 			drift[row] = maxf(drift[row], pivot.distance_to(view.node.global_position))
+		var plant: Dictionary = stage.art.peeks[corn.get_instance_id()]
+		var bend: Vector4 = plant.sprite.material.get_shader_parameter("bend")
+		var arm: Vector4 = plant.sprite.material.get_shader_parameter("stem_limb")
+		var scoop: Bone2D = plant.stem_rig.scoop
+		if not is_equal_approx(arm.z, scoop.rotation) or plant.mint_rim.material.get_shader_parameter("stem_limb") != arm:
+			return _fail("cup bone, ink and protective outline disagree")
+		thrown = maxf(thrown, scoop.rotation)
+		returned = minf(returned, scoop.rotation)
 		if frame == 36:
-			var plant: Dictionary = stage.art.peeks[corn.get_instance_id()]
-			var bend: Vector4 = plant.sprite.material.get_shader_parameter("bend")
-			if bend.y >= -0.07 or bend.y >= bend.x or not plant.sprite.material.get_shader_parameter("forked"):
+			if corn.last_shot != world.now or bend.y >= bend.x or not plant.sprite.material.get_shader_parameter("forked"):
 				return _fail("cup and body should recoil independently")
 			if not plant.has("mint_rim") or plant.mint_rim.material.get_shader_parameter("bend") != bend:
 				return _fail("the protective outline lost the moving cup")
@@ -61,6 +69,8 @@ func _test() -> void:
 	print("ROOT drift (flower, mouth, corn, star, mine) px: ", drift, "; live tips=", tips, "; center clearance=", snappedf(clearance, 0.1))
 	for i in PLANTS.size():
 		if drift[i] > 0.1: return _fail(PLANTS[i] + " slid across the soil")
+	if thrown < 0.23 or returned > -0.08 or stage.art.peeks[corn.get_instance_id()].stem_rig.scoop.rotation != 0.0:
+		return _fail("scoop did not throw, overshoot and settle")
 	if tips != 5 or clearance < 10.0: return _fail("elemental stars obscured the center")
 	if rendered != 5 or not stage.art.plant_launch.star_tips.is_empty():
 		return _fail("five real shots and short-lived launch anchors")
@@ -85,6 +95,7 @@ func _test() -> void:
 		if count == 0: return _fail("missing source directory")
 		print("MAPPED ", count, " Library.plant_art keys")
 	print("PASS: five live plant variants, real kernel and elemental launch, old release marks cleared")
+	await preload("res://tests/scene_cleanup.gd").finish(self, stage)
 	quit()
 
 func _fail(reason: String) -> void:

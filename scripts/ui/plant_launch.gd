@@ -2,6 +2,7 @@ extends Node2D
 class_name MintPlantLaunch
 ## Brief release marks follow the painted ports, independently of the collision origins.
 
+const StemRig := preload("res://scripts/ui/plant_stem_rig.gd")
 const ACCENTS := preload("res://assets/combat/plant_launch_accents.png")
 const PATCHES := {
 	"normal": Rect2(237, 226, 236, 213), "fire": Rect2(766, 229, 266, 215),
@@ -40,6 +41,7 @@ var packed_peas: Dictionary[int, Vector2] = {}
 var double_pea_offsets: Dictionary[int, float] = {}
 var double_pea_birth: Dictionary[int, float] = {}
 var star_tips: Dictionary[int, Vector3] = {}
+var muzzles: Dictionary[int, Vector3] = {}
 var marks: Array[Dictionary] = []
 var now := 0.0
 var drew_marks := false
@@ -56,20 +58,21 @@ func _ready() -> void:
 	gray_launch.draw.connect(func() -> void: _draw_marks(gray_launch, true))
 
 func record(plant: MintPlant, shots: Array[MintProjectile]) -> void:
+	if shots.is_empty(): return
 	if plant.id == "sunflower":
 		var pid := plant.get_instance_id()
 		var idx := int(seed_parity.get(pid, 0))
 		seed_parity[pid] = idx + 1
 		volleys[pid] = {
 			"at": plant.last_shot,
-			"seed_puff": true,
+			"seed_puff": true, "shot": shots[0].get_instance_id(),
 			"ports": {0: {"slot": idx, "direction": Vector2.RIGHT, "element": "seed"}}
 		}
 		return
 	if plant.id == "coffee_shroom":
 		volleys[plant.get_instance_id()] = {
 			"at": plant.last_shot,
-			"spore_puff": true,
+			"spore_puff": true, "shot": shots[0].get_instance_id(),
 			"ports": {0: {"slot": 0, "direction": Vector2.RIGHT, "element": "spore"}}
 		}
 		return
@@ -91,12 +94,14 @@ func record(plant: MintPlant, shots: Array[MintProjectile]) -> void:
 			packed_peas[shot.get_instance_id()] = Vector2(plant.bounds.end.x, plant.last_shot)
 		var slot := index if stars else (3 if shot.heading < 0 else shot.row - plant.cell.y + 1)
 		if ports.has(slot):
+			ports[slot].peas.append(shot.get_instance_id())
 			if ports[slot].element != shot.element: ports[slot].element = "normal"
 			continue
 		var direction := shot.velocity.normalized() if stars else (Vector2.LEFT if slot == 3 else Vector2(1.0, float(slot - 1) * 0.24).normalized())
 		ports[slot] = {"slot": slot, "direction": direction, "element": shot.element}
 		# Fire and ice use the same painted points. Orbiting stars were excluded above.
 		if stars: ports[slot]["shot"] = shot.get_instance_id()
+		else: ports[slot]["peas"] = [shot.get_instance_id()]
 	if not ports.is_empty(): volleys[plant.get_instance_id()] = {"at": plant.last_shot if stars else maxf(plant.last_shot, plant.last_rear), "ports": ports}
 
 func begin_frame(clock: float) -> void:
@@ -107,6 +112,7 @@ func begin_frame(clock: float) -> void:
 		double_pea_offsets.erase(key)
 	marks.clear()
 	star_tips.clear()
+	muzzles.clear()
 	for key: int in volleys.keys():
 		if now - float(volleys[key].at) >= LIFE: volleys.erase(key)
 	for key: int in packed_peas.keys():
@@ -129,7 +135,19 @@ func pea_opacity(shot: MintProjectile) -> float:
 	var open := smoothstep(24.0, 93.0, now - nozzle.y)
 	return lerpf(0.26, 1.0, maxf(outside, open))
 
-func follow(plant: MintPlant, portrait: String, sprite: Sprite2D, bend := Vector4.ZERO) -> void:
+# Only the first few rendered frames approach from the painted muzzle.
+# Blend back to the real projectile position before the release mark expires.
+func _muzzle(key: int, at: Vector2, elapsed: float) -> void:
+	if elapsed < 96.0:
+		muzzles[key] = Vector3(at.x, at.y, 1.0 - smoothstep(0.0, 96.0, elapsed))
+
+static func depart(at: Vector2, tip: Vector3, heading: int) -> Vector2:
+	var clearance := (at.x - tip.x) * heading
+	at.x += heading * maxf(0.0, 7.0 - clearance) * tip.z
+	at.y = lerpf(at.y, tip.y, tip.z)
+	return at
+
+func follow(plant: MintPlant, portrait: String, sprite: Sprite2D, rig: StemRig = null) -> void:
 	var volley: Dictionary = volleys.get(plant.get_instance_id(), {})
 	if volley.is_empty(): return
 	if volley.get("seed_puff", false):
@@ -139,9 +157,9 @@ func follow(plant: MintPlant, portrait: String, sprite: Sprite2D, bend := Vector
 		if sp_age >= 1.0: return
 		var mark0: Dictionary = volley.ports[0]
 		var sp_port: Vector2 = sp_anchors[int(mark0.slot) % sp_anchors.size()]
-		if bend != Vector4.ZERO:
-			sp_port = MintPeaMotion.port(sp_port, bend, portrait == "sunflower_twin_barrage")
+		if rig: sp_port = rig.skin(sp_port)
 		var sp_at := to_local(sprite.to_global((sp_port - Vector2.ONE * 0.5) * sprite.texture.get_size()))
+		_muzzle(volley.shot, sp_at, now - float(volley.at))
 		marks.append({"at": sp_at, "dir": Vector2.RIGHT, "age": sp_age, "seed_puff": true, "gray": plant.immortality_used})
 		return
 	if volley.get("spore_puff", false):
@@ -150,7 +168,9 @@ func follow(plant: MintPlant, portrait: String, sprite: Sprite2D, bend := Vector
 		var sh_age := clampf((now - float(volley.at)) / 132.0, 0.0, 1.0)
 		if sh_age >= 1.0: return
 		var sh_port: Vector2 = sh_anchors[0]
+		if rig: sh_port = rig.skin(sh_port)
 		var sh_at := to_local(sprite.to_global((sh_port - Vector2.ONE * 0.5) * sprite.texture.get_size()))
+		_muzzle(volley.shot, sh_at, now - float(volley.at))
 		marks.append({"at": sh_at, "dir": Vector2.RIGHT, "age": sh_age, "spore_puff": true, "gray": plant.immortality_used})
 		return
 	var stars := plant.id == "starfruit"
@@ -162,12 +182,14 @@ func follow(plant: MintPlant, portrait: String, sprite: Sprite2D, bend := Vector
 		var index := slot if stars or anchors.size() >= 3 else (1 if slot == 3 else 0)
 		if index >= anchors.size(): continue
 		var port: Vector2 = anchors[index]
-		if not stars and bend != Vector4.ZERO: port = MintPeaMotion.port(port, bend, portrait.ends_with("_split"))
+		if rig: port = rig.skin(port)
 		var at := to_local(sprite.to_global((port - Vector2.ONE * 0.5) * sprite.texture.get_size()))
 		if mark.has("shot"):
 			var weight := 1.0 - smoothstep(0.0, 0.79, age)
 			var tip := at + Vector2(mark.direction) * (4.0 + 13.0 * age)
 			star_tips[mark.shot] = Vector3(tip.x, tip.y, weight)
+		else:
+			for key: int in mark.peas: _muzzle(key, at, now - float(volley.at))
 		var span := 15.0 if stars else (21.0 if anchors.size() >= 3 or slot == 3 else 23.0)
 		var lane_wake: bool = not stars and anchors.size() >= 3 and slot < 3 and portrait.contains("gatling") and mark.element == "normal"
 		marks.append({"at": at, "dir": mark.direction, "part": PATCHES[mark.element], "age": age, "span": span, "lane_wake": lane_wake, "gray": plant.immortality_used})

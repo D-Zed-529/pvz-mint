@@ -8,6 +8,7 @@ uniform float flash = 0.0;
 uniform float leaf_grade = 0.0;
 uniform vec3 painted_details = vec3(0.0);
 uniform int pea_element = 0;
+uniform float clock_s = 0.0;
 varying vec4 ink;
 
 void vertex() {
@@ -23,9 +24,9 @@ void fragment() {
 	vec3 pigment = leaf_grade > 0.0 ? lower_leaf_pigment(paint.rgb, source, leaf_grade) : paint.rgb;
 	pigment = plant_hardware_pigment(pigment, source, painted_details);
 	pigment = pea_element_pigment_at(pigment, pea_element, source);
-		float opacity = paint.a * inside.x * inside.y;
+	float opacity = paint.a * inside.x * inside.y;
 	vec4 body = vec4(pigment, opacity);
-	vec4 trim = pea_element_trim(source, pea_element, TIME, opacity);
+	vec4 trim = pea_element_trim(source, pea_element, clock_s, opacity);
 	// Use the same occlusion as the seed portrait, even while the stem bends.
 	vec4 rendered = pea_element == 3 ? pea_composite(trim, body) : pea_composite(body, trim);
 	COLOR = vec4(mix(rendered.rgb * ink.rgb, vec3(1.0), flash), rendered.a * ink.a);
