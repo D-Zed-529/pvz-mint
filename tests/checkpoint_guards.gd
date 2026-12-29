@@ -181,11 +181,12 @@ func _reference_cases() -> void:
 	check(resumed.projectiles[0].hits.has(resumed.zombies[1].get_instance_id()), "Lost a projectile hit")
 	resumed.advance(0.3)
 	check(resumed.zombies_defeated == 2, "Bites duplicated or lost after restore")
-	for fault in ["missing", "shot", "link", "source", "sweep", "angle", "rarity", "slot", "seed"]:
+	for fault in ["missing", "shot", "lane", "link", "source", "sweep", "angle", "rarity", "slot", "seed"]:
 		var bad := data.duplicate(true)
 		match fault:
 			"missing": bad.battle.erase("fire_lanes")
 			"shot": bad.battle.projectiles[0].hits = [2]
+			"lane": bad.battle.projectiles[0].row = b.lawn.shape.y
 			"link": bad.battle.zombies[0].followers = {"left": -1}
 			"source": bad.battle.zombies[0].blocked = [7]
 			"sweep": bad.battle.plants[0].rear_chomp_sweep.targets = [2]

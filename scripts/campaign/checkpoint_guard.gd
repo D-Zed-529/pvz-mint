@@ -96,7 +96,7 @@ static func _battle(battle: Dictionary) -> bool:
 				if not _actor(link): return false
 			elif not _index(link) or link >= count: return false
 	for shot: Dictionary in battle.projectiles:
-		if not shot.get("hits") is Array or not _number(shot.get("amount")) or not _index(shot.get("row")): return false
+		if not shot.get("hits") is Array or not _number(shot.get("amount")) or not _row(shot.get("row")): return false
 		if not _source(shot.get("source_cell")) or not _source(shot.get("orbit_cell")): return false
 		for key: String in ["position", "velocity", "origin", "landing"]:
 			if not _pair(shot.get(key)): return false
