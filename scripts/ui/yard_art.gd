@@ -116,6 +116,9 @@ static func frame(canvas: Control, design: Control, sky: TextureRect) -> void:
 	design.position = (canvas.size - design.size * zoom) * 0.5
 	# Keep the central composition intact. Only the outer scenery expands on wide displays.
 	var span := canvas.size / maxf(zoom, 0.01)
-	sky.size = Vector2(maxf(1067, span.x), maxf(600, span.y))
+	if sky.material is ShaderMaterial:
+		sky.size = Vector2(maxf(1067, span.x), maxf(600, span.y))
+		sky.material.set_shader_parameter("span",sky.size / Vector2(1067,600))
+	else:
+		sky.size = span
 	sky.position = (design.size - sky.size) * 0.5
-	sky.material.set_shader_parameter("span",sky.size / Vector2(1067,600))

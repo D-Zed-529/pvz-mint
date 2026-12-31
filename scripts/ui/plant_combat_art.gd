@@ -105,29 +105,54 @@ class PumpkinShell extends Sprite2D:
 static func stage(fraction: float) -> int:
 	return 2 if fraction <= 1.0 / 3.0 else (1 if fraction <= 2.0 / 3.0 else 0)
 
-# Pin the wrist behind the lip. Only the fingers and palm hang outside;
-# the same local pose mirrors with the rear jaw.
-const OLD_DIGEST := preload("res://assets/portraits_v2/plants/chomper_full.png")
-static func mouthful(jaw: Node2D, active: bool, lip: Vector2, size_factor: float,
-		clock: float, closed_for: float, gulp: float) -> void:
-	var meal := jaw.get_node_or_null("Mouthful") as Sprite2D
-	if not active or closed_for <= 0.0 or gulp >= 0.33:
-		if meal: meal.hide()
-		return
-	if not meal:
-		meal = Sprite2D.new()
-		meal.name = "Mouthful"
-		meal.texture = _crop(OLD_DIGEST, Rect2(420, 176, 82, 110))
-		meal.show_behind_parent = true
-		meal.centered = false
-		meal.offset = -Vector2(0, 39)
-		jaw.add_child(meal)
-	var tug := sin(clampf(fposmod(clock, 1110.0) / 340.0, 0.0, 1.0) * TAU)
-	var draw_in := 1.0 - smoothstep(0.0, 116.0, closed_for) + smoothstep(0.04, 0.33, gulp)
-	meal.visible = true
-	meal.position = lip - Vector2(5.0 * tug + 95.0 * draw_in, 12.0 * draw_in) * size_factor
-	meal.rotation = 0.37 + 0.10 * tug - 0.20 * draw_in
-	meal.scale = Vector2.ONE * size_factor * (1.0 - 0.64 * draw_in)
+# The original 130 x 114 cels include their own stalk. Clip it along the
+# cheek so both jaws can ride the same rooted skeleton, even mid-lunge.
+const PREY := preload("res://assets/combat/chomper_chew.png")
+const VEGETABLE := preload("res://assets/combat/chomper_chew_plant.png")
+const CHEW_EDGE := [
+	[Vector2(11,69),Vector2(19,72),Vector2(26,77),Vector2(32,83),Vector2(42,87),Vector2(58,88),Vector2(63,92),Vector2(71,93)],
+	[Vector2(10,69),Vector2(19,71),Vector2(26,79),Vector2(34,85),Vector2(41,89),Vector2(46,90),Vector2(47,93),Vector2(59,95)],
+	[Vector2(12,71),Vector2(19,73),Vector2(23,78),Vector2(28,84),Vector2(36,89),Vector2(42,92),Vector2(46,94),Vector2(56,96)],
+	[Vector2(11,69),Vector2(19,71),Vector2(22,76),Vector2(28,82),Vector2(33,87),Vector2(32,92),Vector2(31,96),Vector2(39,98)],
+	[Vector2(10,73),Vector2(19,75),Vector2(24,80),Vector2(31,86),Vector2(32,89),Vector2(39,92),Vector2(45,95)]
+]
+const MEAL_EDGE := [
+	[Vector2(9,75),Vector2(17,77),Vector2(23,82),Vector2(30,87),Vector2(36,91),Vector2(46,93)],
+	[Vector2(6,76),Vector2(16,78),Vector2(21,83),Vector2(28,88),Vector2(36,92),Vector2(44,94)],
+	[Vector2(4,78),Vector2(15,81),Vector2(22,86),Vector2(31,91),Vector2(41,94)],
+	[Vector2(2,81),Vector2(17,84),Vector2(22,88),Vector2(32,93),Vector2(40,94)]
+]
+static var chew_frames := {}
+
+static func chew_frame(plant_meal: bool, elapsed: float) -> AtlasTexture:
+	var source := VEGETABLE if plant_meal else PREY
+	if not chew_frames.has(source):
+		var sheet := source.get_image()
+		sheet.convert(Image.FORMAT_RGBA8)
+		var frames: Array[AtlasTexture] = []
+		for i in (4 if plant_meal else 6):
+			var x := 130 * (i + 1 if plant_meal else i)
+			var edge: Array = MEAL_EDGE[i] if plant_meal else CHEW_EDGE[i % 5]
+			var start: Vector2 = edge[0]
+			for end: Vector2 in edge.slice(1):
+				for y in range(int(start.y), int(end.y)):
+					var cut := roundi(remap(y, start.y, end.y, start.x, end.x))
+					sheet.fill_rect(Rect2i(x,y,cut,1), Color.TRANSPARENT)
+				start = end
+			sheet.fill_rect(Rect2i(x,int(start.y),84,100-int(start.y)), Color.TRANSPARENT)
+			if not plant_meal:
+				var right: int = [84,63,58,48,49,84][i]
+				if right < 84:
+					sheet.fill_rect(Rect2i(x+right,90,84-right,10), Color.TRANSPARENT)
+		sheet.fix_alpha_edges()
+		var atlas := ImageTexture.create_from_image(sheet)
+		for i in (4 if plant_meal else 6):
+			frames.append(_crop(atlas, Rect2(130 * (i + 1 if plant_meal else i),0,84,100)))
+		chew_frames[source] = frames
+	# Five 180 ms exposures and a 90 ms return. Only the closed cels of
+	# the hand-free bite belong in the plant chew.
+	var phase := int(fposmod(elapsed,990.0) / 180.0)
+	return chew_frames[source][[0,1,2,3,2,1][phase] if plant_meal else phase]
 
 static func pair_head(source: Texture2D) -> Texture2D:
 	if pair_heads.has(source): return pair_heads[source]

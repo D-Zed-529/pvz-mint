@@ -78,9 +78,17 @@ func build(extent: Vector2, dual := true) -> void:
 		var lining := _mouth_lining(hinge, head_fit)
 		_part(lower,"lower",anchor("lower","hinge"),head_fit)
 		_part(upper,"upper",anchor("upper","hinge"),head_fit)
+		var meal := Sprite2D.new()
+		meal.name = "Mouthful"
+		meal.centered = false
+		meal.offset = -Vector2(22,72)
+		meal.scale = Vector2.ONE * (59.0 / 75.0) * (MintPlantCombatArt.PAIR_SCALE if dual else 1.0)
+		meal.z_index = 2
+		meal.hide()
+		hinge.add_child(meal)
 		lower.z_index = 1
 		upper.z_index = 2
-		heads.append({"lining":lining,"neck":neck,"head":hinge,"upper":upper,"lower":lower,"facing":facing,"foot":neck.position,
+		heads.append({"meal":meal,"lining":lining,"neck":neck,"head":hinge,"upper":upper,"lower":lower,"facing":facing,"foot":neck.position,
 			"rest_head":hinge.position,"neck_paint":neck_paint,"extended":extended,"mouth_tip":head_fit*365.0})
 	# The skin is attached as distinct rigid sprite sections, not one composite.
 
@@ -270,20 +278,30 @@ func update_pose(plant: MintPlant, now: float, swallow_time: float, surface: Mat
 		var closed_for := age - (155.0 if sweep.is_empty() else MintPlantActions.CHOMP_EXTEND_MS)
 		if full:
 			var settled := smoothstep(-22.0, 145.0, closed_for) * (1.0 - smoothstep(0.0, 0.62, swallow))
-			head.rotation += 0.50 * settled
+			head.rotation += 0.06 * settled
 			lower.rotation -= 0.17 * settled
 		# Follow the final jaw angles (including an extended bite), not the
 		# attack timer: one jaw can swallow while its partner is still open.
 		var lining: Polygon2D = h.lining
 		var gap := lower.rotation - upper.rotation + 0.72
-		lining.visible = gap > 0.02
+		var meal: Sprite2D = h.meal
+		meal.visible = full and closed_for >= 0.0 and swallow < 0.67
+		if meal.visible:
+			# The wrist disappears first. Keep the closed, empty mouth
+			# through the gulp, then let the jointed jaws open again.
+			var plant_meal := (not rear and plant.front_ate_plant) or swallow >= 0.30
+			var label := &"PlantMeal" if plant_meal else &"Mouthful"
+			if meal.name != label: meal.name = label
+			var elapsed := closed_for if is_finite(closed_for) else clock
+			_paint_chew(meal, not plant_meal, elapsed if swallow < 0.30 else 0.0, heads.size()==2)
+			if meal.material != surface: meal.material = surface
+		upper.visible = not meal.visible
+		lower.visible = not meal.visible
+		lining.visible = gap > 0.02 and not meal.visible
 		if lining.visible:
 			if lining.material != surface: lining.material = surface
 			lining.rotation = (lower.rotation + upper.rotation) * 0.5 - 0.19
 			lining.scale.y = lining.scale.x * gap * 1.46
-		var wrist := Vector2(0.92, -0.64) * float(h.mouth_tip)
-		MintPlantCombatArt.mouthful(head, full and (rear or not plant.front_ate_plant),
-			wrist, h.mouth_tip / 198.0, clock, closed_for, swallow)
 		# Blend the painted S-curve into the moving neck at both ends.
 		# The extended stem always terminates at the same head hinge.
 		var stretch := smoothstep(0.0,15.0,head.position.x - h.rest_head.x)
@@ -292,6 +310,53 @@ func update_pose(plant: MintPlant, now: float, swallow_time: float, surface: Mat
 		for line: Line2D in h.extended:
 			line.modulate.a = stretch
 			line.visible = stretch > 0.0
+
+# Paint from the approved current PVZ Mint portraits; crop only the head.
+static var hd_supper := {}
+static func _head_pose(handed: bool) -> Dictionary:
+	if hd_supper.has(handed): return hd_supper[handed]
+	var src: Texture2D = preload("res://assets/portraits_v2/plants/chomper_full.png") if handed else preload("res://assets/combat/chomper_digest_full.png")
+	var im := src.get_image()
+	im.convert(Image.FORMAT_RGBA8)
+	var rect := Rect2i(70,10,442,306) if handed else Rect2i(305,58,725,715)
+	var seam := 220 if handed else 526
+	var edge_pad := 4 if handed else 10
+	var cut := im.get_region(rect)
+	# Retain the painted head outline, but not the original separate neck.
+	for y in range(seam, rect.end.y):
+		var first := -1
+		for x in range(rect.position.x, rect.position.x + int(rect.size.x * 0.76)):
+			var c := im.get_pixel(x,y)
+			if c.a > 0.12 and c.r > c.g*1.12 and c.b > c.g*1.12 and c.b > 0.11:
+				first=x
+				break
+		if first > 0:
+			var w := clampi(first-rect.position.x-edge_pad,0,rect.size.x)
+			if w>0: cut.fill_rect(Rect2i(0,y-rect.position.y,w,1),Color.TRANSPARENT)
+		else:
+			cut.fill_rect(Rect2i(0,y-rect.position.y,rect.size.x,1),Color.TRANSPARENT)
+	var tex:=ImageTexture.create_from_image(cut)
+	var atlas:=AtlasTexture.new()
+	atlas.atlas=tex
+	atlas.region=Rect2(Vector2.ZERO,Vector2(rect.size))
+	atlas.filter_clip=true
+	var pivot := Vector2(177,229) if handed else Vector2(502,558)
+	var data := {"texture":atlas,"pivot":pivot-Vector2(rect.position),"fit":59.0/(345.0 if handed else 700.0)}
+	hd_supper[handed]=data
+	return data
+
+# Preserve original six-exposure timing (5x180ms + 90ms return).
+func _paint_chew(meal:Sprite2D, handed:bool, elapsed:float, dual:bool) -> void:
+	var data := _head_pose(handed)
+	var phase := int(fposmod(elapsed,990.0) / 180.0)
+	var squish := [Vector2(1.00,1.00),Vector2(1.015,0.975),Vector2(1.035,0.960),Vector2(0.995,1.025),Vector2(0.985,1.020),Vector2(0.995,1.005)]
+	var tilt := [0.0,0.014,0.026,0.0,-0.019,-0.009]
+	var scale_fit:float=data.fit*(MintPlantCombatArt.PAIR_SCALE if dual else 1.0)
+	meal.texture=data.texture
+	meal.offset=-data.pivot
+	meal.scale=Vector2.ONE*scale_fit*squish[phase]
+	meal.rotation=tilt[phase]
+
 
 func _sweep_pose(h: Dictionary, plant: MintPlant, sweep: Dictionary, now: float, proj_scale_x: float, hurt: float, drive: float) -> void:
 	var elapsed := now - float(sweep.start)

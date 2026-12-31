@@ -225,7 +225,7 @@
     "cost": 3,
     "title": "八方支援",
     "branch": "奇遇枝",
-    "copy": "解锁金色能力：杨桃向八个方向发射星星。",
+    "copy": "解锁金色能力：杨桃向八方发射星星。",
     "effect_value": "",
     "kind": "ability",
     "ability": "eight_way_star"

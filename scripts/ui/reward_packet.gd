@@ -1,18 +1,12 @@
 extends Control
 ## Selection tendrils follow the moving illustrated face. Never consume card input.
-const PACKETS := preload("res://assets/ui/homestead/packets.png")
-const BORDERS := {"white":Rect2(2,64,442,740), "blue":Rect2(447,48,440,751),
-	"purple":Rect2(892,31,437,771), "gold":Rect2(1331,30,443,777)}
 var growth := 0.0
 var selected := false
 var vine: Tween
 
-static func frame(rank: String) -> AtlasTexture:
-	var face := AtlasTexture.new()
-	face.atlas = PACKETS
-	face.region = BORDERS[rank]
-	face.filter_clip = true
-	return face
+# Reward cards use the same painted four rarity frames as the shop.
+static func frame(rank: String) -> Texture2D:
+	return MintRarityFrame.texture(rank)
 
 func choose(value: bool) -> void:
 	if selected == value: return

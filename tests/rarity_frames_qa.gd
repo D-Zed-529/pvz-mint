@@ -111,7 +111,7 @@ func _run() -> void:
 	reward._draw_cards(false)
 	await _settle()
 	for i in GRADES.size():
-		_expect(reward.cards[i].surface.texture.region == MintCard.Packet.BORDERS[GRADES[i]], "reward uses matching illustrated frame")
+		_expect(reward.cards[i].surface.texture == MintRarityFrame.texture(GRADES[i]) and reward.cards[i].packet != null, "reward uses matching illustrated frame")
 	await _shot("reward-four-rarities")
 	_click(reward.cards[3])
 	await _settle()

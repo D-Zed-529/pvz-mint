@@ -11,6 +11,8 @@ const Art := preload("res://scripts/ui/yard_art.gd")
 const Players := preload("res://scripts/ui/yard_players.gd")
 const BOOK := preload("res://assets/ui/homestead/journal.png")
 const FENCE := preload("res://assets/ui/homestead/fence.png")
+const WIN_BACKDROP := preload("res://assets/ui/growth/garden_at_dawn.png")
+const LOSS_BACKDROP := preload("res://assets/ui/growth/garden_after_loss.png")
 const STING := preload("res://assets/audio/defeat_report.wav")
 const CHIME := preload("res://assets/audio/victory_report.wav")
 const GREEN := Color("#315037")
@@ -52,9 +54,12 @@ var ach_tip: Label
 func _ready() -> void:
 	seconds = floori(battle.now / 1000.0)
 	design = Art.layer(self)
-	var tint := Color("#ffdac6") if endless_mode else (Color("#fff4de") if won else Color("#6869a4"))
-	sky = Art.backdrop(design,tint)
-	sky.material.set_shader_parameter("dawn",endless_mode)
+	if endless_mode:
+		sky = Art.backdrop(design,Color("#ffdac6"))
+		sky.material.set_shader_parameter("dawn",true)
+	else:
+		sky = Art.picture(design,WIN_BACKDROP if won else LOSS_BACKDROP,Rect2(0,0,1000,600))
+		sky.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	if not won and not endless_mode:
 		var night := Art.layer(design)
 		night.draw.connect(_moon.bind(night))

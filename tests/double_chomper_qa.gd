@@ -102,8 +102,10 @@ func _test()->void:
 	for i in 2:
 		var prey:=rig.heads[i].head.get_node_or_null("Mouthful") as Sprite2D
 		ck((prey!=null and prey.visible)==(i==1),"only rear jaw shows a hand")
-		if prey!=null:
-			ck(prey.texture is AtlasTexture and prey.texture.region==Rect2(420,176,82,110),"only hand exposed")
+		var meal: Sprite2D = rig.heads[i].meal
+		ck(meal.visible and meal.texture == rig._head_pose(i==1).texture and meal.texture.get_size() == (Vector2(725,715) if i==0 else Vector2(442,306)),"each jaw uses its own high-resolution meal")
+		ck(not rig.heads[i].upper.visible and not rig.heads[i].lower.visible,"no doubled teeth")
+	ck(rig.heads[0].meal.texture != rig.heads[1].meal.texture,"separate high-resolution plant and zombie meal textures")
 	copy.now=cp.ready_at
 	MintPlantActions.update(cp,copy,0)
 	rig.update_pose(cp,copy.now+0.5*copy.t.CHOMPER_SWALLOW_DURATION,copy.t.CHOMPER_SWALLOW_DURATION,null,copy.t.HIT_FLASH_DURATION,0.0)

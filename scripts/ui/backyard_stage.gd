@@ -110,7 +110,11 @@ func present(storage: MintBackyards, number: int) -> void:
 		for n in range(1, MintBackyards.COUNT + 1):
 			_sign(n, storage.describe(n, false))
 		_icon(entry,"Settings",Rect2(921,15,61,61),Art.GEAR,"设置",settings.emit)
-		_icon(entry,"Import",Rect2(22,331,95,111),Art.MAIL,"导入旧存档",import_requested.emit)
+		var mailbox := Art.hotspot(entry,"Import",Rect2(3,331,109,143),"导入旧存档",import_requested.emit)
+		var paint := mailbox.get_node("Paint")
+		Art.prop(paint,Art.MAIL,Rect2(7,0,95,111))
+		Art.prop(paint,Art.HONEY,Rect2(0,98,109,45))
+		Art.caption(paint,Rect2(11,104,87,31),"导入旧存档",14)
 		Art.plaque(entry,"Quit",Rect2(886,507,106,62),"退出",quit.emit,Art.DAISY,19)
 		Art.caption(entry,Rect2(2,562,122,32),"v%s" % ProjectSettings.get_setting("application/config/version"),15,Art.PAPER,4)
 	else:
@@ -132,7 +136,8 @@ func _gui_input(event: InputEvent) -> void:
 		move.custom_step(1.0)
 
 func _icon(parent: Control, id: String, box: Rect2, which: int, label: String, action: Callable) -> Button:
-	var button := Art.hotspot(parent,id,box,label,action)
+	# Include the entire caption in the same stationary target as the icon.
+	var button := Art.hotspot(parent,id,Rect2(box.position,box.size+Vector2(0,25)),label,action)
 	Art.prop(button.get_node("Paint"),which,Rect2(Vector2.ZERO, box.size))
 	Art.caption(button.get_node("Paint"),Rect2(-18,box.size.y-5,box.size.x+36,30),label,18,Art.PAPER,4)
 	return button

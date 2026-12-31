@@ -1,27 +1,30 @@
 # 植物大战僵尸薄荷版 (PVZ Mint)
 
-Windows 64 位免安装同人策略塔防游戏（Godot 4.7.2 引擎）。本仓库现已包含 `v0.3.8` 完整 Godot 工程源码、美术/音频源文件、自动化测试与设计文档。
+Windows 64 位免安装同人策略塔防游戏（Godot 4.7.2 引擎）。本仓库现已包含 `v0.3.9` 完整 Godot 工程源码、美术/音频源文件、自动化测试与设计文档。
 
 ## 最新版本下载
 
 前往 [Releases 页面](https://github.com/mintoool/pvz-mint/releases/latest) 下载最新免安装压缩包：
 
-- **最新版**：[v0.3.8 (Windows x64 解压即玩)](https://github.com/mintoool/pvz-mint/releases/tag/v0.3.8)
+- **最新版**：[v0.3.9 (Windows x64 解压即玩)](https://github.com/mintoool/pvz-mint/releases/tag/v0.3.9)，下载 `PVZ-Mint-0.3.9-Windows-x64.zip`。
 
 ### 开始游玩
 1. 下载压缩包并选择「全部解压缩」到任意可写入目录。
-2. 双击文件夹内的 `PVZ-Mint-Preview-0.3.8.exe` 即可直接开始游戏，无需安装运行库或联网。
+2. 双击文件夹内的 `PVZ-Mint-Preview-0.3.9.exe` 即可直接开始游戏，无需安装运行库或联网。
 3. 存档目录：`%APPDATA%\PVZ Mint Godot`；快捷键：`Q` 切换铲子、`Tab` 切换倍速、`Esc` 暂停与图鉴、`1-6` 使用道具、`Ctrl + K` 打开开发者模式（战斗/商店/智慧树可用）。
 
-## v0.3.8 更新亮点
+## v0.3.9 更新亮点
 
-- 咖啡菇新增「阳光菇」被动；瓜子机关枪的产速代价减半。
-- 道具栏可收起，铲子常驻。双头大嘴花共用一簇叶子，左右独立吞咽。
-- 优化植物与僵尸骨骼、抛射动画及胜负战报，修复道具误耗、商店误购和结算漏收阳光等问题。
+- 动态庭院：三个独立后院融入同一场景，通过房门、智慧树和图鉴进入对应功能。
+- 战斗表现：优化植物表情与发射姿势、僵尸步态、铁桶遮挡和投掷物命中表现；敌人、植物与护盾使用不同颜色的生命读数。
+- 奖励沿用原来的四档稀有度边框，保留新版卡牌进出动画；双头大嘴花的叶片与动作、智慧树部分叶片的显示和交互得到修整。
+- 胜负结算结合原有手绘背景和新版布局、演出；战报分为战斗、构筑、收获三页，便于查看详情。
+- 保留原始素材，优化导出资源、纹理导入及战斗流程，并对存档、商店和关键界面进行回归检查。
 
 [完整更新日志](CHANGELOG.md)
 
-特别感谢 [@D-Zed-529](https://github.com/D-Zed-529) 在 [Fork](https://github.com/D-Zed-529/pvz-mint) 上细致打磨动作并提交 [PR #1](https://github.com/mintoool/pvz-mint/pull/1)。本版采纳并调整了其中的植物骨骼与动态发射口、僵尸步态与啃食、战场提示、商店交易和存档校验等改进。也谢谢你提供的逐帧对照和回归用例！
+特别感谢 [@D-Zed-529](https://github.com/D-Zed-529) 在 [Fork](https://github.com/D-Zed-529/pvz-mint) 持续打磨游戏，并提交 [PR #1](https://github.com/mintoool/pvz-mint/pull/1)。本版基于审核过的固定提交 [817013b](https://github.com/D-Zed-529/pvz-mint/commit/817013bad40dc44f4d286af920160b3edba326ce) 整合其动态庭院、植物和僵尸骨骼、铁桶遮挡、生命条、资源优化及回归测试等贡献，并保留原提交历史。感谢你为薄荷版做出的细致改进！
+
 
 ## 源码开发与运行（Godot 4.7.2）
 
@@ -49,7 +52,8 @@ Windows 64 位免安装同人策略塔防游戏（Godot 4.7.2 引擎）。本仓
 
 | 版本 | 说明 | 下载 |
 | --- | --- | --- |
-| **v0.3.8** | 最新版 · 阳光菇、双头大嘴花与战场体验更新 | [Release](https://github.com/mintoool/pvz-mint/releases/tag/v0.3.8) |
+| **v0.3.9** | 最新版 · 动态庭院与战斗表现整合 | [Release](https://github.com/mintoool/pvz-mint/releases/tag/v0.3.9) |
+| **v0.3.8** | 阳光菇、双头大嘴花与战场体验更新 | [Release](https://github.com/mintoool/pvz-mint/releases/tag/v0.3.8) |
 | **v0.3.75** | 战斗顶栏、暂停、存档和无尽模式修复 | [Release](https://github.com/mintoool/pvz-mint/releases/tag/v0.3.75) |
 | **v0.3.74** | Bug 修复、地下矿工与土豆雷判定及战斗/续档回归 | [Release](https://github.com/mintoool/pvz-mint/releases/tag/v0.3.74) |
 | **v0.3.73** | 修复爆炸灰化、Boss 血条与多项战斗/商店/存档缺陷 | [Release](https://github.com/mintoool/pvz-mint/releases/tag/v0.3.73) |
