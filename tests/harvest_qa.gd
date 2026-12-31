@@ -74,6 +74,13 @@ func _report_fixture(campaign: Variant, count: int) -> void:
 		if campaign.run.passives.size() == count: break
 		campaign.run.passives[id] = choices[id]
 
+func _enter_battle(campaign: Variant) -> void:
+	campaign._new_battle()
+	await _frames()
+	if campaign.boss_intro_active:
+		click(campaign.modal.get_node("BossIntro/Confirm"))
+		await _frames()
+
 func _run() -> void:
 	var args:=OS.get_cmdline_user_args()
 	folder=args[0].replace("\\","/").simplify_path()
@@ -103,8 +110,7 @@ func _run() -> void:
 		for level in [10,20,30]:
 			if loss > 0 and loss <= level: break
 			campaign.run.level = level
-			campaign._new_battle()
-			await _frames()
+			await _enter_battle(campaign)
 			campaign.battle.sun = 0
 			campaign.battle.done = true
 			campaign.battle.zombies_defeated = 81 + int(level)
@@ -128,8 +134,7 @@ func _run() -> void:
 				if campaign.mode != "shop" or campaign.run.boss_victories.size() != earned: return _fail("resume from shop")
 		if loss > 0:
 			campaign.run.level = loss
-			campaign._new_battle()
-			await _frames()
+			await _enter_battle(campaign)
 			campaign.battle.zombies_defeated = 67 + int(loss)
 			campaign.battle.plants_planted = 19 + int(loss)
 			if loss == 20:
@@ -286,6 +291,10 @@ func _run() -> void:
 				await _frames()
 			if not find("BadgePrevious").disabled or ids != campaign.run.passive_ids_by_quality():
 				return _fail("all badges reachable in quality order")
+		click(find("Page2"))
+		await _frames()
+		if find("HarvestBalance").text != "后院余额  %d 袋" % storage.describe(1).points:
+			return _fail("journal should show the saved balance")
 		click(find("CloseBook"))
 		await _frames()
 		if loss == 10:
@@ -294,12 +303,12 @@ func _run() -> void:
 			failed.record_error = true
 			failed.refresh_harvest()
 			await _frames()
-			if not failed.retry.disabled or not failed.back.disabled or not failed.record_button.visible:
+			if not failed.retry.disabled or not failed.back.disabled or not failed.record_button.visible or not failed.warning.visible:
 				return _fail("failed write permits exit or has no retry")
 			if failed.record_button.get_global_rect().end.x > 982: return _fail("save retry outside frame")
 			click(failed.record_button)
 			await _frames()
-			if failed.record_error or failed.record_button.visible or failed.retry.disabled or failed.back.disabled:
+			if failed.record_error or failed.record_button.visible or failed.retry.disabled or failed.back.disabled or failed.warning.visible:
 				return _fail("successful write did not restore actions")
 			if storage.describe(1).points != start_points + earned: return _fail("repeat payout after retry")
 		if loss in [0,20]: await shot("run-clear" if loss == 0 else "run-defeat-20")
@@ -312,7 +321,7 @@ func _run() -> void:
 	if storage.describe(1).clears != 1 or storage.describe(2).points != 0: return _fail("history and slot scope")
 	campaign._start_campaign(catalog.tuning.DEFAULT_PLANT_LOADOUT)
 	campaign.run.level = 10
-	campaign._new_battle()
+	await _enter_battle(campaign)
 	var legacy := storage.load_yard(1)
 	var old_token: String = campaign.run.harvest_token()
 	legacy.growth.boss_yields[old_token] = [10]
@@ -324,7 +333,7 @@ func _run() -> void:
 	await _frames()
 	if campaign.mode != "reward" or storage.describe(1).points != old_points: return _fail("legacy no intermediate receipt")
 	campaign.run.level = 20
-	campaign._new_battle()
+	await _enter_battle(campaign)
 	campaign._battle_ended(false)
 	await _frames()
 	if storage.describe(1).points != old_points or find("HarvestGain").text != "+1 袋肥料": return _fail("legacy no double pay")
@@ -352,11 +361,14 @@ func _run() -> void:
 	await _frames()
 	await shot("gold-leaf")
 	click(find("GrowthNode3"))
+	if storage.describe(1).points != 2: return _fail("gold leaf bought with only two fertilizer")
+	campaign._grant_fertilizer(1)
+	click(find("GrowthNode3"))
 	await create_timer(1.06).timeout
-	if storage.describe(1).points!=0: return _fail("gold unlock costs 2")
+	if storage.describe(1).points!=0: return _fail("gold unlock costs 3")
 	if storage.nourish_leaf(1,13)!=ERR_UNAUTHORIZED or storage.nourish_leaf(1,2)!=ERR_ALREADY_EXISTS: return _fail("locked or duplicate mutation")
 	var yard:=storage.load_yard(1)
-	yard.growth.points=46
+	yard.growth.points=79
 	if storage._persist(1,yard)!=OK: return _fail("seed full-tree QA wallet")
 	var total:=0
 	for i in WISDOM.nodes().size():
@@ -364,7 +376,7 @@ func _run() -> void:
 		total+=int(node.cost)
 		if i==0 or i==2: continue
 		if storage.nourish_leaf(1,i)!=OK: return _fail("node %d" % i)
-	if total!=48 or storage.describe(1).points!=1: return _fail("tree cost")
+	if total!=82 or storage.describe(1).points!=1: return _fail("tree cost")
 	var run:=MintRun.new(catalog,8)
 	run.plant_loadout=["peashooter","starfruit","corn_thrower","jalapeno","sunflower","wallnut"]
 	run.apply_wisdom({})
@@ -373,7 +385,7 @@ func _run() -> void:
 	var single_gold := []
 	for id: String in catalog.passives:
 		if catalog.passives[id].rarities == ["gold"]: single_gold.append(id)
-	if single_gold.size() != 10: return _fail("fixture: ten single-tier gold passives")
+	if single_gold.size() != 18: return _fail("fixture: eighteen single-tier gold passives")
 	for id: String in single_gold:
 		if run.wisdom_can_draw(id, "gold"): return _fail("unlocked by default: " + id)
 	run.apply_wisdom({"xin_ya": true, "fire_pea": true})
@@ -381,7 +393,7 @@ func _run() -> void:
 		return _fail("ice-fire must use its own leaf, not the fire shooter leaf")
 	for leaf: Dictionary in WISDOM.nodes():
 		if leaf.kind == "sun" and leaf.cost != 3: return _fail("sun leaf cost")
-		if leaf.kind == "ability" and (leaf.cost != 2 or leaf.ability not in single_gold):
+		if leaf.kind == "ability" and (leaf.cost != 3 or leaf.ability not in single_gold):
 			return _fail("gold leaf cost or rarity")
 	run.apply_wisdom(MintBackyards.wisdom_flags(storage.load_yard(1)))
 	for id: String in single_gold:
@@ -404,7 +416,7 @@ func _run() -> void:
 	campaign._show_growth()
 	await _frames()
 	var tree:=find("TreeWorld").get_parent()
-	if tree.growth_count!=24 or tree.cel.texture.atlas.resource_path.get_file()!="connected_broadleaf.png" or tree.camera_limit<=0:
+	if tree.growth_count!=32 or tree.cel.texture.atlas.resource_path.get_file()!="connected_broadleaf.png" or tree.camera_limit<=0:
 		return _fail("mature save reload")
 	await shot("full-tree-roots")
 	tree._pan(tree.camera_limit,.22)
@@ -421,5 +433,6 @@ func _run() -> void:
 			if not tree.tooltip.visible or tree.tip_label.text != WISDOM.nodes()[i].title:
 				return _fail("new gold leaf hover %d" % i)
 			if i in [15, 19]: await shot("gold-branch-%d" % (i + 1))
-	print("PASS: matching Esc trays in all four stock states, text-only empty, separate item quantities, hover and scroll; four Esc name colors + stable gold/purple/blue/white in Esc and report; 18 badges / end to end paging; final-only harvest (0/1/2/3); intermediate gold and resume; legacy idempotence; 24 leaves / 48 fertilizer; four shop locks; 10% shop; 50/28/16/6 odd; +75 boss sun; rank gates")
+	await preload("res://tests/scene_cleanup.gd").finish(self, campaign)
+	print("PASS: matching Esc trays in all four stock states, text-only empty, separate item quantities, hover and scroll; four Esc name colors + stable gold/purple/blue/white in Esc and report; 18 badges / end to end paging; final-only harvest (0/1/2/3 plus achievements); intermediate gold and resume; legacy idempotence; 32 leaves / 82 fertilizer; four shop locks; 10% shop; 50/28/16/6 odd; +75 boss sun; rank gates")
 	quit()

@@ -86,6 +86,34 @@ func _test()->void:
 	copy.now=cp.ready_at
 	MintPlantActions.update(cp,copy,0)
 	ck(cp.state=="digesting" and cp.rear_chomp_state=="digesting","front already reconsumes second zombie while rear digesting")
+	# Vanguards can have two different meals at once, including after a save.
+	b=field({ID:"purple","vanguard_chomp":"blue"})
+	p=b.add_plant("chomper",CELL)
+	b.add_plant("peashooter",CELL+Vector2i.RIGHT)
+	enemy(b,p,-80)
+	b.advance(.017)
+	copy=MintCheckpoint.restore(c,MintCheckpoint.pack(b)).battle
+	cp=copy.plants[CELL]
+	ck(cp.front_ate_plant and cp.state=="digesting" and cp.rear_chomp_state=="digesting","mixed meal restored")
+	var rig:=preload("res://scripts/ui/double_chomper_rig.gd").new()
+	root.add_child(rig)
+	rig.build(Vector2(94,86))
+	rig.update_pose(cp,copy.now+400.0,copy.t.CHOMPER_SWALLOW_DURATION,null,copy.t.HIT_FLASH_DURATION,0.0)
+	for i in 2:
+		var prey:=rig.heads[i].head.get_node_or_null("Mouthful") as Sprite2D
+		ck((prey!=null and prey.visible)==(i==1),"only rear jaw shows a hand")
+		if prey!=null:
+			ck(prey.texture is AtlasTexture and prey.texture.region==Rect2(420,176,82,110),"only hand exposed")
+	copy.now=cp.ready_at
+	MintPlantActions.update(cp,copy,0)
+	rig.update_pose(cp,copy.now+0.5*copy.t.CHOMPER_SWALLOW_DURATION,copy.t.CHOMPER_SWALLOW_DURATION,null,copy.t.HIT_FLASH_DURATION,0.0)
+	for hand in rig.find_children("Mouthful","Sprite2D",true,false):
+		ck(not hand.visible,"wrist retracts before the jaws reopen")
+	rig.free()
+	copy.now=cp.ready_at
+	enemy(copy,cp,80)
+	MintPlantActions.update(cp,copy,0)
+	ck(cp.state=="digesting" and not cp.front_ate_plant,"next zombie replaces plant meal")
 	# Rear-only possession still receives 90 percent damage mitigation.
 	b=field({ID:"purple","big_stomach":"gold"})
 	p=b.add_plant("chomper",CELL)
@@ -104,7 +132,7 @@ func _test()->void:
 		old.battle.plants[0].erase(k)
 	copy=MintCheckpoint.restore(c,old).battle
 	cp=copy.plants[CELL]
-	ck(cp.rear_chomp_state=="" and cp.front_chomp_bite_at<0 and cp.rear_chomp_bite_at<0,"old save initialized defaults")
+	ck(not cp.front_ate_plant and cp.rear_chomp_state=="" and cp.front_chomp_bite_at<0 and cp.rear_chomp_bite_at<0,"old save initialized defaults")
 	# Slow chew must use plant damage, boss multiplier, separate rear clock.
 	b=field({ID:"purple","slow_chew":"blue","boss_hunter":"gold","big_chomper":"gold"})
 	p=b.add_plant("chomper",CELL)
@@ -176,6 +204,10 @@ func _test_jaws(far: bool, pressure: bool) -> void:
 			var pose := Vector2(h.lower.rotation, h.head.scale.y)
 			if frame > 0: maximum = maximum.max((pose - previous[i]).abs())
 			previous[i] = pose
+			if frame == 0 or frame == 31:
+				var open := frame == 0 or pressure
+				ck(h.lining.visible == open, "mouth lining follows its own jaw")
+				ck(h.lining.get_parent() == h.head and h.lining.z_index < h.lower.z_index, "lining behind teeth")
 			if frame == 31:
 				ck((pose.y > 1.08) != pressure, "only consumed prey should bulge")
 			if h.extended[0].visible:

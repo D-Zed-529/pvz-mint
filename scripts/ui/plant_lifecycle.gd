@@ -5,7 +5,7 @@ const ART := preload("res://assets/combat/plant_lifecycle.png")
 const SEED_SOIL := preload("res://assets/combat/seed_soil_contact.png")
 const SEED_REGIONS := [Rect2(22, 265, 1194, 259), Rect2(1292, 236, 342, 282), Rect2(1766, 263, 370, 260)]
 const SEED_FLECKS := [Vector3(-37, 20, 0.22), Vector3(30, 16, 0.26), Vector3(16, 23, 0.29), Vector3(-26, 12, 0.31)]
-const SHOVEL := preload("res://assets/effects/shovel.png")
+const SHOVEL := preload("res://assets/combat/orchard_spade.tres")
 const MARKS := [Rect2(48, 184, 521, 343), Rect2(699, 369, 493, 171),
 	Rect2(684, 184, 279, 193), Rect2(40, 926, 533, 223),
 	Rect2(850, 815, 224, 167), Rect2(744, 959, 135, 146)]
@@ -18,14 +18,12 @@ var projection: MintLawnProjection
 var active := {}
 var pieces: Array[AtlasTexture] = []
 var seed_soil: Array[AtlasTexture] = []
-var shovel: AtlasTexture
 var clock := 0.0
 var revival_light := Node2D.new()
 
 func _ready() -> void:
 	for region: Rect2 in MARKS: pieces.append(_crop(ART, region))
 	for region: Rect2 in SEED_REGIONS: seed_soil.append(_crop(SEED_SOIL, region))
-	shovel = _crop(SHOVEL, Rect2(81, 46, 1114, 1164))
 	revival_light.z_as_relative = false
 	revival_light.z_index = 103
 	add_child(revival_light)
@@ -73,7 +71,7 @@ func _draw() -> void:
 					open * (1.0 - smoothstep(0.37, 0.62, age)), -0.30 * age)
 				var sink := smoothstep(0.0, 0.15, age)
 				var lift := smoothstep(0.18, 0.66, age)
-				_stamp(shovel, ground + Vector2(23.0 - 7.0 * sink + 26.0 * lift, -20.0 * (1.0 - sink) - 26.0 * lift),
+				_stamp(SHOVEL, ground + Vector2(23.0 - 7.0 * sink + 26.0 * lift, -20.0 * (1.0 - sink) - 26.0 * lift),
 					51, Vector2(0.14, 0.87), 1.0 - smoothstep(0.30, 0.69, age), -0.19 + 0.45 * lift)
 			"eaten":
 				var side := float(event.side)

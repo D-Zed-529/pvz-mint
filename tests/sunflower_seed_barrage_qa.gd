@@ -64,18 +64,18 @@ func check_tiers() -> void:
 		w._update_projectiles(1.6)
 		check(is_equal_approx(victim.life, 500.0 - expected) and other.life == 500.0 and behind.life == 500.0, rarity + ": actual one-lane front hit, no damage to other or rear")
 		check(w.projectiles.is_empty(), rarity + ": nonpiercing")
-		check(w.sunflower_rate() == 0.5 and p.ready_at == 6000.0, rarity + ": half rate and first sun at 6s")
+		check(w.sunflower_rate() == 0.75 and p.ready_at == 4000.0, rarity + ": 75% rate and first sun at 4s")
 		w.zombies.clear()
-		w.now = 5999.0
+		w.now = 3999.0
 		MintPlantActions.update(p,w,0.0)
 		check(w.suns.is_empty(),rarity + ": no early sun")
-		w.now = 6000.0
+		w.now = 4000.0
 		MintPlantActions.update(p,w,0.0)
-		check(w.suns.size() == 1 and p.ready_at == 26000.0,rarity + ": half frequency, normal-sized sun")
-		w.now = 26000.0
+		check(w.suns.size() == 1 and w.suns[0].value == 25 and is_equal_approx(p.ready_at, 4000.0 + 10000.0 / 0.75),rarity + ": 75% frequency, normal-sized sun")
+		w.now = p.ready_at
 		MintPlantActions.update(p,w,0.0)
-		check(w.suns.size() == 2 and p.ready_at == 46000.0,rarity + ": second sun 20s later")
-		print(rarity, " seed=", expected, " interval=", interval, " first sun=6000 subsequent=20000")
+		check(w.suns.size() == 2 and is_equal_approx(p.ready_at - w.now, 10000.0 / 0.75),rarity + ": next interval")
+		print(rarity, " seed=", expected, " interval=", interval, " first sun=4000 subsequent=13333.33")
 	var w := field("white")
 	var p := w.add_plant("sunflower",Vector2i(2,2))
 	actor(w,Vector2i(0,2))
@@ -92,20 +92,19 @@ func check_tiers() -> void:
 	actor(w,Vector2i(7,2))
 	MintPlantActions.update(p,w,0.0)
 	check(w.projectiles.size()==1 and w.projectiles[0].element=="normal" and w.projectiles[0].amount==16,"twin and pea-only passives do not multiply seeds")
-	w.now=6000.0
+	w.now=4000.0
 	MintPlantActions.update(p,w,0.0)
-	check(w.suns.size()==2 and p.ready_at==22000.0 and p.art=="sunflower_twin","twin two suns; flat interval reduction before rate modifier")
+	check(w.suns.size()==2 and is_equal_approx(p.ready_at,4000.0+8000.0/0.75) and p.art=="sunflower_twin","twin two suns; flat interval reduction before rate modifier")
 	w = field("blue",25,"overcast")
 	p = w.add_plant("sunflower",Vector2i(2,2))
-	check(w.sunflower_rate()==0.0 and p.ready_at==3000.0,"overcast additive rate zero")
-	for i in 600:
-		w.now+=1000.0/60.0
-		MintPlantActions.update(p,w,1.0/60.0)
-	check(w.suns.is_empty() and is_equal_approx(p.ready_at-w.now,3000.0),"zero rate pauses, no drops or backlog")
-	p.fertilizer_until=w.now+6000.0
-	w.now+=3000.01
-	MintPlantActions.update(p,w,0.0)
-	check(w.suns.size()==1 and absf(p.ready_at-w.now-10000.0)<0.02,"fertilizer adds its existing production-rate bonus")
+	check(w.sunflower_rate()==0.25 and p.ready_at==12000.0,"overcast and barrage leave 25% production")
+	for i in 719: w.advance(1.0/60.0)
+	check(w.suns.is_empty(),"overcast first drop is not early")
+	w.advance(1.0/60.0)
+	check(w.suns.size()==1 and p.ready_at==52000.0,"overcast first at 12s, next 40s later")
+	w.run.level=30
+	var endless := MintBattle.new(w.run,"",false,true)
+	check(endless.sunflower_rate()==0.25 and endless.add_plant("sunflower",Vector2i.ZERO).ready_at==12000.0,"endless retains production")
 
 func check_wisdom() -> void:
 	var r := MintRun.new(catalog, 51)

@@ -68,7 +68,9 @@ func _run() -> void:
 				and puppet.hat_sp.is_visible_in_tree() and absf(puppet.hat_sp.rotation) > 0.15,
 				"loose armor follows the frozen head " + roster[i])
 		if z.id == "buckethead":
-			check(puppet.bucket_back.z_index < puppet.head_sp.z_index and puppet.head_sp.z_index < puppet.bucket_front.z_index
+			check(puppet.bucket_back.is_visible_in_tree() and puppet.bucket_front.is_visible_in_tree()
+					and puppet.hat_sp.z_index + puppet.bucket_back.z_index < puppet.head_sp.z_index
+					and puppet.hat_sp.z_index + puppet.bucket_front.z_index > puppet.head_sp.z_index
 					and puppet.hat_sp.self_modulate.a == 0.0 and puppet.bucket_front.texture == puppet.hat_sp.texture
 					and puppet.bucket_back.texture == puppet.hat_sp.texture, "only the front lip covers the face " + roster[i])
 		check(w.hit(z,z.life-z.max_life*0.20,"pea"), "actual armor drop threshold")

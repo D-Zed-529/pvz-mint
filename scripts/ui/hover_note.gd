@@ -1,7 +1,7 @@
 extends Control
 class_name MintHoverNote
 
-enum Edge { TOP_RAIL, BOTTOM_RAIL }
+enum Edge { TOP_RAIL, BOTTOM_RAIL, RIGHT_RAIL }
 
 const DELAY := 0.46
 const WIDTH := 335.0
@@ -81,6 +81,9 @@ func _present() -> void:
 	var box := host.get_global_transform().affine_inverse() * source.get_global_rect()
 	var x := clampf(box.get_center().x - size.x * 0.5, 10.0, host.size.x - size.x - 10.0)
 	var y := maxf(118.0, box.end.y + 8.0) if edge == Edge.TOP_RAIL else box.position.y - size.y - 8.0
+	if edge == Edge.RIGHT_RAIL:
+		x = box.position.x - size.x - 14.0
+		y = clampf(box.get_center().y - size.y * 0.5, 100.0, host.size.y - size.y - 8.0)
 	position = Vector2(x, y)
 	show()
 

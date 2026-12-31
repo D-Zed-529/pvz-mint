@@ -32,6 +32,13 @@ static func texture(id: String, run: MintRun) -> Texture2D:
 	return textures[key]
 
 static func display_finish(id: String, run: MintRun, art: Texture2D) -> ShaderMaterial:
+	if id == "coffee_shroom" and run.has_passive("sun_shroom"):
+		if not finishes.has("sun_shroom"):
+			var cap := ShaderMaterial.new()
+			cap.shader = PlantPigment.STILL
+			cap.set_shader_parameter("sun_cap", true)
+			finishes["sun_shroom"] = cap
+		return finishes["sun_shroom"]
 	var color := element(id, run)
 	if id == "peashooter": return PlantPigment.portrait(portrait(id, run), art, pea_color_index(color))
 	return finish(color, 0.0, id == "watermelon", id == "starfruit") if not color.is_empty() else PlantPigment.portrait(portrait(id, run), art)
@@ -83,7 +90,7 @@ static func tooltip(id: String, run: MintRun) -> String:
 		"chomper": ["double_chomper", "vanguard_chomp"], "sunflower": ["twin_sunflower", "sunflower_seed_barrage", "latte_coffee"], "wallnut": ["tall_wallnut", "thorn_nut", "sacrifice_spirit"], "squash": ["heavy_squash", "local_quake"], "jalapeno": ["calm_jalapeno"],
 		"starfruit": (["star_fire"] if element(id, run) == "fire" else ["cold_star"]) + ["fruit_platter"],
 		"watermelon": ["alloy_watermelon", "ice_watermelon", "hot_watermelon", "fruit_platter"],
-		"coffee_shroom": ["gloom_shroom", "auto_ripen", "hypno_shroom", "free_shroom", "brave_shroom", "double_espresso", "spore_corrosion", "mycelium_network", "dense_fog", "shroom_shield", "spore_spread", "latte_coffee"]
+		"coffee_shroom": ["sun_shroom", "gloom_shroom", "auto_ripen", "hypno_shroom", "free_shroom", "brave_shroom", "double_espresso", "spore_corrosion", "mycelium_network", "dense_fog", "shroom_shield", "spore_spread", "latte_coffee"]
 	}.get(id, [])
 	var names := PackedStringArray()
 	for key: String in keys:

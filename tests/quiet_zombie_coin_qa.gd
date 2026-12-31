@@ -48,7 +48,7 @@ func _run() -> void:
 	b.hit(z, z.life + 1.0, "pea")
 	b._collect_deaths()
 	if not _ok(b.run.coins == coins + 1 and b.zombies_defeated == 1, "exact +1 economy"): return
-	if not _ok(v.art.peeks[z.get_instance_id()].has("ordinary_head"), "pea still uses head fall"): return
+	if not _ok(v.art.peeks[z.get_instance_id()].get("puppet_head_pop", false), "pea still uses head fall"): return
 	b.now += 120.0
 	await _frames(8)
 	if not _ok(wallet.flights.is_empty() and not v.art.scatter_batches.has("credit"), "death emitted field coin feedback"): return
@@ -60,7 +60,7 @@ func _run() -> void:
 		await RenderingServer.frame_post_draw
 		var image := root.get_texture().get_image()
 		if not _ok(image.save_png(app.path_join("quiet-kill-coins.png")) == OK, "screen capture"): return
-		image.get_region(Rect2i(6, 583, 194, 131)).save_png(app.path_join("quiet-kill-coins-wallet.png"))
+		image.get_region(Rect2i(1006, 580, 194, 140)).save_png(app.path_join("quiet-kill-coins-wallet.png"))
 	b.run.passives["coin_expert"] = "purple"
 	b.magnet_until = b.now + 5000.0
 	var second := b.add_zombie(0, "conehead", false)
@@ -84,5 +84,6 @@ func _run() -> void:
 	var before := b.run.coins
 	if not _ok(MintItems.activate_in_battle(b, "lucky_coin|gold", Vector2(500.0, 440.0)), "legitimate item payout unavailable"): return
 	if not _ok(b.run.coins - before >= 50 and wallet.flights.size() == 1 and v.art.scatter_batches.has("credit"), "legitimate item presentation was removed"): return
+	await preload("res://tests/scene_cleanup.gd").finish(self,game)
 	print("PASS title/yard battle; quiet +1 HUD only; head-drop unchanged; +", expected, " with passive/multiplier/magnet; zero skipped; item flight intact")
 	quit()

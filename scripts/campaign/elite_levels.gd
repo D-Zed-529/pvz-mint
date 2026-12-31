@@ -62,7 +62,7 @@ static func detail(id: String, level: int) -> String:
 			if level == 5:
 				return "自然阳光出现频率减少 50%。\n晨光祝福的频率加成与阴天加算。"
 			var extra := "\n向日葵产出阳光的频率也减少 50%。" if level == 25 else ""
-			return "自然阳光出现频率减少 100%%，默认不再掉落。\n晨光祝福可以恢复部分自然阳光。%s\n记得种向日葵！" % extra
+			return "自然阳光出现频率减少 100%%，默认不再掉落。\n晨光祝福可以恢复部分自然阳光。%s" % extra
 		MIGRATION: return "僵尸生命值首次降至 %s 时，\n每个阈值随机缓慢迁往相邻一行。\n定身时暂停，致死伤害不触发。" % ["50%", "75%、50%", "75%、50%、25%"][clampi(tier, 0, 2)]
 		VAULT_PARTY: return "本关所有僵尸变为撑杆跳僵尸，\n血量为本关基础僵尸的 1 倍，整体出怪速率增加 50%%。\n每只撑杆跳僵尸最多可撑杆跳跃 %d 次。" % [1, 2, 3][clampi(tier, 0, 2)]
 		_: return ""

@@ -60,7 +60,7 @@ func build(extent: Vector2, dual := true) -> void:
 	for i in (2 if dual else 1):
 		var facing := 1.0 if i==0 else -1.0
 		var side := "Front" if i==0 else "Rear"
-		var length := 37.0 if dual and i == 0 else 34.0
+		var length := 37.0 if dual else 34.0
 		var neck := _bone(root_bone, side+"Neck", Vector2(5.0*facing if dual else -17.0,-9.0), length)
 		# Preserve one painted neck per head, reflected at its own rooted pivot.
 		var neck_delta := anchor("neck","top") - anchor("neck","foot")
@@ -73,17 +73,38 @@ func build(extent: Vector2, dual := true) -> void:
 		var hinge := _bone(neck,side+"Head",neck_delta * neck_fit, 22.0)
 		var upper := _bone(hinge,side+"UpperJaw",Vector2.ZERO, 23.0)
 		var lower := _bone(hinge,side+"LowerJaw",Vector2.ZERO, 24.0)
-		var head_fit := (43.0 if i==0 else 39.5) / maxf(float(art("upper").get_width()),1.0) if dual else 59.0 / maxf(float(art("upper").get_width()),1.0)
-		var throat := Polygon2D.new()
-		throat.name = "Throat"
-		hinge.add_child(throat)
+		var head_fit := 59.0 / maxf(float(art("upper").get_width()),1.0)
+		if dual: head_fit *= MintPlantCombatArt.PAIR_SCALE
+		var lining := _mouth_lining(hinge, head_fit)
 		_part(lower,"lower",anchor("lower","hinge"),head_fit)
 		_part(upper,"upper",anchor("upper","hinge"),head_fit)
 		lower.z_index = 1
 		upper.z_index = 2
-		heads.append({"neck":neck,"head":hinge,"upper":upper,"lower":lower,"facing":facing,"foot":neck.position,
-			"rest_head":hinge.position,"throat":throat,"neck_paint":neck_paint,"extended":extended,"mouth_tip":head_fit*365.0})
+		heads.append({"lining":lining,"neck":neck,"head":hinge,"upper":upper,"lower":lower,"facing":facing,"foot":neck.position,
+			"rest_head":hinge.position,"neck_paint":neck_paint,"extended":extended,"mouth_tip":head_fit*365.0})
 	# The skin is attached as distinct rigid sprite sections, not one composite.
+
+# The two jaw paintings stop at the teeth. Sample only the dark throat
+# and tongue of the original portrait, behind both tooth rows.
+func _mouth_lining(hinge: Bone2D, fit: float) -> Polygon2D:
+	var lining := Polygon2D.new()
+	lining.name = "MouthLining"
+	lining.texture = preload("res://assets/portraits_v2/plants/chomper.png")
+	lining.uv = PackedVector2Array([
+		Vector2(197,201), Vector2(214,183), Vector2(235,195), Vector2(245,163),
+		Vector2(274,182), Vector2(285,150), Vector2(306,167), Vector2(302,179),
+		Vector2(301,194), Vector2(306,209), Vector2(316,222), Vector2(333,241),
+		Vector2(319,252), Vector2(293,246), Vector2(268,258), Vector2(262,224),
+		Vector2(232,239), Vector2(208,218)])
+	lining.polygon = PackedVector2Array([
+		Vector2(0,0), Vector2(49,-83), Vector2(104,-108), Vector2(158,-135),
+		Vector2(222,-150), Vector2(300,-162), Vector2(267,-119), Vector2(236,-83),
+		Vector2(218,-34), Vector2(221,10), Vector2(243,47), Vector2(302,110),
+		Vector2(286,135), Vector2(240,134), Vector2(188,140), Vector2(151,129),
+		Vector2(87,113), Vector2(42,67)])
+	lining.scale = Vector2.ONE * fit
+	hinge.add_child(lining)
+	return lining
 
 # A long neck is a continuous curved stem between the actual grounded neck
 # bone and movable head hinge. Three tapered layers preserve the painted
@@ -210,10 +231,10 @@ func update_pose(plant: MintPlant, now: float, swallow_time: float, surface: Mat
 		idle += gesture.y
 		var opening := idle
 		var belly := 0.0
+		var swallow := 0.0
 		if state == "digesting" or state == "swallowing":
 			# Inflate only as the jaw locks. Fade the same pose into a
 			# swallow, including when a checkpoint resumes mid-chew.
-			var swallow := 0.0
 			if state == "swallowing":
 				swallow = clampf(1.0 - (ready - now) / maxf(swallow_time, 1.0), 0.0, 1.0)
 			var chew := smoothstep(133.0, 258.0, age) * (1.0 - smoothstep(0.0, 1.0, swallow))
@@ -244,15 +265,25 @@ func update_pose(plant: MintPlant, now: float, swallow_time: float, surface: Mat
 		lower.rotation = lerpf(-0.69, -0.04, opening)
 		if not sweep.is_empty():
 			_sweep_pose(h, plant, sweep, now, proj_scale_x, hurt, drive)
-		# Fill only the back of the oral cavity. Both ends follow the
-		# actual hinges, even when the neck is turning around at full reach.
-		var throat: Polygon2D = h.throat
-		throat.color = Color("#434343") if plant.immortality_used else Color("#4b102a")
-		var tip: float = h.mouth_tip
-		throat.polygon = PackedVector2Array([Vector2(-tip*0.11,-tip*0.12),
-			Vector2(tip*0.52,-tip*0.56).rotated(upper.rotation),
-			Vector2(tip*0.42,-tip*0.28).rotated(upper.rotation),
-			Vector2(tip*0.58,tip*0.22).rotated(lower.rotation),Vector2.ZERO])
+		# Let each full jaw settle on its own hinge, then lift before reopening.
+		var full := state == "digesting" or state == "swallowing"
+		var closed_for := age - (155.0 if sweep.is_empty() else MintPlantActions.CHOMP_EXTEND_MS)
+		if full:
+			var settled := smoothstep(-22.0, 145.0, closed_for) * (1.0 - smoothstep(0.0, 0.62, swallow))
+			head.rotation += 0.50 * settled
+			lower.rotation -= 0.17 * settled
+		# Follow the final jaw angles (including an extended bite), not the
+		# attack timer: one jaw can swallow while its partner is still open.
+		var lining: Polygon2D = h.lining
+		var gap := lower.rotation - upper.rotation + 0.72
+		lining.visible = gap > 0.02
+		if lining.visible:
+			if lining.material != surface: lining.material = surface
+			lining.rotation = (lower.rotation + upper.rotation) * 0.5 - 0.19
+			lining.scale.y = lining.scale.x * gap * 1.46
+		var wrist := Vector2(0.92, -0.64) * float(h.mouth_tip)
+		MintPlantCombatArt.mouthful(head, full and (rear or not plant.front_ate_plant),
+			wrist, h.mouth_tip / 198.0, clock, closed_for, swallow)
 		# Blend the painted S-curve into the moving neck at both ends.
 		# The extended stem always terminates at the same head hinge.
 		var stretch := smoothstep(0.0,15.0,head.position.x - h.rest_head.x)

@@ -14,6 +14,7 @@ var migration_in_pool := true
 var vault_party_in_pool := true
 var mystery_trade_anchor := 11
 var battle_speed := 1.0
+var tools_folded := false
 var in_endless := false
 
 var catalog: MintCatalog
@@ -90,6 +91,7 @@ func reset() -> void:
 	vault_party_in_pool = true
 	mystery_trade_anchor = 11
 	battle_speed = 1.0
+	tools_folded = false
 	in_endless = false
 	plant_loadout = catalog.tuning.DEFAULT_PLANT_LOADOUT.duplicate()
 	initial_loadout = plant_loadout.duplicate()
@@ -621,7 +623,7 @@ func to_dict() -> Dictionary:
 		"elite_intro_seen": elite_intro_seen,
 		"elite_levels_seen": elite_levels_seen.duplicate(),
 		"fate_intro_seen": fate_intro_seen, "fate_in_pool": fate_in_pool, "migration_in_pool": migration_in_pool, "vault_party_in_pool": vault_party_in_pool,
-		"mystery_trade_anchor": mystery_trade_anchor, "battle_speed": battle_speed,
+		"mystery_trade_anchor": mystery_trade_anchor, "battle_speed": battle_speed, "tools_folded": tools_folded,
 		"invested_coins": invested_coins, "boss_order": boss_order.duplicate(),
 		"shop_refresh_count": shop_refresh_count, "free_refreshes": free_refreshes,
 		"free_purchases": free_purchases, "free_purchase_max": int(passive_value("free_purchase")),
@@ -645,6 +647,7 @@ func load_dict(data: Dictionary) -> void:
 	migration_in_pool = bool(data.get("migration_in_pool", false))
 	vault_party_in_pool = bool(data.get("vault_party_in_pool", false))
 	mystery_trade_anchor = clampi(int(data.get("mystery_trade_anchor", 11)), 11, 31)
+	tools_folded = bool(data.get("tools_folded", false))
 	var saved_speed := float(data.get("battle_speed", 1.0))
 	battle_speed = saved_speed if saved_speed in [1.0, 1.5, 2.0] else 1.0
 	boss_intros_seen.clear()

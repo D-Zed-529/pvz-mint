@@ -1,3 +1,17 @@
+// Only the violet paint belongs to the cap. Keep the original eye whites,
+// dark ink, pale stalk and highlights through every pose and animation.
+uniform bool sun_cap = false;
+vec3 shroom_pigment(vec3 paint) {
+	float violet = min(paint.r, paint.b) - paint.g;
+	float mask = smoothstep(0.013, 0.082, violet);
+	float light = dot(paint, vec3(0.44, 0.31, 0.25));
+	vec3 amber = mix(vec3(0.25, 0.085, 0.019), vec3(0.80, 0.315, 0.022), smoothstep(0.075, 0.285, light));
+	vec3 honey = mix(vec3(1.0, 0.645, 0.028), vec3(1.0, 0.91, 0.22), smoothstep(0.37, 0.72, light));
+	vec3 cap = mix(amber, honey, smoothstep(0.25, 0.49, light));
+	cap = mix(cap, vec3(1.0, 0.994, 0.80), smoothstep(0.70, 0.94, light));
+	return mix(paint, cap, mask);
+}
+
 /* Darker, cooler ground foliage separates green plants from the warm lawn.
  * The authored values, muzzle, and alpha remain in place. */
 vec3 lower_leaf_pigment(vec3 color, vec2 spot, float amount) {

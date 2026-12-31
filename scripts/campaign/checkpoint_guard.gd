@@ -14,6 +14,7 @@ static func valid(data: Dictionary) -> bool:
 	if not _fields(run, ["passives", "active_items", "achievement_stats"], TYPE_DICTIONARY): return false
 	if not _fields(run, ["plant_loadout", "initial_loadout", "boss_order", "boss_victories",
 			"boss_intros_seen", "elite_levels_seen"], TYPE_ARRAY): return false
+	if not _fields(run, ["tools_folded"], TYPE_BOOL): return false
 	if not _numbers(run, ["battle_speed", "invested_coins", "mystery_trade_anchor", "free_purchase_max",
 			"shop_refresh_count", "free_refreshes", "free_purchases"]): return false
 	if not _fields(data, ["settlement"], TYPE_DICTIONARY) or not _numbers(data, ["base_item_slots"]): return false
@@ -77,7 +78,11 @@ static func _battle(battle: Dictionary) -> bool:
 	var occupied := {}
 	for plant: Dictionary in battle.plants:
 		if not plant.get("id") is String or not _cell(plant.get("cell")): return false
-		if not _numbers(plant, ["health", "max_health", "shield", "ready_at", "rear_chomp_ready_at",
+		if not _fields(plant, ["bonus_passives"], TYPE_ARRAY): return false
+		if not _fields(plant, ["front_ate_plant"], TYPE_BOOL): return false
+		for id: Variant in plant.get("bonus_passives", []):
+			if not id is String: return false
+		if not _numbers(plant, ["health", "max_health", "shield", "ready_at", "rear_chomp_ready_at", "shroom_sun_ms",
 				"front_chomp_bite_at", "rear_chomp_bite_at"]): return false
 		for key: String in ["front_chomp_sweep", "rear_chomp_sweep"]:
 			if plant.has(key) and not _sweep(plant[key], count): return false
@@ -103,6 +108,7 @@ static func _battle(battle: Dictionary) -> bool:
 		for hit: Variant in shot.hits:
 			if hit != null and (not _index(hit) or hit >= count): return false
 	for drop: Dictionary in battle.suns:
+		if not _fields(drop, ["small"], TYPE_BOOL): return false
 		if not _pair(drop.get("position")) or not _number(drop.get("value")) or not _number(drop.get("target_y")): return false
 	return true
 

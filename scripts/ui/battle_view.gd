@@ -7,14 +7,12 @@ signal developer_requested
 
 const WRITER_NOTICE := "作家审稿中 · 暂停种植"
 const WRITER_ENDLESS_NOTICE := "作家审稿中 · 避开标红区种植"
-const LAST_STAND_NOTICE := "背水一战 · 最后一波无法种植"
 const FIRST_PLANT_NOTICE := "选择一格草坪种下植物"
 const PICKUP_NOTICE := "鼠标移过阳光即可拾取"
 const ITEM_CURSOR_TOP := 84.0
 const SUN_ICON := preload("res://assets/effects/sunshine.png")
 const COIN_ICON := preload("res://assets/effects/coin.png")
 const BossFinish := preload("res://scripts/ui/boss_finish.gd")
-const SHOVEL_ICON := preload("res://assets/effects/shovel.png")
 
 var state: MintBattle
 var projection: MintLawnProjection
@@ -63,6 +61,8 @@ func _ready() -> void:
 	hud.seed_chosen.connect(_select)
 	hud.item_chosen.connect(_select_item)
 	hud.shovel_chosen.connect(_toggle_shovel)
+	hud.bag_toggle.pressed.connect(func() -> void:
+		if state.run.tools_folded: item_key = "")
 	hud.help_requested.connect(_open_pause)
 	hud.speed_cycled.connect(_cycle_speed)
 	MintFittedWalkerArt.warm_combat()
@@ -500,12 +500,15 @@ func _process(delta: float) -> void:
 	if not paused and not suspended:
 		art.update_views(delta * speed)
 		_update_boss_music_tension()
+	var seed_locked := state.last_stand_active()
+	if seed_locked and not state.done:
+		if hud.notice.text in [PICKUP_NOTICE, FIRST_PLANT_NOTICE]: hud.notice.text = ""
+		if not selected.is_empty():
+			selected = ""
+			hud.show_seed_lock()
 	hud.update_readout(delta, selected, item_key, digging, paused or suspended)
 	hud.crowd.sync(state, projection)
-	if hud.last_stand and not selected.is_empty() and not state.done:
-		selected = ""
-		_notice(LAST_STAND_NOTICE)
-	if not paused and not suspended and not first_sun_tip and state.run.level == 1 and state.collected_sun == 0:
+	if not seed_locked and not paused and not suspended and not first_sun_tip and state.run.level == 1 and state.collected_sun == 0:
 		for drop: MintSun in state.suns:
 			if drop.state == "waiting":
 				first_sun_tip = true
@@ -558,6 +561,7 @@ func _process(delta: float) -> void:
 	# Keep the same safe play strip for tools, shovel and developer preview.
 	var pointer_zone := Rect2(0.0, ITEM_CURSOR_TOP, size.x, MintLawnProjection.SCREEN_RECT.end.y - 1.0 - ITEM_CURSOR_TOP)
 	var pointer := tool_pointer if tool_pointer.is_finite() else mouse
+	hud.reveal_road(projection, pointer, delta, digging or item_key != "" or not active)
 	hud.held.visible = false
 	if active and (digging or item_key != "" or developer_spawn != "") and pointer_zone.has_point(pointer):
 		_held_preview(pointer, pointer_zone)
@@ -573,10 +577,13 @@ func _held_preview(pointer: Vector2, play_strip: Rect2) -> void:
 	var box := Rect2((pointer + offset).clamp(play_strip.position, play_strip.end - extent), extent)
 	for plate: Rect2 in obstacles:
 		if not box.intersects(plate): continue
-		box.position.y = plate.end.y + 3.0 if plate.position.y < 150.0 else plate.position.y - extent.y - 3.0
+		if plate.position.x >= projection.area(state.lawn.rect).end.x:
+			box.position.x = plate.position.x - extent.x - 3.0
+		else:
+			box.position.y = plate.end.y + 3.0 if plate.position.y < 150.0 else plate.position.y - extent.y - 3.0
 	if hud.hint.visible and box.intersects(hud.hint.get_rect()): return
 	hud.held.position = box.position - hud.position
-	hud.held.texture = SHOVEL_ICON if digging else (MintMaterials.compact_emblem("item", item_key.get_slice("|", 0))
+	hud.held.texture = hud.shovel_texture.texture if digging else (MintMaterials.compact_emblem("item", item_key.get_slice("|", 0))
 		if item_key != "" else MintZombieVisuals.preview(developer_spawn, _zombie_art_id(developer_spawn)))
 	if not digging and item_key.is_empty() and not developer_spawn.is_empty():
 		BossFinish.ink(hud.held, hud.held.texture)
@@ -608,13 +615,14 @@ func _select_item(index: int) -> void:
 	MintAudio.play_sfx("ui_select" if item_key != "" else "ui_back")
 
 func _select(id: String) -> void:
-	if item_key != "":
-		_use_item(projection.world_at(cards[id].get_global_rect().get_center()), id)
+	if item_key.begins_with("watering_can|"):
+		_use_item(Vector2.ZERO, id)
 		return
+	item_key = ""
 	if not state.can_select(id):
 		MintAudio.play_sfx("ui_error")
 		cards[id].rejected()
-		if state.last_stand_active(): _notice(LAST_STAND_NOTICE)
+		if state.last_stand_active(): hud.show_seed_lock()
 		elif state.sun < state.card_cost(id) and state.remaining_cooldown(id) <= 0.0: hud.insufficient()
 		return
 	_clear_developer_spawn()
@@ -659,16 +667,29 @@ func _use_item(pos: Vector2, card: String = "", target: String = "") -> void:
 		item_key = ""
 	else:
 		MintAudio.play_sfx("ui_error")
-		if used_id == "wrench":
-			var target_row := clampi(state.lawn.cell_at(pos).y, 0, state.lawn.shape.y - 1)
-			if state.mowers.any(func(m: Dictionary) -> bool: return not bool(m.get("used", false)) and int(m.get("row", -1)) == target_row):
-				_notice("该行已有小推车")
+		var cell := state.lawn.cell_at(pos)
+		match used_id:
+			"pumpkin":
+				var plant: MintPlant = state.plants.get(cell)
+				_notice("南瓜罩无法再加固" if plant != null and plant.is_live_plant() else "请选择一株植物")
+			"fertilizer":
+				var plant: MintPlant = state.plants.get(cell)
+				if plant != null and plant.is_live_plant() and plant.id in ["sunflower", "peashooter"]:
+					_notice("这份肥料不能延长效果")
+				else:
+					_notice("请选择向日葵或豌豆射手")
+			"wrench":
+				_notice("该行已有小推车" if state.lawn.contains(cell) else "请选择草坪上的一行")
+			"watering_can":
+				_notice("这张卡已经就绪" if card != "" else "请选择冷却中的植物卡")
+			"first_aid":
+				var plant: MintPlant = state.plants.get(cell)
+				_notice("植物生命已满" if plant != null and plant.is_live_plant() else "请选择受伤的植物")
+			"ice_shroom", "time_hourglass":
+				_notice("当前没有可用目标")
 
 func _toggle_shovel() -> void:
-	if item_key != "":
-		_use_item(projection.world_at(hud.shovel.get_global_rect().position))
-		hud.shovel.set_pressed_no_signal(false)
-		return
+	item_key = ""
 	_clear_developer_spawn()
 	digging = hud.shovel.button_pressed
 	selected = ""
@@ -740,6 +761,12 @@ func _open_pause() -> void:
 func _input(event: InputEvent) -> void:
 	if event is InputEventMouse:
 		tool_pointer = get_global_transform_with_canvas().affine_inverse() * event.position
+		# Buttons consume right clicks before _unhandled_input sees them.
+		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.pressed \
+				and not (paused or suspended or state.done):
+			if selected != "" or digging or item_key != "": MintAudio.play_sfx("ui_back")
+			_cancel()
+			get_viewport().set_input_as_handled()
 		return
 	if suspended or not event is InputEventKey or not event.pressed or event.echo: return
 	if is_instance_valid(breach_scene) and event.keycode != KEY_F11: return
@@ -760,7 +787,6 @@ func _input(event: InputEvent) -> void:
 			else: return
 		KEY_Q:
 			if paused or state.done or hud.shovel.disabled: return
-			if item_key != "": _cancel()
 			hud.shovel.set_pressed_no_signal(not digging)
 			_toggle_shovel()
 		KEY_TAB:
@@ -772,11 +798,7 @@ func _input(event: InputEvent) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if suspended or paused or state.done or not event is InputEventMouseButton or not event.pressed: return
-	if event.button_index == MOUSE_BUTTON_RIGHT:
-		if selected != "" or digging or item_key != "":
-			MintAudio.play_sfx("ui_back")
-		_cancel()
-	elif event.button_index == MOUSE_BUTTON_LEFT:
+	if event.button_index == MOUSE_BUTTON_LEFT:
 		var canvas_point := get_global_transform_with_canvas().affine_inverse() * (event as InputEventMouseButton).position
 		if canvas_point.y < ITEM_CURSOR_TOP: return
 		for plate: Rect2 in hud.preview_obstacles():

@@ -87,7 +87,9 @@ func _run()->void:
 	for frame in range(1,27):
 		world.advance(1.0/60.0)
 		battle.art.update_views(1.0/60.0)
-		if record.node.position.distance_to(anchor)>0.1:return _fail("dual root moved")
+		if record.node.position.distance_to(anchor)>0.1 or not rig.root_bone.is_visible_in_tree():return _fail("dual root moved")
+		for h in rig.heads:
+			if h.neck.get_parent()!=rig.root_bone or h.neck.position!=h.foot:return _fail("extension detached from shared base")
 		if frame in [6,10,14,17,23,26]:
 			if not await _capture("dual-%02d-%dms.png"%[frame,roundi(frame*1000.0/60.0)]):return _fail("dual continuous frame")
 		if frame==10 and (not rig.heads[0].extended[0].visible or not rig.heads[1].extended[0].visible):return _fail("two connected extended stems required")

@@ -10,7 +10,7 @@ signal next_requested
 signal pause_requested
 
 const CARD := preload("res://scenes/components/garden_card.tscn")
-const COIN := preload("res://assets/effects/coin.png")
+const COIN := preload("res://assets/combat/orchard_token.tres")
 const FRESH_TAB := preload("res://assets/ui/market_new_tab.svg")
 const PAGE_SIZE := 8
 const SHELF_COLUMNS := [0, 1, 2, 4, 5, 6, 3, 7]
@@ -659,9 +659,9 @@ func _update_actions() -> void:
 		$Buttons/Refresh.icon = null
 		$Buttons/Refresh.text = "免费进货"
 	else:
-		$Buttons/Refresh.icon = preload("res://assets/effects/coin.png")
+		$Buttons/Refresh.icon = COIN
 		$Buttons/Refresh.expand_icon = true
-		$Buttons/Refresh.add_theme_constant_override("icon_max_width", 16)
+		$Buttons/Refresh.add_theme_constant_override("icon_max_width", 19)
 		$Buttons/Refresh.text = "刷新 %d" % refresh
 	$Buttons/Refresh.disabled = state.run.coins < refresh and not state.catalog_selected
 	$Buttons/Sell.hide()

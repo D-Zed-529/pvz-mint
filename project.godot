@@ -2,7 +2,7 @@ config_version=5
 
 [application]
 config/name="植物大战僵尸薄荷版"
-config/version="0.3.75"
+config/version="0.3.8"
 config/use_custom_user_dir=true
 config/custom_user_dir_name="PVZ Mint Godot"
 run/main_scene="res://scenes/title.tscn"

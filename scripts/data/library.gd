@@ -55,8 +55,32 @@ func plant_art(id: String) -> Texture2D:
 		"squash":
 			return _plant_portrait(id, SQUASH_REST, Rect2(65, 11, 1125, 1229))
 		"chomper_double":
-			var dual_path := "res://assets/portraits_v2/plants/chomper_double.png"
-			return load(dual_path) as Texture2D if ResourceLoader.exists(dual_path) else plant_art("chomper")
+			# Cards, drag previews and lifecycle effects use the same two halves
+			# as the field. Composite once from the actual single portrait.
+			if not plant_portraits.has(id):
+				# Headless renderers can return the cached backing image.
+				var single: Image = MintPlantCombatArt.pair_head(plant_art("chomper")).get_image().duplicate()
+				var gap := roundi(single.get_width() * MintPlantCombatArt.PAIR_SPACING)
+				single.convert(Image.FORMAT_RGBA8)
+				var pair := Image.create_empty(single.get_width() + gap, single.get_height(), false, Image.FORMAT_RGBA8)
+				var mid := pair.get_width() >> 1
+				var neck: Image = MintPlantCombatArt.PAIR_NECK.get_image().duplicate()
+				neck.convert(Image.FORMAT_RGBA8)
+				neck.resize(215, 438, Image.INTERPOLATE_LANCZOS)
+				var neck_rect := Rect2i(Vector2i.ZERO, neck.get_size())
+				pair.blend_rect(neck, neck_rect, Vector2i(mid + 40, 284))
+				neck.flip_x()
+				pair.blend_rect(neck, neck_rect, Vector2i(mid - 40 - neck.get_width(), 284))
+				var leaves: Image = MintPlantCombatArt.PAIR_LEAVES.get_image().duplicate()
+				leaves.convert(Image.FORMAT_RGBA8)
+				leaves.resize(715, 308, Image.INTERPOLATE_LANCZOS)
+				pair.blend_rect(leaves, Rect2i(Vector2i.ZERO, leaves.get_size()), Vector2i(mid - 357, 461))
+				var rect := Rect2i(Vector2i.ZERO, single.get_size())
+				pair.blend_rect(single, rect, Vector2i(gap, 0))
+				single.flip_x()
+				pair.blend_rect(single, rect, Vector2i.ZERO)
+				return _cache_portrait(id, ImageTexture.create_from_image(pair), Rect2(Vector2.ZERO, pair.get_size()))
+			return plant_portraits[id]
 		"chomper_full":
 			# Restored and untracked plants use the same digest pose as the battle rig.
 			return MintPlantCombatArt.chomp_pose(2)
@@ -98,13 +122,16 @@ func plant_art(id: String) -> Texture2D:
 	return load("res://assets/portraits_v2/plants/%s.png" % id) as Texture2D
 
 func _plant_portrait(id: String, sheet: String, region: Rect2) -> AtlasTexture:
-	if not plant_portraits.has(id):
-		var crop := AtlasTexture.new()
-		crop.atlas = load(sheet)
-		crop.region = region
-		crop.filter_clip = true
-		plant_portraits[id] = crop
-	return plant_portraits[id]
+	if plant_portraits.has(id): return plant_portraits[id]
+	return _cache_portrait(id, load(sheet), region)
+
+func _cache_portrait(id: String, sheet: Texture2D, region: Rect2) -> AtlasTexture:
+	var crop := AtlasTexture.new()
+	crop.atlas = sheet
+	crop.region = region
+	crop.filter_clip = true
+	plant_portraits[id] = crop
+	return crop
 
 func zombie_art(id: String) -> Texture2D:
 	if id in ["imp", "exploder", "gargantuar"]: return MintZombieVisuals.preview(id, id)

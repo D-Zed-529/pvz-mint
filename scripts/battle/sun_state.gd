@@ -4,6 +4,7 @@ class_name MintSun
 var position: Vector2
 var target_y: float
 var value: int
+var small := false
 var state := "moving"
 var wait_since := 0.0
 

@@ -46,6 +46,7 @@ void fragment() {
 	vec3 pigment = leaf_grade > 0.0 ? lower_leaf_pigment(paint.rgb, source, leaf_grade) : paint.rgb;
 	pigment = plant_hardware_pigment(pigment, source, painted_details);
 	pigment = pea_element_pigment_at(pigment, pea_element, source);
+	if (sun_cap) { pigment = shroom_pigment(pigment); }
 	if (melon) { pigment = seed_pigment(pigment); }
 	vec4 rendered = vec4(pigment, paint.a);
 	if (pea_element != 0) {

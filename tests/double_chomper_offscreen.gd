@@ -1,7 +1,6 @@
 extends SceneTree
 const Rig := preload("res://scripts/ui/double_chomper_rig.gd")
 const ID := "double_chomper"
-const PORTRAIT := "res://assets/portraits_v2/plants/chomper_double.png"
 const BADGE := "res://assets/ui/passive_badges/double_chomper.png"
 var panel:SubViewport
 var folder:String
@@ -37,9 +36,14 @@ func _run()->void:
 	if duel==null or not duel is Node2D:return _fail("field must use skeletal figure")
 	if duel.skeleton.get_bone_count()!=11 or duel.parts.size()!=8 or v.sprite.visible:return _fail("actual separate rigid parts and 11 bones required")
 	if duel.heads[0].upper==duel.heads[1].upper or duel.heads[0].lower==duel.heads[1].lower:return _fail("mouth joints shared")
-	if _source(battle.cards.chomper.figure.texture)!=PORTRAIT:return _fail("actual seed card portrait")
+	var portrait:Texture2D=root.get_node("Library").plant_art("chomper_double")
+	var single:Texture2D=root.get_node("Library").plant_art("chomper")
+	if portrait.get_width()<=single.get_width() or portrait.get_height()!=single.get_height():return _fail("mirrored heads in preview")
+	if battle.cards.chomper.figure.texture!=portrait:return _fail("actual seed card portrait")
+	if duel.leaves.size()!=2 or duel.leaves[0].get_parent()!=duel.root_bone or duel.leaves[1].get_parent()!=duel.root_bone:return _fail("one shared leaf base")
+	if not is_equal_approx(duel.heads[0].mouth_tip,duel.heads[1].mouth_tip) or duel.heads[1].neck.transform.determinant()>=0.0:return _fail("symmetric mirrored heads")
 	battle._select("chomper")
-	if _source(battle.preview.texture)!=PORTRAIT:return _fail("actual mouse drag portrait")
+	if battle.preview.texture!=portrait:return _fail("actual mouse drag portrait")
 	battle._cancel()
 	var mat=load("res://scripts/ui/materials.gd")
 	if mat.emblem("passive",ID).resource_path!=BADGE:return _fail("real badge route")
@@ -55,7 +59,7 @@ func _run()->void:
 	if not await _capture("02-rear-mouth-bite.png"):return _fail("rear bite image")
 	world.advance(.3)
 	battle.art.update_views(.016)
-	if rear.head.scale.y<1.08 or front.head.scale.y>1.03:return _fail("rear only digest bulge")
+	if rear.head.scale.y<1.08 or front.head.scale.y>1.03 or not _holding(rear.head) or _holding(front.head):return _fail("rear only digest bulge")
 	if not await _capture("03-rear-digest.png"):return _fail("rear digest image")
 	var near_front:=_enemy(p,95)
 	battle.art.update_views(.016)
@@ -66,7 +70,7 @@ func _run()->void:
 	if not await _capture("04-front-bite-rear-digest.png"):return _fail("front bite image")
 	world.advance(.35)
 	battle.art.update_views(.016)
-	if front.head.scale.y<1.08 or rear.head.scale.y<1.08:return _fail("both digest bulge")
+	if front.head.scale.y<1.08 or rear.head.scale.y<1.08 or not _holding(front.head) or not _holding(rear.head):return _fail("both digest bulge")
 	if not await _capture("05-both-digest.png"):return _fail("both digest image")
 	p.destroy_by_enemy(world.now)
 	world.advance(.001)
@@ -81,8 +85,9 @@ func _run()->void:
 	await preload("res://tests/scene_cleanup.gd").finish(self, panel)
 	quit()
 
-func _source(texture:Texture2D)->String:
-	return texture.atlas.resource_path if texture is AtlasTexture else texture.resource_path
+func _holding(head:Bone2D)->bool:
+	var hand:=head.get_node_or_null("Mouthful") as Sprite2D
+	return hand!=null and hand.is_visible_in_tree()
 
 func _enemy(p:MintPlant,offset:float)->MintZombie:
 	var z:=world.add_zombie(p.cell.y,"normal",false)

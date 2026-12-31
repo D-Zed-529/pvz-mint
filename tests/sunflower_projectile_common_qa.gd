@@ -54,7 +54,7 @@ func eligibility() -> void:
 	for id: String in ["sharpshooter","pea_critical","piercing_pea","pea_pod","charge_shot","supersonic_pea","corn_harvest","star_flow","watermelon_attack_speed","fire_pea","eight_way_star"]:
 		ck(not r.can_offer_passive(id,c.passives[id].rarities[0]),"specific plant offers remain restricted "+id)
 	ck(c.passives[BARRAGE].description.contains("翼人") and c.passives.last_stand.description.contains(c.passives[BARRAGE].name) and c.passives.bloodlust.description.contains(c.passives[BARRAGE].name),"ability descriptions reflect role")
-	ck(load("res://scripts/campaign/boss_briefing.gd").BOSS_TIPS.winged.contains("瓜子"),"boss forecast includes seeds")
+	ck(load("res://scripts/campaign/boss_briefing.gd").BOSS_TIPS.winged.contains("空投"),"boss forecast describes flight mechanics")
 	ck(c.passives[BARRAGE].name in load("res://scripts/ui/seed_looks.gd").tooltip("sunflower",r),"seed-card tooltip displays trait")
 	var old_coins:=r.coins
 	ck(r.buy_offer(offer("bloodlust")) and r.coins==old_coins-50 and r.has_passive("bloodlust"),"actual shop acquisition and coins")

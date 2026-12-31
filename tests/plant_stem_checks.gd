@@ -10,7 +10,7 @@ func _initialize() -> void:
 func _run() -> void:
 	var run := MintRun.new(MintCatalog.from_baseline(), 367)
 	run.passives = {"split_pea":"white", "sunflower_seed_barrage":"gold",
-		"twin_sunflower":"blue", "gloom_shroom":"gold", "ice_pea":"blue"}
+		"twin_sunflower":"blue", "gloom_shroom":"gold", "sun_shroom":"white", "ice_pea":"blue"}
 	var battle := MintBattle.new(run)
 	battle.waves.next_regular_ms = 30000.0
 	battle.next_sky = 30000.0
@@ -36,6 +36,7 @@ func _run() -> void:
 	var shots := {}
 	var eater: MintZombie
 	for tick in 132:
+		if tick == 131: run.passives.erase("sun_shroom")
 		if tick == 18:
 			for row in 3:
 				var z := battle.add_zombie(row, "buckethead", false)
@@ -57,7 +58,10 @@ func _run() -> void:
 			var sprite: Sprite2D = view.sprite
 			if not rig.active or rig.head.get_parent() != rig.stem or rig.stem.get_parent() != rig.root_bone:
 				return _fail("broken chain")
-			if rig == first_shape: forms[p.art] = true
+			if rig == first_shape:
+				forms[p.art] = true
+				if sprite.material.get_shader_parameter("sun_cap") != run.has_passive("sun_shroom"):
+					return _fail("wrong sun cap on " + p.art)
 			root_error = maxf(root_error, rig.root_bone.global_position.distance_to(view.node.global_position))
 			for pin in [Vector2(0.26,0.9),Vector2(0.82,0.92)]:
 				if rig.skin(pin) != pin: return _fail("sliding leaf")

@@ -67,7 +67,10 @@ func _test_hud() -> void:
 	var lawn: Rect2 = view.projection.area(view.state.lawn.rect)
 	check(not wallet.intersects(lawn), "Wallet covers playable lawn")
 	check(not wallet.intersects(hud.bag_backdrop.get_global_rect()), "Wallet covers bag")
-	check(hud.wallet.delta_fx.position.x < 0, "Income labels land on top of the tools")
+	# Check the signed label itself. The wallet moved to the road with the drawer.
+	hud.wallet._burst(125)
+	var income: Label = hud.wallet.delta_fx.get_child(-1)
+	check(not income.get_global_rect().intersects(hud.bag_backdrop.get_global_rect()), "Income label overlaps tools")
 	var sun = view.state.suns[0]
 	var drop = view.art.peeks[sun.get_instance_id()]
 	check(drop.node.z_index > view.art.actors.z_index, "Sun is hidden under a plant")
@@ -76,6 +79,18 @@ func _test_hud() -> void:
 	view.state.now += 100
 	await create_timer(0.15).timeout
 	check(hud.clock.text == "剩 1 只" and not overlay.sizes, "Count includes an ally or corpse")
+	view.state.run.passives.last_stand = "gold"
+	view.state.waves.started_waves.append(1)
+	view._select("peashooter")
+	await process_frame
+	await process_frame
+	var strip: Label = hud.last_stand_note
+	check(strip.visible and "+200%" in strip.text and view.selected.is_empty(), "Missing seed lock feedback")
+	check(strip.get_global_rect().end.y <= lawn.position.y and not strip.get_global_rect().intersects(hud.forecast.get_global_rect()), "Seed lock covers lawn or forecast")
+	view.state.now += 1300.0
+	await process_frame
+	await process_frame
+	check(not strip.visible, "Seed lock did not dismiss")
 
 
 func _test_reward() -> void:
@@ -87,7 +102,7 @@ func _test_reward() -> void:
 		for frame in 2:
 			await process_frame
 		check(label.get_line_count() <= 2, "Reward overflow on " + id)
-		check(label.get_theme_font_size("font_size") == (16 if id == "double_pea" else 15),
+		check(label.get_theme_font_size("font_size") == 16,
 				"Incorrect label size on " + id)
 
 

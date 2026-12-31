@@ -71,11 +71,12 @@ func _save_cases(yards, battle) -> void:
 	var damaged := saved.duplicate(true)
 	damaged.battle.plants[0].cell = [2]
 	check(yards.write(1, damaged) != OK, "Truncated plant coordinate accepted")
-	for case_id in ["health", "outside", "duplicate", "subtile", "row", "mower", "wave",
+	for case_id in ["health", "bonus", "outside", "duplicate", "subtile", "row", "mower", "wave",
 			"cooldown", "passive", "active", "fractional_count", "tombstone"]:
 		var bad := saved.duplicate(true)
 		match case_id:
 			"health": bad.battle.plants[0].health = null
+			"bonus": bad.battle.plants[0].bonus_passives = [null]
 			"outside": bad.battle.plants[0].cell = [9, 5]
 			"duplicate": bad.battle.plants.append(bad.battle.plants[0].duplicate(true))
 			"subtile": bad.battle.plants[0].cell = [0.5, 1]
