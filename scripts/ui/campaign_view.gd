@@ -63,6 +63,9 @@ func _switch(node: Control, next: String) -> void:
 	# Preserve the full rendered page, including an outgoing battle's CanvasLayer.
 	var material := dissolve.material as ShaderMaterial
 	material.set_shader_parameter("reveal", 0.0)
+	# Shield the new shop until the last part of the previous scene is gone.
+	# The overlay stays above this layer, so pause and its controls still work.
+	dissolve.mouse_filter = Control.MOUSE_FILTER_STOP if next == "shop" else Control.MOUSE_FILTER_IGNORE
 	dissolve.texture = ImageTexture.create_from_image(previous)
 	dissolve.show()
 	dissolve_motion = dissolve.create_tween()
@@ -606,6 +609,7 @@ func _show_elite_intro() -> void:
 	var intro := ELITE_INTRO.new()
 	intro.name = "EliteIntro"
 	intro.elite_id = battle.elite_id
+	intro.sunflower_rate = battle.sunflower_rate()
 	intro.stage_number = run.level
 	intro.accepted.connect(_accept_elite_intro)
 	modal.add_child(intro)
@@ -815,7 +819,6 @@ func _end(won: bool) -> void:
 			var persist_endless := func() -> void:
 				var secs := floori(battle.now / 1000.0)
 				report.record_error = storage.settle_endless(slot, report.unlocked_achievements, secs, battle.endless_bosses_defeated) != OK
-				report.fertilizer_balance = int(storage.describe(slot).get("points", 0))
 				report.refresh_harvest()
 			persist_endless.call()
 			report.persist_requested.connect(persist_endless)
@@ -827,7 +830,6 @@ func _end(won: bool) -> void:
 			report.defeated_bosses.sort()
 			var persist := func() -> void:
 				report.record_error = storage.settle_run(slot, token, run.level, won, report.defeated_bosses, report.unlocked_achievements) != OK
-				report.fertilizer_balance = int(storage.describe(slot).get("points", 0))
 				report.refresh_harvest()
 			persist.call()
 			report.persist_requested.connect(persist)
@@ -847,6 +849,8 @@ func _start_endless() -> void:
 	battle = MintBattle.new(run, "", false, true)
 	battle.no_cooldown = dev_cooldown
 	_open_battle()
+	if run.has_passive("sunflower_seed_barrage"):
+		battle_view._notice("阴天叠加瓜子机关枪，向日葵产速为正常的 %d%%" % roundi(100 * battle.sunflower_rate()), 4000.0)
 
 func _restore(data: Dictionary) -> void:
 	if data.is_empty(): return
@@ -936,6 +940,8 @@ func _open_almanac() -> void:
 	if modal == null: return
 	var existing := modal.get_node_or_null("AlmanacOverlay")
 	if is_instance_valid(existing): return
+	var page: MintPausePage = modal.get_node_or_null("PausePage")
+	if page != null: page.tip.dismiss()
 	var overlay := MintAlmanacOverlay.new()
 	var earned := storage.achievements(slot) if entry_mode == "yards" else {}
 	var flags := MintBackyards.wisdom_flags(storage.load_yard(slot)) if entry_mode == "yards" else {}
@@ -1146,6 +1152,7 @@ func _developer() -> void:
 			for z in battle.zombies: z.life = 0
 			battle._collect_deaths()
 			battle.waves.finished = true
+			battle.collect_pending_sun()
 			battle.done = true
 			_close_overlay()
 			_begin_settlement(), Vector2(214, 43))
@@ -1325,6 +1332,9 @@ func _developer_zombies() -> void:
 		battle_view._notice("左键放置 %d 个%s · 右键取消" % [amount, entry.name]))
 
 func _input(event: InputEvent) -> void:
+	if mode == "shop" and modal == null and dissolve.visible and event.is_action_pressed("ui_accept"):
+		get_viewport().set_input_as_handled()
+		return
 	if not event is InputEventKey or not event.pressed or event.echo: return
 	if (elite_intro_active or boss_intro_active) and (event.keycode == KEY_ESCAPE or
 		(event.keycode == KEY_K and event.ctrl_pressed)):

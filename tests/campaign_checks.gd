@@ -77,4 +77,5 @@ func _test() -> void:
 	await create_timer(0.08).timeout
 	_expect(current_scene != null and current_scene.scene_file_path == "res://scenes/title.tscn", "胜利结算可以回到标题")
 	if errors == 0: print("PASS: 选档、编队、奇偶关、奖励、商店、暂停保存、续档、10/30关转场")
+	await preload("res://tests/scene_cleanup.gd").finish(self, current_scene)
 	quit(1 if errors else 0)

@@ -15,7 +15,15 @@ func _init(campaign: MintRun, restored: Dictionary = {}) -> void:
 	else:
 		offers = restored
 
+func has_offer(offer: Dictionary) -> bool:
+	# Equal copies, even of a locked listing, are stale after a refresh.
+	var shelf := "items" if offer.get("kind") == "item" else "passives"
+	for current: Dictionary in offers.get(shelf, []):
+		if is_same(offer, current): return true
+	return false
+
 func buy(offer: Dictionary) -> bool:
+	if not has_offer(offer): return false
 	if not run.buy_offer(offer): return false
 	offer.sold = true
 	if offer.kind == "passive":

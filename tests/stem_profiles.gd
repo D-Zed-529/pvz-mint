@@ -50,8 +50,8 @@ func _test() -> void:
 	var gap := 0.0
 	var shots := []
 	var damage := []
-	world.projectile_contact.connect(func(kind,element,_at,_direction,_small): shots.append([kind,element,world.now]))
-	world.corn_landed.connect(func(variant,_at,_row,_target): shots.append([variant,world.now]))
+	world.projectile_contact.connect(func(kind,element,_at,_direction,_small): shots.append([kind,element,stage.state.now]))
+	world.corn_landed.connect(func(variant,_at,_row,_target): shots.append([variant,stage.state.now]))
 	for frame in 51:
 		if frame == 18:
 			for row in 4:
@@ -71,23 +71,25 @@ func _test() -> void:
 				leaves.append(_leaf(spr.texture))
 				if absf(leaves[i].x-0.5) < 0.05: return _fail("no opaque leaf")
 			var bent: bool = v.has("pea_body") and spr.material == v.pea_body
+			var crown: Vector4 = spr.material.get_shader_parameter("crown_pose") if bent else Vector4.ZERO
 			var kick: Vector4 = spr.material.get_shader_parameter("bend") if bent else Vector4.ZERO
 			if not baseline and not bent: return _fail("missing shared stem")
 			var limb: Vector4 = spr.material.get_shader_parameter("stem_limb") if scoop and bent else Vector4.ZERO
 			if scoop and plants[i].id == "corn_thrower":
 				var cup := Vector2(0.16,0.17)
-				var rest := MintPeaMotion.port(cup,kick,true)
-				var moved_tip := MintPeaMotion.port(cup,kick,true,limb)
+				var rest := MintPeaMotion.port(cup,kick,true,Vector4.ZERO,crown)
+				var moved_tip := MintPeaMotion.port(cup,kick,true,limb,crown)
 				tip_peak = maxf(tip_peak, (moved_tip - rest).length())
 			elif limb != Vector4.ZERO: return _fail("other stems get no local scoop motion")
 			var uv: Vector2 = leaves[i]
-			var moved := MintPeaMotion.port(uv,kick,bool(spr.material.get_shader_parameter("forked")), limb) if bent else uv
+			var moved := MintPeaMotion.port(uv,kick,bool(spr.material.get_shader_parameter("forked")), limb, crown) if bent else uv
 			var size := spr.texture.get_size()
 			var shown := spr.to_global((moved-Vector2(0.5,0.5))*size)
 			var at_rest: Vector2 = v.node.to_global((uv-Vector2(0.5,1.0))*size*spr.scale)
 			if frame >= 8: roots[i] = maxf(roots[i],shown.distance_to(at_rest))
 			if i >= 4:
 				waves.append(kick.w)
+				if v.mint_rim.material.get_shader_parameter("crown_pose") != crown: return _fail("detached crown")
 				if v.mint_rim.material.get_shader_parameter("bend") != kick: return _fail("detached ward")
 				if scoop and v.mint_rim.material.get_shader_parameter("stem_limb") != limb: return _fail("ward split from the scoop")
 			if frame == 20:
@@ -118,6 +120,7 @@ func _test() -> void:
 	if not baseline and (roots.max() > 0.05 or gap < 0.015 or hits[3] > 0.0001 or hits.slice(0,3).min() < 0.018):
 		return _fail("anchor, phase, absorption or hit response")
 	print("PASS: living mixed plants, real bites, mint, pumpkin, launch, pause and recovery")
+	await preload("res://tests/scene_cleanup.gd").finish(self, stage)
 	quit()
 
 func _fail(reason: String) -> void:

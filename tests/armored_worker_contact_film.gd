@@ -10,7 +10,7 @@ func _run() -> void:
 		Engine.max_fps = 72
 		Engine.time_scale = 1.5
 	var args := OS.get_cmdline_user_args()
-	folder = args[0]
+	folder = args[0] if not args.is_empty() else "user://"
 	var small := args.has("small")
 	root.mode = Window.MODE_WINDOWED
 	root.size = Vector2i(800, 480) if small else Vector2i(1200, 720)
@@ -69,7 +69,7 @@ func _run() -> void:
 		if not is_equal_approx(nuts[i].max_health - nuts[i].health, enemies[i].bite):
 			return _fail("same bite damage as the original")
 		var walker: MintWalkerVisual = art.peeks[enemies[i].get_instance_id()].rig
-		if walker.street.global_transform.x.x >= 0.0 or not walker.street.has_fitted_crown() or walker.gear.visible or walker.hand_item.visible or not walker.street.family.carries_pick:
+		if walker.street.global_transform.x.x >= 0.0 or not walker.street.has_fitted_crown() or walker.gear.visible or walker.hand_item.visible or not walker.street.puppet.pick_sp.is_visible_in_tree():
 			return _fail("whole right-facing portrait holds the tool and fits the helmet")
 		var cap := walker.gear
 		if (cap.global_transform * cap.get_rect()).position.y < 0.0:
@@ -97,7 +97,7 @@ func _run() -> void:
 	var kept_view: Dictionary=art.peeks[staying.get_instance_id()]
 	var kept: MintWalkerVisual=kept_view.rig
 	model.hit(staying, staying.life+1.0,"pea")
-	if not await _until(func() -> bool: return kept.street.fall_hands.size()==2 and not kept.street.picking):
+	if not await _until(func() -> bool: return kept.street.falling() and kept.street.puppet.fall_pick_released and not kept.street.picking):
 		return _fail("defeat stays on the last live skeleton and drops exactly its original tool")
 	if kept_view.sprite.visible or kept.scale.x>=0.0 or kept.street.visual_crown!=staying.id+"_damaged" or not await _capture("armor-worn-grounded"):
 		return _fail("right-facing damaged crown at rest: sprite=%s x=%s outfit=%s kind=%s" % [kept_view.sprite.visible,kept.scale.x,kept.street.visual_crown,kept_view.defeat_kind])
@@ -113,7 +113,7 @@ func _run() -> void:
 	if not await _capture("armor-shed"): return _fail("helmet departure and uncovered head")
 	var bare_view: Dictionary=art.peeks[shedding.get_instance_id()]
 	model.hit(shedding,shedding.life+1.0,"pea")
-	if not await _until(func() -> bool: return bare.street.fall_hands.size()==2 and not bare.street.picking):
+	if not await _until(func() -> bool: return bare.street.falling() and bare.street.puppet.fall_pick_released and not bare.street.picking):
 		return _fail("bare defeat uses the real street rig")
 	if bare_view.sprite.visible or bare.street.has_fitted_crown():
 		return _fail("defeated bare worker never restores a helmet or old sprite")
@@ -128,6 +128,7 @@ func _run() -> void:
 	if model.zombies_defeated != 2 or run.coins != base_coins + staying.coin + shedding.coin:
 		return _fail("both actual kills credit the old rewards exactly once")
 	print("PASS: natural armored approaches, unchanged bites, whole and worn integrated cels, clean leftwards chips, last visible outfit at defeat, bare defeat and pause")
+	await preload("res://tests/scene_cleanup.gd").finish(self, view)
 	quit()
 
 func _both_poses(art, enemies: Array[MintZombie], variant: String, phase: int) -> bool:
@@ -136,12 +137,12 @@ func _both_poses(art, enemies: Array[MintZombie], variant: String, phase: int) -
 		if not z.attacking or rig.active_gear != z.id + variant: return false
 		if rig.street == null or not rig.street.visible or rig.street.visual_crown != rig.active_gear or rig.gear.visible: return false
 		var body := rig.street
-		var painted := body.family
-		if painted == null or not painted.carries_pick or rig.hand_item.visible: return false
-		if painted.atlas_index != MintWalkerVisual.FamilyArt.outfit_index(true, rig.active_gear): return false
+		var painted := body.puppet
+		if painted == null or not painted.pick_sp.is_visible_in_tree() or rig.hand_item.visible: return false
+		if painted.crown_key != rig.active_gear or painted.hat_sp.get_parent() != painted.head_bone: return false
 		if phase == 1:
-			if painted.jaw_cel != 2 or z.last_bite <= 0.0: return false
-		elif painted.feeding_frame not in [13,14,15,16,17] or body.leaf.visible: return false
+			if painted.head_sp.texture != MintWalkerPuppetRig.TEX_HEAD_CLOSED or body.meal.clench < 0.9 or z.visual_bite_count < (1 if variant.is_empty() else 2) or z.visual_bite_at != z.last_bite: return false
+		elif body.meal.lift > 0.05 or body.leaf.visible: return false
 	return true
 
 func _until(predicate: Callable) -> bool:

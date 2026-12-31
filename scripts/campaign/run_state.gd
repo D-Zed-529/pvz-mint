@@ -14,6 +14,7 @@ var migration_in_pool := true
 var vault_party_in_pool := true
 var mystery_trade_anchor := 11
 var battle_speed := 1.0
+var tools_folded := false
 var in_endless := false
 
 var catalog: MintCatalog
@@ -90,6 +91,7 @@ func reset() -> void:
 	vault_party_in_pool = true
 	mystery_trade_anchor = 11
 	battle_speed = 1.0
+	tools_folded = false
 	in_endless = false
 	plant_loadout = catalog.tuning.DEFAULT_PLANT_LOADOUT.duplicate()
 	initial_loadout = plant_loadout.duplicate()
@@ -434,10 +436,20 @@ func toggle_shop_lock(offer: Dictionary) -> bool:
 	locked_shop_offers.append(locked)
 	return true
 
+static func valid_offer_price(offer: Dictionary) -> bool:
+	# Zero is legal for a free listing. Shop currency has no fractions.
+	if not offer.has("price"): return false
+	for key in ["price", "base_price"]:
+		if not offer.has(key): continue
+		var amount: Variant = offer[key]
+		if not (amount is int or amount is float) or not is_finite(amount) or amount < 0 or floor(amount) != amount:
+			return false
+	return true
+
 func _valid_shop_lock(locked: Dictionary) -> bool:
 	if _alloy_overrides_offer(locked): return false
 	var kind: String = str(locked.get("kind", ""))
-	if kind not in ["item", "passive"] or not locked.has("price"): return false
+	if kind not in ["item", "passive"] or not valid_offer_price(locked): return false
 	var definitions := catalog.passives if kind == "passive" else catalog.items
 	var id: String = str(locked.get("id", ""))
 	if not definitions.has(id) or locked.get("rarity", "") not in definitions[id].rarities: return false
@@ -520,6 +532,7 @@ func shop_purchase_price(offer: Dictionary) -> int:
 	return 0 if has_passive("free_purchase") else int(offer.price)
 
 func shop_purchase_block(offer: Dictionary) -> String:
+	if not valid_offer_price(offer): return "价格异常"
 	if _alloy_overrides_offer(offer): return "已被合金西瓜覆盖"
 	if offer.get("sold", false):
 		return "已售出"
@@ -610,7 +623,7 @@ func to_dict() -> Dictionary:
 		"elite_intro_seen": elite_intro_seen,
 		"elite_levels_seen": elite_levels_seen.duplicate(),
 		"fate_intro_seen": fate_intro_seen, "fate_in_pool": fate_in_pool, "migration_in_pool": migration_in_pool, "vault_party_in_pool": vault_party_in_pool,
-		"mystery_trade_anchor": mystery_trade_anchor, "battle_speed": battle_speed,
+		"mystery_trade_anchor": mystery_trade_anchor, "battle_speed": battle_speed, "tools_folded": tools_folded,
 		"invested_coins": invested_coins, "boss_order": boss_order.duplicate(),
 		"shop_refresh_count": shop_refresh_count, "free_refreshes": free_refreshes,
 		"free_purchases": free_purchases, "free_purchase_max": int(passive_value("free_purchase")),
@@ -634,6 +647,7 @@ func load_dict(data: Dictionary) -> void:
 	migration_in_pool = bool(data.get("migration_in_pool", false))
 	vault_party_in_pool = bool(data.get("vault_party_in_pool", false))
 	mystery_trade_anchor = clampi(int(data.get("mystery_trade_anchor", 11)), 11, 31)
+	tools_folded = bool(data.get("tools_folded", false))
 	var saved_speed := float(data.get("battle_speed", 1.0))
 	battle_speed = saved_speed if saved_speed in [1.0, 1.5, 2.0] else 1.0
 	boss_intros_seen.clear()

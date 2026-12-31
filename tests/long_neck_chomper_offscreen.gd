@@ -83,10 +83,15 @@ func _run()->void:
 	rig=record.double_chomper_rig
 	anchor=record.node.position
 	if rig.skeleton.get_bone_count()!=9:return _fail("actual dual skeleton")
+	var leaves:Sprite2D=record.pair_root
+	for part in rig.parts:
+		if part.texture==leaves.texture:return _fail("duplicate base during dual extension")
 	for frame in range(1,27):
 		world.advance(1.0/60.0)
 		battle.art.update_views(1.0/60.0)
-		if record.node.position.distance_to(anchor)>0.1:return _fail("dual root moved")
+		if record.node.position.distance_to(anchor)>0.1 or not leaves.is_visible_in_tree() or leaves.position.x!=0.0:return _fail("dual root moved")
+		for h in rig.heads:
+			if not leaves.get_rect().has_point(leaves.to_local(h.neck.global_position)):return _fail("extension detached from shared base")
 		if frame in [6,10,14,17,23,26]:
 			if not await _capture("dual-%02d-%dms.png"%[frame,roundi(frame*1000.0/60.0)]):return _fail("dual continuous frame")
 		if frame==10 and (not rig.heads[0].extended[0].visible or not rig.heads[1].extended[0].visible):return _fail("two connected extended stems required")
@@ -111,6 +116,7 @@ func _run()->void:
 			if not await _capture("revived-gray-pressure-200ms.png"):return _fail("gray long stems")
 		if frame==26 and (front_hits.size()!=3 or rear_hits.size()!=3 or world.zombies_defeated!=0):return _fail("true non-consumption long bite")
 	print("PASS actual GPU grounded one/two head skeletons, same-frame outbound contact, connected stretching stems, 3+6 targets, gray long-neck pressure; return untouched")
+	await preload("res://tests/scene_cleanup.gd").finish(self, panel)
 	quit()
 
 func _enemy(p:MintPlant,offset:float,kind:String)->void:

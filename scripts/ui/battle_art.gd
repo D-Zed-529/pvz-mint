@@ -14,10 +14,11 @@ const MELON_ELEMENT := preload("res://scripts/ui/melon_element_art.gd")
 const MELON_FRAME := Vector2(460, 398)
 const MELON_LAUNCH := Vector2(0.280919, 0.112728)
 const MELON_RELEASE_MS := 4000.0 / 60.0
-const MELON_FLIGHT_SPAN := 46.8
 const MELON_BODY_SCALE := 1.24
 const MELON_HELD_RATIO := 0.31
+const LobPath := preload("res://scripts/ui/lob_path.gd")
 const MelonCrack := preload("res://scripts/ui/watermelon_crack_fx.gd")
+const MELON_FLIGHT_SPAN := MelonCrack.FRUIT_SPAN
 const EFFECTS = "res://assets/effects/"
 const PLANTS = "res://assets/portraits_v2/plants/"
 const ZOMBIES = "res://assets/portraits_v2/zombies/"
@@ -31,6 +32,7 @@ const HAMMER_FALL_MS := 170.0
 const HAMMER_CONTACT_MS := 108.0
 const HAMMER_RECOVER_MS := 308.0
 const Elements := preload("res://scripts/ui/element_signals.gd")
+const StemRig := preload("res://scripts/ui/plant_stem_rig.gd")
 const PlantSpring := preload("res://scripts/ui/plant_spring.gd")
 const DoubleChomper := preload("res://scripts/ui/double_chomper_rig.gd")
 const PlantPigment := preload("res://scripts/ui/plant_pigment.gd")
@@ -61,6 +63,8 @@ const BOSS_HP_FRAME := preload("res://assets/combat/boss_hp_frame.svg")
 const CROWD_BAR_Z := 113
 var crowd_bars: Array[Rect2] = []
 var crowd_last_frame := false
+var seed_counts := PackedInt32Array()
+var seed_limits := PackedFloat32Array()
 
 var model: MintBattle
 var projection: MintLawnProjection
@@ -85,7 +89,6 @@ var lane_payloads: MintLanePayloads
 var plant_lifecycle: MintPlantLifecycle
 var cut_textures := {}
 var dance_cues := {}
-var chomp_cues := {}
 var hammer_cues := {}
 var swallowed: Array[Dictionary] = []
 var retired_plants: Array[Dictionary] = []
@@ -172,7 +175,7 @@ func _finish_figure(sprite: Sprite2D, strength: float) -> void:
 	if not BossFinish.ink(sprite, sprite.texture, strength): _flash(sprite, strength)
 
 const TOMBSTONE_ART := preload("res://assets/combat/tombstone_painted.png")
-const COIN_DROP_ART := preload("res://assets/effects/coin.png")
+const COIN_DROP_ART := preload("res://assets/combat/orchard_token.tres")
 var tombstone_nodes: Dictionary = {}
 var rise_cues: Dictionary = {}
 var coin_pops: Array[Dictionary] = []
@@ -197,7 +200,6 @@ func connect_model(battle: MintBattle, camera: MintLawnProjection) -> void:
 	model.zombie_defeated.connect(_mark_defeat)
 	model.effect.connect(effect)
 	model.coin_credited.connect(_on_coin_credited)
-	model.plant_fired.connect(fire_sway)
 	model.plant_release.connect(plant_launch.record)
 	model.plant_placed.connect(_on_plant_placed)
 	model.shroom_evolved.connect(_on_shroom_evolved)
@@ -211,6 +213,7 @@ func connect_model(battle: MintBattle, camera: MintLawnProjection) -> void:
 	model.rear_chomper_pressure.connect(_rear_chomper_pressure)
 	model.projectile_contact.connect(_projectile_contact)
 	model.status_spread.connect(_status_spread)
+	model.lob_launched.connect(_lob_launched)
 	model.lob_contact.connect(_lob_contact)
 	model.plant_impact.connect(_plant_impact)
 	model.pepper_sweep.connect(_on_pepper_sweep)
@@ -292,7 +295,7 @@ func _anchor_for(actor: Object, health: bool) -> Dictionary:
 			shadow.texture = SHADOW
 			shadows.add_child(shadow)
 		peeks[key] = {"node": anchor, "sprite": sprite, "path": "", "meter": meter,
-			"recoil": 0.0, "overlay": null, "shadow": shadow, "rig": null,
+			"overlay": null, "shadow": shadow, "rig": null,
 			"enemy": false, "distance": 0.0, "last_x": NAN, "hit_mark": 0.0}
 	return peeks[key]
 
@@ -304,6 +307,11 @@ func _view_for(actor: Object, path: String, extent: Vector2, health: bool = fals
 		view.sprite.texture = displayed if displayed != null else sprite_asset(path)
 	view.sprite.scale = Vector2.ONE * minf(extent.x / view.sprite.texture.get_width(), extent.y / view.sprite.texture.get_height())
 	return view
+
+func _pair_half_size() -> Vector2:
+	var single := _trimmed(PLANTS + "chomper").get_size()
+	var box := plant_extent("chomper", "chomper")
+	return single * minf(box.x / single.x, box.y / single.y) * MintPlantCombatArt.PAIR_SCALE
 
 func plant_extent(id: String, portrait: String) -> Vector2:
 	var extent := Vector2(83, 82)
@@ -321,7 +329,9 @@ func plant_extent(id: String, portrait: String) -> Vector2:
 	elif id == MintPlant.AIR_BARRIER_KIND: extent = Vector2(76, 128)
 	elif portrait.begins_with("wallnut_tall"): extent = Vector2(81, 120)
 	elif portrait.begins_with("peashooter_threepeater"): extent.x = 92
-	elif portrait == "chomper_double": extent = Vector2(94,86)
+	elif portrait == "chomper_double":
+		var size := _pair_half_size()
+		return Vector2(size.x * (1.0 + MintPlantCombatArt.PAIR_SPACING), size.y)
 	elif portrait == "sunflower_twin_barrage": extent = Vector2(88, 84)
 	elif portrait == "sunflower_barrage": extent = Vector2(84, 85)
 	extent.x = minf(extent.x, projection.cell_size().x - 4.0)
@@ -331,8 +341,6 @@ func update_views(delta: float) -> void:
 	current.clear()
 	for id: int in dance_cues.keys():
 		if model.now >= dance_cues[id]: dance_cues.erase(id)
-	for id: int in chomp_cues.keys():
-		if model.now - float(chomp_cues[id].at) >= 245.0: chomp_cues.erase(id)
 	for id: int in hammer_cues.keys():
 		if model.now - float(hammer_cues[id].at) >= HAMMER_RECOVER_MS: hammer_cues.erase(id)
 	_update_mower_views()
@@ -372,7 +380,6 @@ func update_views(delta: float) -> void:
 		var stem := MintPeaMotion.profile(p)
 		var rooted_stem := not stem.is_empty()
 		var sway := 0.0 if rooted_stem else sin((model.now + p.cell.x * 156 + p.cell.y * 217) * 0.003) * 0.035
-		view.recoil = move_toward(view.recoil, 0.0, delta * 38.0)
 		node.position = projection.point(base)
 		var fire_age := model.now - p.last_shot if (p.id == "sunflower" and p.last_shot >= 0.0 and portrait.ends_with("_barrage")) else -1.0
 		var spitting := fire_age >= 0.0 and fire_age < 138.0 and ResourceLoader.exists(PLANTS + portrait + "_fire.png")
@@ -402,25 +409,14 @@ func update_views(delta: float) -> void:
 			if ev_age >= 0.0 and ev_age < 260.0:
 				var eu := 1.0 - ev_age / 260.0
 				sprite.scale *= Vector2(1.0 + sin(eu * TAU) * 0.16 * eu, 1.0 - sin(eu * TAU) * 0.18 * eu)
-			if p.shroom_stage >= 4 and p.last_shot >= 0.0:
-				var gl_age := model.now - p.last_shot
-				if gl_age >= 0.0 and gl_age < 220.0:
-					var gp := sin((gl_age / 220.0) * PI)
-					sprite.scale *= Vector2(1.0 + 0.12 * gp, 1.0 - 0.08 * gp)
-		var spit_x := 0.0
-		var spit_rot := 0.0
-		if fire_age >= 0.0 and fire_age < 185.0:
-			if fire_age < 46.0:
-				var f := sin((fire_age / 46.0) * PI)
-				sprite.scale *= Vector2(1.0 + 0.078 * f, 1.0 - 0.068 * f)
-				spit_x = 3.8 * f
-				spit_rot = 0.045 * f
-			else:
-				var u := (fire_age - 46.0) / 139.0
-				var k := sin(u * PI) * (1.0 - u)
-				sprite.scale *= Vector2(1.0 - 0.056 * k, 1.0 + 0.052 * k)
-				spit_x = -2.5 * k
-				spit_rot = -0.048 * k
+		var stem_roll := Vector4.ZERO
+		var swell := 1.0
+		if p.id == "coffee_shroom" and p.shroom_stage >= 4:
+			var puff := clampf((model.now - p.last_shot) / 220.0, 0.0, 1.0)
+			swell += 0.078 * sin(puff * PI)
+		elif fire_age >= 0.0 and fire_age < 185.0:
+			swell += 0.043 * sin(PI * minf(1.0, fire_age / 70.0))
+			swell -= 0.024 * sin(PI * maxf(0.0, (fire_age - 70.0) / 115.0))
 		var stem_bend := Vector4.ZERO
 		var stem_limb := Vector4.ZERO
 		var spring := Vector3.ZERO
@@ -432,8 +428,8 @@ func update_views(delta: float) -> void:
 		if spring != Vector3.ZERO:
 			sprite.scale *= Vector2(1.0+spring.x,1.0+spring.y)
 			sway += spring.z
-		sprite.rotation = (0.0 if rooted_stem else sway) + spit_rot
-		sprite.position = Vector2(float(view.recoil) + spit_x, -sprite.texture.get_height() * sprite.scale.y * 0.5)
+		sprite.rotation = sway
+		sprite.position = Vector2(0.0, -sprite.texture.get_height() * sprite.scale.y * 0.5)
 		# Rotate about the soil contact, not the image center. Bloom and bite
 		# cels supply their own painted root below and still take precedence.
 		if p.id == "watermelon":
@@ -455,7 +451,7 @@ func update_views(delta: float) -> void:
 		elif p.id == "chomper":
 			var dual := portrait == "chomper_double"
 			var stretching := not p.front_chomp_sweep.is_empty() or not p.rear_chomp_sweep.is_empty()
-			if (dual or stretching) and DoubleChomper.available():
+			if stretching and DoubleChomper.available():
 				if not view.has("double_chomper_rig") or view.get("chomper_rig_dual",false)!=dual:
 					if view.has("double_chomper_rig"):
 						view.double_chomper_rig.queue_free()
@@ -463,17 +459,17 @@ func update_views(delta: float) -> void:
 							if str(key).begins_with("double_rim_"): view.erase(key)
 					var rig := DoubleChomper.new()
 					node.add_child(rig)
-					rig.build(p_size,dual)
+					if dual: node.move_child(rig, 0) # Curve ends tuck behind the leaf cluster.
+					var gap := _pair_half_size().x * MintPlantCombatArt.PAIR_SPACING if dual else 0.0
+					rig.build(plant_extent("chomper", "chomper"), dual, gap)
 					view["double_chomper_rig"] = rig
 					view["chomper_rig_dual"] = dual
 				view.double_chomper_rig.show()
 				sprite.hide()
 			else:
 				if view.has("double_chomper_rig"): view.double_chomper_rig.hide()
-				sprite.show()
-				if view.get("long_chomp_active",false): chomp_cues.erase(p.get_instance_id())
-				_chomper_pose(p, sprite, p_size)
-			view["long_chomp_active"] = stretching
+				sprite.visible = not dual
+				if not dual: _chomper_pose(p, sprite, p_size)
 		elif p.id == "sunflower":
 			rooted_stem = not _sunflower_pose(p, view, p_size) and rooted_stem
 		elif p.id == "cherry_bomb" and p.state == "second_blast":
@@ -494,7 +490,9 @@ func update_views(delta: float) -> void:
 			var silhouette := (actors.transform * node.transform * sprite.transform) * sprite.get_rect()
 			silhouette.size.y *= 0.70
 			crowns.append(silhouette)
-		_shadow_at(view.shadow, node.position, Vector2(58 if p.id == "wallnut" else 51, 17), jump)
+		var shadow_width := 58.0 if p.id == "wallnut" else 51.0
+		if portrait == "chomper_double": shadow_width = MintPlantCombatArt.PAIR_ROOT_WIDTH
+		_shadow_at(view.shadow, node.position, Vector2(shadow_width, 17), jump)
 		if p.id == "squash": view.shadow.visible = sprite.visible
 		var glow := 0.30 if model.now < p.hit_until else 0.0
 		var color_kind := MintSeedLooks.element(p.id, model.run)
@@ -503,11 +501,28 @@ func update_views(delta: float) -> void:
 			elif "fire_pea" in p.bonus_passives: color_kind = "fire"
 			elif "ice_pea" in p.bonus_passives: color_kind = "ice"
 		var split_stem := bool(stem.get("forked",false)) or (p.id == "peashooter" and portrait.ends_with("_split"))
+		var stem_rig: StemRig = view.get("stem_rig")
+		if stem_rig != null: stem_rig.active = rooted_stem
 		if rooted_stem:
-			stem_bend = MintPeaMotion.sample(p,stem,view,model.now,float(model.t.HIT_FLASH_DURATION))
-			stem_limb = MintPeaMotion.limb_profile(stem, model.now - p.last_shot)
+			if stem_rig == null:
+				stem_rig = StemRig.new()
+				stem_rig.build(sprite, p.id == "corn_thrower")
+				view["stem_rig"] = stem_rig
+			var motion := MintPeaMotion.sample(p, stem, view, model.now, float(model.t.HIT_FLASH_DURATION))
+			stem_rig.pose(sprite, stem, motion, split_stem, MintPeaMotion.nod(p, stem, motion, model.now),
+				MintPeaMotion.limb_profile(stem, model.now - p.last_shot), swell)
+			stem_bend = stem_rig.bend
+			stem_limb = stem_rig.limb
+			stem_roll = stem_rig.roll
 			MintPeaMotion.paint(sprite, view, stem_bend, split_stem, glow,
-				PlantPigment.profile(portrait), PlantPigment.details(portrait), stem_limb, MintSeedLooks.pea_color_index(color_kind) if p.id == "peashooter" else 0)
+				PlantPigment.profile(portrait), PlantPigment.details(portrait), stem_limb, MintSeedLooks.pea_color_index(color_kind) if p.id == "peashooter" else 0, stem_roll, model.now)
+			if p.id == "coffee_shroom":
+				var sunny := model.run.has_passive("sun_shroom")
+				if view.get("sun_cap", false) != sunny:
+					view.pea_body.set_shader_parameter("sun_cap", sunny)
+					view["sun_cap"] = sunny
+		elif p.id == "chomper" and p.state == "swallowing" and sprite.texture == MintPlantCombatArt.chomp_pose(3):
+			_gulp_material(p, sprite, view, glow, p.ready_at)
 		elif p.id == "potato_mine" and p.ready_at - model.now < 600.0:
 			_mine_rise(view, sprite, p.ready_at - model.now, glow)
 		elif color_kind.is_empty(): _flash(sprite, glow)
@@ -515,6 +530,13 @@ func update_views(delta: float) -> void:
 			var finish := MintSeedLooks.finish(color_kind, glow, p.id == "watermelon", p.id == "starfruit")
 			if sprite.material != finish: sprite.material = finish
 		if p.immortality_used: _revival_finish(sprite, view)
+		if portrait == "chomper_double":
+			_chomper_pair(p, view, sway, jump, glow, settle)
+		elif view.has("pair"):
+			view.pair_root.hide()
+			for side in view.pair:
+				side.foot.hide()
+				side.stem.hide()
 		if view.has("double_chomper_rig") and view.double_chomper_rig.visible:
 			view.double_chomper_rig.update_pose(p, model.now, float(model.t.CHOMPER_SWALLOW_DURATION), sprite.material, float(model.t.HIT_FLASH_DURATION), jump, projection.stretch.x)
 		view.meter.visible = (p.health < p.max_health or p.shield > 0.0) and p.state != "second_blast"
@@ -524,14 +546,14 @@ func update_views(delta: float) -> void:
 		_hypno_plant_aura(view, p)
 		_sync_latte_heal_fx(view, p)
 		var protected_for := p.mint_until - model.now
-		_mint_rim(view, "mint_rim", sprite, 0.0 if not sprite.visible else protected_for, stem_bend, split_stem, stem_limb, p.immortality_used)
+		_mint_rim(view, "mint_rim", sprite, 0.0 if not sprite.visible else protected_for, stem_bend, split_stem, stem_limb, p.immortality_used, stem_roll)
 		if view.has("double_chomper_rig"):
 			var dual = view.double_chomper_rig
 			for part_index in dual.parts.size():
 				_mint_rim(view, "double_rim_%d" % part_index, dual.parts[part_index], protected_for if dual.visible else 0.0, Vector4.ZERO, false, Vector4.ZERO, p.immortality_used)
 		if view.overlay != null:
 			_mint_rim(view, "mint_shell_rim", view.overlay, protected_for if (p.has_pumpkin_shell and p.shield > 0.0) else 0.0, Vector4.ZERO, false, Vector4.ZERO, p.immortality_used)
-		plant_launch.follow(p, portrait, sprite, stem_bend)
+		plant_launch.follow(p, portrait, sprite, stem_rig)
 	plant_launch.end_frame()
 	_sync_tombstones()
 	_sync_coin_pops(delta)
@@ -542,6 +564,13 @@ func update_views(delta: float) -> void:
 			var big: Dictionary = peeks[z.get_instance_id()]
 			if big.node.visible and big.meter.visible: crowd_bars.append(big.meter.get_global_rect())
 	if crowd_last_frame or not crowd_bars.is_empty(): _separate_foot_meters()
+	var barrage := _measure_barrage()
+	var star_density := 0.0
+	if model.projectiles.size() > 12:
+		var flying_stars := 0
+		for shot: MintProjectile in model.projectiles:
+			if shot.type == "star" and shot.orbit_owner == null: flying_stars += 1
+		star_density = smoothstep(12.0, 44.0, flying_stars)
 	var clustered := model.run.has_passive("threepeater") and model.run.has_passive("gatling_pea")
 	for p in model.projectiles:
 		if p.type == "pea":
@@ -555,12 +584,30 @@ func update_views(delta: float) -> void:
 		view.node.position = projection.point(p.position)
 		view.node.z_index = 80
 		view.sprite.flip_h = p.heading < 0
+		if p.type in ["spore_small", "spore_long", "sunflower_seed"]:
+			var port: Vector3 = plant_launch.muzzles.get(p.get_instance_id(), Vector3.ZERO)
+			if port.z > 0.0:
+				view.node.position = MintPlantLaunch.depart(view.node.position, port, p.heading)
+				if p.type != "sunflower_seed": view.sprite.scale *= 1.0 - 0.45 * port.z
+			if p.type == "sunflower_seed":
+				var veil := _seed_cover(p) * (1.0 - port.z) if barrage else 0.0
+				view.sprite.modulate.a = 1.0 - 0.48 * veil
 		if p.type == "star":
 			view.sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 			var tip: Vector3 = plant_launch.star_tips.get(p.get_instance_id(), Vector3.ZERO)
 			if tip.z > 0.0:
 				view.node.position = view.node.position.lerp(Vector2(tip.x, tip.y), tip.z)
 				view.sprite.scale *= 1.0 - 0.60 * tip.z
+			# Keep dense crossfire legible without blanketing friendly faces.
+			# Do not fade the owner's orbit or the initial tip flash.
+			view.sprite.modulate.a = 1.0
+			if star_density > 0.0 and p.orbit_owner == null:
+				var weight := star_density * (1.0 - tip.z)
+				var plant: MintPlant = model.plants.get(model.lawn.cell_at(p.position))
+				if plant != null:
+					var distance := p.position.distance_to(plant.bounds.get_center())
+					view.sprite.modulate.a -= weight * 0.60 * (1.0 - smoothstep(16.0, 45.0, distance))
+				if not p.small_star: view.sprite.scale *= 1.0 - weight * 0.20
 			var spin := model.now * 0.0046
 			var angle := p.velocity.angle() if p.orbit_owner == null else p.orbit_angle + PI * 0.5
 			view.sprite.rotation = angle + sin(spin) * 0.10 if p.element == "fire" else spin + angle
@@ -602,14 +649,21 @@ func update_views(delta: float) -> void:
 			_watermelon_flight(view, p)
 	for drop in model.suns:
 		var span := 76.0 if model.run.has_passive("sun_inflation") else 61.0
+		if drop.small: span *= 0.68
 		var view := _view_for(drop, EFFECTS + "sunshine", Vector2.ONE * span)
 		view.node.position = _sun_position(drop, view)
 		view.node.z_index = 100
-		# Keep the pickup on its real position and let a nearby crown paint above it.
+		view.node.modulate.a = 1.0
+		# A falling sun passes behind a crown. At rest it must be visible
+		# in the same spot that the player can collect it.
 		if drop.state != "collecting":
 			for crown in crowns:
 				if crown.grow(span * 0.42).has_point(view.node.position):
-					view.node.z_index = 9
+					if drop.state == "waiting":
+						view.node.z_index = actors.z_index + 1
+						view.node.modulate.a = 0.85
+					else:
+						view.node.z_index = actors.z_index - 1
 					break
 		view.sprite.rotation = sin(model.now * 0.003) * 0.055
 	for key in peeks.keys():
@@ -643,6 +697,27 @@ func update_views(delta: float) -> void:
 	_update_retired_plants()
 	_update_retired_enemies()
 
+# Twin barrages can put more than 40 seeds in one lane. Keep the muzzle
+# and impact opaque. Use one density per lane so crossing tiles never pulses.
+func _measure_barrage() -> bool:
+	if model.projectiles.size() <= 8 or not model.run.has_passive("sunflower_seed_barrage"): return false
+	var rows := model.lawn.shape.y
+	if seed_counts.size() != rows:
+		seed_counts.resize(rows)
+		seed_limits.resize(rows)
+	seed_counts.fill(0)
+	seed_limits.fill(INF)
+	for shot: MintProjectile in model.projectiles:
+		if shot.type == "sunflower_seed": seed_counts[shot.row] += 1
+	for z: MintZombie in model.zombies:
+		if z.targetable(): seed_limits[z.row] = minf(seed_limits[z.row], z.x)
+	return true
+
+func _seed_cover(shot: MintProjectile) -> float:
+	if seed_counts[shot.row] <= 8: return 0.0
+	var flight := smoothstep(18.0, 48.0, seed_limits[shot.row] - shot.position.x)
+	return flight * smoothstep(8.0, 22.0, seed_counts[shot.row])
+
 # A pea has one fixed facing, element and texture for its entire flight. The
 # Sprite2D is the anchor: no parent, meter, health state or per-tick atlas lookup.
 func _pea_flight(p: MintProjectile, clustered: bool) -> void:
@@ -669,24 +744,24 @@ func _pea_flight(p: MintProjectile, clustered: bool) -> void:
 		sprite.scale = view.base
 		sprite.modulate.a = 1.0
 	sprite.position = projection.point(p.position) + Vector2(view.inset) + Vector2(plant_launch.double_pea_offsets.get(key, 0.0), 0.0)
-	if view.opening:
+	var port: Vector3 = plant_launch.muzzles.get(key, Vector3.ZERO)
+	if view.opening or port.z > 0.0:
 		var size := plant_launch.pea_departure(p, 0.56 if packed else 0.42)
 		var alpha := plant_launch.pea_opacity(p) if packed else 1.0
+		if port.z > 0.0:
+			var gap := (sprite.position.x - port.x) * p.heading
+			sprite.position = MintPlantLaunch.depart(sprite.position, port, p.heading)
+			size = minf(size, 1.0 - 0.53 * port.z)
+			alpha *= 1.0 - port.z * (1.0 - smoothstep(-14.0, 1.0, gap))
 		sprite.scale = Vector2(view.base) * size
 		sprite.modulate.a = alpha
-		if size >= 1.0 and alpha >= 1.0: view.opening = false
+		view.opening = size < 1.0 or alpha < 1.0
 
 # Painted anticipation/opening own their pivot; only idle takes the common stem.
 func _sunflower_pose(p: MintPlant, view: Dictionary, extent: Vector2) -> bool:
 	var sprite: Sprite2D = view.sprite
 	if model.run.has_passive("sunflower_seed_barrage"):
 		# Keep the goggled helmet & cheeky smirk intact instead of swapping to plain bloom cels.
-		sprite.offset = Vector2.ZERO
-		return false
-	if model.sunflower_rate() <= 0.0 and model.now >= p.fertilizer_until:
-		# A suspended production deadline is not a bloom.
-		view["sun_deadline"] = p.ready_at
-		view.erase("sun_bloom_at")
 		sprite.offset = Vector2.ZERO
 		return false
 	if p.ready_at > float(view.get("sun_deadline", p.ready_at)):
@@ -716,7 +791,7 @@ func _set_flower_cel(sprite: Sprite2D, twin: bool, phase: int, extent: Vector2) 
 	sprite.position = Vector2.ZERO
 
 func _mint_rim(view: Dictionary, key: String, figure: Sprite2D, remaining: float,
-		bend := Vector4.ZERO, split := false, limb := Vector4.ZERO, gray := false) -> void:
+		bend := Vector4.ZERO, split := false, limb := Vector4.ZERO, gray := false, roll := Vector4.ZERO) -> void:
 	var rim: Sprite2D = view.get(key)
 	if remaining <= 0.0:
 		if rim != null: rim.hide()
@@ -738,13 +813,14 @@ func _mint_rim(view: Dictionary, key: String, figure: Sprite2D, remaining: float
 	rim.centered = figure.centered
 	finish.set_shader_parameter("clock_ms", model.now)
 	finish.set_shader_parameter("strength", lerpf(0.48, 1.0, smoothstep(0.0, 310.0, remaining)))
-	var shaped := bend != Vector4.ZERO or limb != Vector4.ZERO
+	var shaped := bend != Vector4.ZERO or limb != Vector4.ZERO or roll != Vector4.ZERO
 	finish.set_shader_parameter("shaped", shaped)
 	if shaped:
 		if view.get(key + "_limb") != limb:
 			finish.set_shader_parameter("stem_limb", limb)
 			view[key + "_limb"] = limb
 		finish.set_shader_parameter("bend", bend)
+		finish.set_shader_parameter("crown_pose", roll)
 		finish.set_shader_parameter("forked", split)
 	rim.show()
 
@@ -826,7 +902,7 @@ func _update_retired_plants() -> void:
 			var flinch := sin(clampf(age / 0.34, 0.0, 1.0) * PI) * 0.07
 			MintPeaMotion.paint(view.sprite, view, Vector4(0.0, 0.0, 0.176 * droop,
 				side * (flinch + 0.15 * droop)), view.retire_pea_split, 0.0,
-				float(view.get("pea_leaf_grade", 0.0)), view.get("pea_painted_details", Vector3.ZERO), Vector4.ZERO, view.get("pea_element", 0))
+				float(view.get("pea_leaf_grade", 0.0)), view.get("pea_painted_details", Vector3.ZERO), Vector4.ZERO, view.get("pea_element", 0), Vector4.ZERO, model.now)
 			actor.modulate = Color(1.0, 1.0 - droop * 0.14, 1.0 - droop * 0.24, 1.0 - smoothstep(0.49, 1.0, age))
 		else:
 			var fold := smoothstep(0.03, 0.56, age)
@@ -841,7 +917,6 @@ func _rear_chomper_bite(p: MintPlant, prey: MintZombie) -> void:
 	_chomper_swallow_pretty(p, prey, -1.0)
 
 func _chomper_bite(p: MintPlant, prey: MintZombie) -> void:
-	chomp_cues[p.get_instance_id()] = {"at": model.now, "pressure": prey == null}
 	_chomper_swallow_pretty(p, prey, 1.0)
 
 func _chomper_swallow_pretty(p: MintPlant, prey: MintZombie, facing: float) -> void:
@@ -892,15 +967,116 @@ func _chomper_pressure_side(p: MintPlant, targets: Array[MintZombie], facing: fl
 		root = projection.point(Vector2(float(sweep.mouth_x)-facing*24.0,p.bounds.end.y+3.0))
 	plant_strikes.chew(root, impacts, model.now, facing)
 
-func _chomper_pose(p: MintPlant, sprite: Sprite2D, extent: Vector2) -> void:
-	var cue: Dictionary = chomp_cues.get(p.get_instance_id(), {})
-	var elapsed := model.now - float(cue.get("at", -INF))
+func _gulp_material(p: MintPlant, sprite: Sprite2D, view: Dictionary, glow: float, ready: float, fork := false) -> void:
+	var throat: ShaderMaterial = view.get("throat")
+	if not throat:
+		throat = ShaderMaterial.new()
+		throat.shader = preload("res://ui/shaders/chomper_gulp.gdshader")
+		throat.set_shader_parameter("tile", MintPeaMotion.tile(sprite.texture))
+		throat.set_shader_parameter("fork", fork)
+		view.throat = throat
+	var gulp := 1.0 - (ready - model.now) / float(model.t.CHOMPER_SWALLOW_DURATION)
+	throat.set_shader_parameter("travel", clampf((gulp - 0.33) / 0.51, 0.0, 1.0))
+	throat.set_shader_parameter("flash", glow)
+	throat.set_shader_parameter("immortal_gray", 1.0 if p.immortality_used else 0.0)
+	sprite.material = throat
+
+func _chomper_pair(p: MintPlant, view: Dictionary, sway: float, jump: float, glow: float, settle: float) -> void:
+	var single := _trimmed(PLANTS + "chomper")
+	var extent := plant_extent("chomper", "chomper")
+	var fit := minf(extent.x / single.get_width(), extent.y / single.get_height())
+	if not view.has("pair"):
+		view.pair = []
+		var leaves := Sprite2D.new()
+		leaves.texture = MintPlantCombatArt.PAIR_LEAVES
+		leaves.centered = false
+		leaves.offset = -DoubleChomper.anchor("root","foot")
+		leaves.scale = Vector2.ONE * MintPlantCombatArt.PAIR_ROOT_WIDTH / leaves.texture.get_width()
+		view.node.add_child(leaves)
+		view.pair_root = leaves
+		for facing in [1, -1]:
+			var neck := Sprite2D.new()
+			neck.texture = MintPlantCombatArt.PAIR_NECK
+			neck.centered = false
+			neck.offset = -DoubleChomper.anchor("neck","foot")
+			view.node.add_child(neck)
+			view.node.move_child(neck, 0)
+			var foot := Node2D.new()
+			foot.scale = Vector2(facing, 1) * MintPlantCombatArt.PAIR_SCALE
+			view.node.add_child(foot)
+			var body := Sprite2D.new()
+			foot.add_child(body)
+			view.pair.append({"foot":foot, "sprite":body, "stem":neck})
+	var base: Sprite2D = view.pair_root
+	base.show()
+	base.position.y = -jump
+	base.material = view.sprite.material
+	_mint_rim(view, "root_rim", base, p.mint_until - model.now, Vector4.ZERO, false, Vector4.ZERO, p.immortality_used)
+	var gap := single.get_width() * fit * MintPlantCombatArt.PAIR_SCALE * MintPlantCombatArt.PAIR_SPACING
+	for i in 2:
+		var side: Dictionary = view.pair[i]
+		var rear := i == 1
+		var sweep: Dictionary = p.rear_chomp_sweep if rear else p.front_chomp_sweep
+		side.foot.visible = sweep.is_empty()
+		var stem: Sprite2D = side.stem
+		stem.visible = side.foot.visible
+		if not sweep.is_empty(): continue
+		side.foot.position = Vector2((-0.5 if rear else 0.5) * gap, -jump)
+		var body: Sprite2D = side.sprite
+		body.texture = single
+		body.scale = Vector2(1 + sin(settle * TAU) * 0.09 * settle, 1 - sin(settle * TAU) * 0.13 * settle) * fit
+		# Both local +X axes point outward. Sway away from the centre seam
+		# so the two rows of spikes cannot cross when the heads rock back.
+		body.rotation = (sway + 0.035) * 0.5
+		body.position = Vector2(0, -single.get_height() * body.scale.y * 0.5).rotated(body.rotation)
+		_chomper_pose(p, body, extent, rear)
+		if body.texture == MintPlantCombatArt.chomp_pose(2):
+			# The full cel has shorter back spikes. Keep its seam narrow,
+			# pivoting the first gulp at cheek height instead of the roots.
+			body.position.x += 54.0 * maxf(0.0, -body.rotation - 0.035) - 3.75
+			var neighbor: MintPlant = model.plants.get(p.cell + (Vector2i.LEFT if rear else Vector2i.RIGHT))
+			if neighbor and neighbor.id == "chomper" and neighbor.has_bonus("double_chomper", model.run):
+				var hand := body.get_node_or_null("Mouthful") as Sprite2D
+				if hand and hand.visible:
+					hand.position.x -= 12.0
+					hand.rotation += 1.04
+					hand.scale *= 0.82
+		var swallowing := body.texture == MintPlantCombatArt.chomp_pose(3)
+		body.texture = MintPlantCombatArt.pair_head(body.texture)
+		body.material = view.sprite.material
+		# Pin the stem to the shared root and the animated cheek. Shear along
+		# its length so lunging never widens the painted stalk.
+		var cheek: Vector2 = side.foot.transform * (body.transform * (body.texture.get_size() * Vector2(-0.10, -0.08)))
+		var origin := Vector2(4, -9 - jump)
+		var reach := Vector2(absf(cheek.x), cheek.y) - origin
+		var stalk := DoubleChomper.anchor("neck","top") + stem.offset
+		var across := Vector2(0.084, 0)
+		var along := (reach - across * stalk.x) / stalk.y
+		stem.transform = Transform2D(across, along, origin)
+		if rear: stem.transform = Transform2D.FLIP_X * stem.transform
+		if swallowing:
+			_gulp_material(p, stem, side, glow, p.rear_chomp_ready_at if rear else p.ready_at, true)
+		else:
+			stem.material = view.sprite.material
+		_mint_rim(side, "neck_rim", stem, p.mint_until - model.now, Vector4.ZERO, false, Vector4.ZERO, p.immortality_used)
+		_mint_rim(side, "mint_rim", body, p.mint_until - model.now, Vector4.ZERO, false, Vector4.ZERO, p.immortality_used)
+
+func _chomper_pose(p: MintPlant, sprite: Sprite2D, extent: Vector2, rear := false) -> void:
+	var state := p.rear_chomp_state if rear else p.state
+	var ready := p.rear_chomp_ready_at if rear else p.ready_at
+	var bite := p.rear_chomp_bite_at if rear else p.front_chomp_bite_at
+	var pressure := p.rear_chomp_pressure if rear else (p.front_chomp_pressure or p.front_ate_plant)
+	var elapsed := model.now - bite if bite >= 0.0 else INF
 	var step := -1
 	var push := 0.0
 	var tilt := 0.0
 	var pulse := 0.0
+	var clock := model.now + p.cell.x * 91.0
+	var gulp := 0.0
+	if state == "swallowing":
+		gulp = clampf(1.0 - (ready - model.now) / float(model.t.CHOMPER_SWALLOW_DURATION), 0, 1)
 	if elapsed < 225.0:
-		if cue.pressure:
+		if pressure:
 			# Pass through the existing half jaw in both directions. Pivot at the painted root.
 			step = 0 if elapsed < 51.0 else (4 if elapsed < 98.0 or elapsed >= 172.0 else 1)
 			var strike := smoothstep(0.0, 83.0, elapsed) * (1.0 - smoothstep(85.0, 225.0, elapsed))
@@ -913,23 +1089,34 @@ func _chomper_pose(p: MintPlant, sprite: Sprite2D, extent: Vector2) -> void:
 			push = 11.0 * lunge - 4.5 * draw_back
 			tilt = 0.15 * lunge - 0.16 * draw_back
 			pulse = -0.08 * sin(clampf((elapsed - 108.0) / 117.0, 0.0, 1.0) * PI)
-	elif p.state == "digesting":
+	elif state == "digesting":
 		step = 2
-		var cycle := fposmod(model.now + p.cell.x * 91.0, 1110.0)
-		pulse = 0.065 * sin(clampf(cycle / 340.0, 0.0, 1.0) * TAU)
+		var cycle := fposmod(clock, 1110.0)
+		pulse = 0.044 * sin(clampf(cycle / 340.0, 0.0, 1.0) * TAU)
 		tilt = pulse * 0.78
-	elif p.state == "swallowing":
-		step = 3
-		var progress := clampf(1.0 - (p.ready_at - model.now) / float(model.t.CHOMPER_SWALLOW_DURATION), 0, 1)
-		tilt = -0.14 * sin(progress * PI)
-		pulse = 0.06 * sin(progress * TAU)
+	elif state == "swallowing":
+		# Lean back with the last mouthful, gulp, settle through a half jaw.
+		if gulp < 0.33:
+			step = 2
+			tilt = -0.20 * smoothstep(0.0, 0.33, gulp)
+			pulse = -0.05 * sin(PI * gulp / 0.33)
+		elif gulp < 0.84:
+			step = 3
+			var swallow := (gulp - 0.33) / 0.51
+			tilt = -0.08 * sin(swallow * PI) + 0.10 * smoothstep(0.56, 1.0, swallow)
+			pulse = 0.043 * sin(swallow * TAU)
+		else:
+			step = 4
+			tilt = 0.05 * sin(PI * (gulp - 0.84) / 0.16)
+	MintPlantCombatArt.mouthful(sprite, step == 2 and (rear or not p.front_ate_plant),
+		Vector2(423, -100), 2.8, clock, elapsed - 225.0, gulp)
 	if step < 0: return
 	sprite.texture = MintPlantCombatArt.chomp_pose(step)
 	var fit := minf(extent.x / 478.0, (extent.y + 5.0) / 538.0)
 	if step == 2: fit *= MintPlantCombatArt.DIGEST_ART_SCALE
 	if step == 4: fit *= MintPlantCombatArt.CLOSE_ART_SCALE
 	sprite.scale = Vector2(1.0 + pulse, 1.0 - pulse) * fit
-	if step == 4 and cue.pressure:
+	if step == 4 and elapsed < 225.0 and pressure:
 		# The half-open cel is taller. Ease its crown to the shut cel's painted height
 		# and back towards idle, rather than popping up when the lips part.
 		var shut := smoothstep(51.0, 98.0, elapsed) * (1.0 - smoothstep(172.0, 245.0, elapsed))
@@ -1107,6 +1294,12 @@ func _zombie(z: MintZombie) -> void:
 		# Collision uses floor(x); the distance-driven walk and reach need subpixel travel.
 		foot.x += 16.0 + (z.x - bounds.position.x) * projection.stretch.x
 		extent.y = minf(extent.y, BodySize.STREET)
+	elif (z.worker and not underground) or z.id == "football":
+		# Skeletons need the subpixel distance even while they prepare to bite.
+		foot.x += (z.x - bounds.position.x) * projection.stretch.x
+	if z.id == "football":
+		# Preserve the planted feet while leaving room for the crown's high point.
+		extent.y = minf(extent.y, maxf(96.0, foot.y - 82.0))
 	var dancer := z.id in ["dancer", "backup_dancer"] and not underground
 	if z.id == "dancer": extent.y = 133.0
 	# A live rig paints every visible part. Keep its empty Sprite2D for the
@@ -1130,7 +1323,7 @@ func _zombie(z: MintZombie) -> void:
 			node.position.x += sin(rise_t * PI * 6.0) * (1.0 - eased) * 3.0
 			node.modulate.a = clampf(rise_t * 2.2, 0.25, 1.0)
 	# Resolve the current body angle before sampling world-space gear sockets.
-	var posed_hit := street_walker or z.id in ["writer", "dancer", "miner", "wild_dog"]
+	var posed_hit := street_walker or (rigged and z.worker) or z.id in ["football", "writer", "dancer", "miner", "wild_dog"]
 	if not posed_hit: _hit_reaction(view, node, z.hit_until)
 	node.z_index = 110 if z.boss and z.id != "backup_dancer" else 0
 	node.visible = z.mining != "returning"
@@ -1213,7 +1406,7 @@ func _zombie(z: MintZombie) -> void:
 				if wait < lead:
 					lead = wait
 					reach_gap = gap
-	if reach_gap > 0.0:
+	if reach_gap > 0.0 and z.id != "football":
 		node.position.x = foot.x - reach_gap * projection.stretch.x
 		view["reach_gap"] = reach_gap
 	elif field and view.has("reach_gap"):
@@ -1234,7 +1427,7 @@ func _zombie(z: MintZombie) -> void:
 			walker.reparent(node,false)
 			view.worker_gate.hide()
 		walker.show()
-		walker.position = Vector2(0.0 if street_walker else lean, -height)
+		walker.position = Vector2(0.0 if street_walker or z.worker else lean, -height)
 		if z.worker and view.has("worker_mouth"): _worker_exit(view, walker, foot)
 		# Use only an on-screen blocker to anticipate an immediately due bite after a long walk.
 		# This is visual lead time; movement and the first hit remain simulation events.
@@ -1269,6 +1462,10 @@ func _zombie(z: MintZombie) -> void:
 		walker.set_outfit(z)
 		var pulse := smoothstep(0.0, float(model.t.HIT_FLASH_DURATION), z.hit_until - model.now)
 		if street_walker: glow *= 0.64 * pulse
+		if street_walker or z.worker:
+			# Flash on impact, then let the spine absorb it over two frames.
+			var recoil_age := model.now + float(model.t.HIT_FLASH_DURATION) - z.hit_until
+			pulse *= smoothstep(0.0, HIT_PEAK_MS, recoil_age + 8.0)
 		var target := Vector2(-44, -55)
 		if (street_walker or z.worker) and food != null:
 			var plant_view: Dictionary = peeks[food.get_instance_id()]
@@ -1554,14 +1751,15 @@ func _sync_tombstones() -> void:
 			var sp := Sprite2D.new()
 			sp.texture = TOMBSTONE_ART
 			sp.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-			var rect := model.lawn.cell_rect(cell)
-			var base := projection.point(Vector2(rect.get_center().x, rect.end.y - 15.0))
-			var sc := 0.215
-			sp.scale = Vector2.ONE * sc
-			sp.position = base + Vector2(0.0, -TOMBSTONE_ART.get_height() * sc * 0.44)
+			sp.scale = Vector2.ONE * 0.215
 			sp.z_index = 0
 			actors.add_child(sp)
 			tombstone_nodes[cell] = sp
+		# The sprite survives a resize, but the board's screen origin moves.
+		var stone: Sprite2D = tombstone_nodes[cell]
+		var rect := model.lawn.cell_rect(cell)
+		var base := projection.point(Vector2(rect.get_center().x, rect.end.y - 15.0))
+		stone.position = base - Vector2(0.0, TOMBSTONE_ART.get_height() * stone.scale.y * 0.44)
 	for cell in tombstone_nodes.keys():
 		if not alive.has(cell):
 			tombstone_nodes[cell].queue_free()
@@ -1606,6 +1804,7 @@ func _reel_actor(view: Dictionary, z: MintZombie, span: float, lift: float, froz
 	var skin: FootballBareRig = view.get("football_skin")
 	if skin == null:
 		skin = FootballBareRig.new()
+		skin.start_phase = fposmod(z.row * 0.37 + z.x / 79.0, 1.0)
 		view.node.add_child(skin)
 		view["football_skin"] = skin
 	skin.set_helmeted(not worn)
@@ -1613,15 +1812,17 @@ func _reel_actor(view: Dictionary, z: MintZombie, span: float, lift: float, froz
 	skin.position = Vector2(float(pose.offset) * side, -lift)
 	skin.scale = Vector2(side, 1.0) * span / FootballBareRig.ART_HEIGHT
 	var close := not frozen and BiteClock.happened(z, model.now)
-	skin.draw_pose(float(view.distance), BiteClock.phase(z, model.now) if z.attacking or finishing else -1.0,
-		close, BiteClock.hand(z), frozen)
+	var impact_age := model.now + float(model.t.HIT_FLASH_DURATION) - z.hit_until
+	var pulse := smoothstep(0.0, HIT_PEAK_MS, impact_age + 8.0) * smoothstep(0.0, float(model.t.HIT_FLASH_DURATION), z.hit_until - model.now)
+	var reach := BiteClock.phase(z, model.now) if z.attacking or finishing else -1.0
+	if is_finite(lead): reach = 1.0 - lead / 810.0
+	skin.draw_pose(float(view.distance) * projection.stretch.x, reach, close, BiteClock.hand(z), frozen,
+		model.now, pulse, BiteClock.since(z, model.now), is_finite(lead))
 	skin.mesh.material = _flash_surface(glow)
 	sprite.hide()
 	var cracked: bool = worn and view.get("helmet_intact", false)
 	view["helmet_intact"] = not worn
-	var fracture: Vector2 = pose.helmet_origin - sprite.texture.get_size() * 0.5
-	if sprite.flip_h: fracture.x = -fracture.x
-	return fracture if cracked else Vector2.INF
+	return sprite.to_local(skin.helmet_world()) if cracked else Vector2.INF
 
 func _hammer_contact(giant: MintZombie, target: MintPlant, destroyed: bool) -> void:
 	var center := projection.point(Vector2(target.bounds.get_center().x, target.bounds.end.y + 3.0))
@@ -1837,14 +2038,24 @@ func _status_icon(view: Dictionary, key: String, texture: Texture2D, width: floa
 	if Elements.TAGS.has(key): Elements.animate(sprite, key, model.now, view.element_phase)
 	sprite.show()
 
-# Retime only the drawing. Keep launch, midpoint and impact on the simulation clock.
-static func _lob_phase(t: float) -> float:
-	return t + (0.18 / TAU) * sin(TAU * t)
+# Sample the crown relative to the body once. The simulation has already
+# predicted the body's future x; neither the head nor another actor steers it.
+func _lob_launched(shot: MintProjectile, target: MintZombie) -> void:
+	var body := target.bounds(model.lawn)
+	var center := projection.point(body.get_center())
+	var view: Dictionary = peeks.get(target.get_instance_id(), {})
+	var crown: Vector2
+	if view.is_empty():
+		# A zombie can spawn and be fired on before its first rendered frame.
+		var rise := BodySize.lawn_span(target, MintZombieVisuals.zone(target).y)
+		if MintWalkerVisual.Profiles.BODIES.has(target.id):
+			rise = BodySize.STREET + (18.0 if not MintWalkerVisual.helmet_key(target).is_empty() else -4.0)
+		crown = Vector2(center.x, maxf(98.0, projection.point(body.end).y - rise))
+	else:
+		crown = _lob_crown(target, view)
+	shot.crown_offset = (crown - center) / projection.stretch
 
-func _lob_crown(z: MintZombie, fallback: Vector2) -> Vector2:
-	if z == null: return fallback
-	var view: Dictionary = peeks.get(z.get_instance_id(), {})
-	if view.is_empty(): return fallback
+func _lob_crown(z: MintZombie, view: Dictionary) -> Vector2:
 	var walker: MintWalkerVisual = view.rig
 	if walker != null and walker.visible and walker.street != null and walker.street.visible and walker.street.puppet != null:
 		var rig: MintWalkerPuppetRig = walker.street.puppet
@@ -1861,54 +2072,41 @@ static func _lob_center(contact: Vector2, radius: float, ceiling: float) -> Vect
 	var rise := clampf(contact.y - ceiling, 0.0, radius)
 	return Vector2(contact.x - sqrt(maxf(0.0, radius * radius - rise * rise)), maxf(ceiling, contact.y - radius))
 
-# Follow the artwork, not the body's hitbox. Leave the projectile's simulation anchor alone.
-func _lob_offset(view: Dictionary, shot: MintProjectile, target: MintZombie, phase: float, radius: float, ceiling: float, arc: float) -> Vector2:
-	var end := projection.point(shot.landing)
-	var delta := Vector2.ZERO
-	if target != null:
-		delta = _lob_center(_lob_crown(target, end), radius, ceiling) - end
-	# Ease out of an intercepted or swallowed target instead of snapping back to the body.
-	if view.has("aim") and shot.elapsed >= float(view.aim_time):
-		var dt := shot.elapsed - float(view.aim_time)
-		var weight := dt / minf(0.09, shot.flight - float(view.aim_time))
-		delta = Vector2(view.aim).lerp(delta, clampf(weight, 0.0, 1.0))
-	view.aim = delta
-	view.aim_time = shot.elapsed
-	var start: Vector2 = view.get("hop_offset", Vector2.ZERO)
-	var offset := start * (1.0 - phase) * (1.0 - phase)
-	offset.x += delta.x * smoothstep(0.35, 1.0, phase)
-	offset.y += delta.y * phase * (2.0 - phase)
-	# Fit the parabola below the HUD without replacing its apex with a flat segment.
-	var a := maxf(0.0, projection.point(shot.origin).y + start.y - ceiling)
-	var b := maxf(0.0, end.y + delta.y - ceiling)
-	var room := (a + b + 2.0 * sqrt(a * b)) * 0.25
-	offset.y += maxf(0.0, arc - 0.25 * (start.y + delta.y) - room) * 4.0 * phase * (1.0 - phase)
-	return offset
+func _lob_path(view: Dictionary, shot: MintProjectile, start: Vector2, radius: float, ceiling: float, height: float, delay := 0.0) -> LobPath:
+	if not view.has("lob") or view.lob_shift != projection.shift_x:
+		var end := projection.point(shot.landing + shot.crown_offset)
+		if shot.crown_offset != Vector2.ZERO:
+			end = _lob_center(end, radius, ceiling)
+		elif shot.type == "corn":
+			end.y = projection.point(Vector2(shot.landing.x, _lane_floor(shot.row))).y - radius
+		# Short throws need a shallower arc, not the same lift in half the time.
+		var lift := minf(height, 12.0 + absf(end.x - start.x) * 0.12 + absf(end.y - start.y) * 0.13)
+		view.lob = LobPath.new(start, end, lift, ceiling, shot.flight - delay)
+		view.lob_shift = projection.shift_x
+	return view.lob
 
 func _corn_flight(view: Dictionary, p: MintProjectile) -> void:
-	var phase := _lob_phase(clampf(p.elapsed / p.flight, 0.0, 1.0))
 	var source_row := model.lawn.cell_at(p.origin).y
 	var natural_arc := float(model.t.CORN_KERNEL_ARC_HEIGHT) + absf(p.landing.y - p.origin.y) * 0.7
 	var folded_lane := p.row == source_row and p.arc > natural_arc + 4.0
+	# Stagger the folded double at the cup instead of curving one sideways.
+	var delay := minf(0.095, p.flight * 0.18) if folded_lane else 0.0
+	var phase := clampf((p.elapsed - delay) / (p.flight - delay), 0.0, 1.0)
 	var sprite: Sprite2D = view.sprite
 	var texture_size := sprite.texture.get_size()
 	var span := MintCornArt.span(p.corn_variant, model.run.has_passive("plump_corn"))
 	sprite.scale = Vector2.ONE * (span / maxf(texture_size.x, texture_size.y))
 	sprite.rotation = MintCornArt.rotation_at(p.corn_variant, phase) + (0.40 * sin(phase * PI) if folded_lane else 0.0)
-	var start := projection.point(p.origin).y
-	var finish := projection.point(p.landing).y
 	var ceiling := 82.0 + texture_size.length() * sprite.scale.x * 0.5
-	var height := minf(p.arc * projection.stretch.y, maxf(0.0, minf(start, finish) - ceiling))
-	var throw_curve := 4.0 * phase * (1.0 - phase)
-	# The painted cup sits behind and above the simulation origin. Meet the arc before its apex.
+	var start := projection.point(p.origin) - Vector2(49.0, 9.0)
+	var height := p.arc * projection.stretch.y
+	if folded_lane:
+		# Give the doubled edge throw its own lower arc from the same cup.
+		height *= 0.52
+	var path := _lob_path(view, p, start, span * 0.35, ceiling, height, delay)
+	view.node.position = path.point(phase)
 	var release := 1.0 - smoothstep(0.0, minf(0.23, p.flight * 0.48), p.elapsed)
-	var cup := maxf(0.0, 1.0 - 2.0 * phase)
-	cup *= cup
-	view.node.position.x = projection.point(p.origin.lerp(p.landing, phase)).x - 49.0 * cup
 	sprite.scale *= 1.0 - 0.32 * release
-	view.node.position.x -= 32.0 * throw_curve if folded_lane else 0.0
-	view.node.position.y = lerpf(start, finish, phase) - height * throw_curve * (0.60 if folded_lane else 1.0)
-	view.node.position.y = maxf(ceiling, view.node.position.y - 9.0 * cup)
 	if view.shadow == null:
 		var mark := Sprite2D.new()
 		mark.texture = SHADOW
@@ -1917,12 +2115,6 @@ func _corn_flight(view: Dictionary, p: MintProjectile) -> void:
 	var floor_y := lerpf(_lane_floor(source_row), _lane_floor(p.row), phase)
 	var mark: Sprite2D = view.shadow
 	mark.position = Vector2(view.node.position.x, projection.point(Vector2(p.position.x, floor_y)).y)
-	var target := model.lob_target(p, model.zombies)
-	sprite.position = _lob_offset(view, p, target, phase, span * 0.32, ceiling, height * (0.60 if folded_lane else 1.0))
-	sprite.position.y = maxf(sprite.position.y, ceiling - view.node.position.y)
-	mark.position.x += sprite.position.x
-	if p.corn_variant == "popcorn" and target == null:
-		view.node.position.y += maxf(0.0, mark.position.y - finish - span * 0.35) * phase * phase * phase
 	var lift := clampf((mark.position.y - view.node.position.y - sprite.position.y - 18.0) / 104.0, 0.0, 1.0)
 	var width := 27.0 if p.corn_variant == "popcorn" else (24.0 if p.corn_variant == "butter" else span * 0.79)
 	mark.scale = Vector2(width, width * 0.26) * (1.0 - lift * 0.29) / SHADOW.get_size()
@@ -1944,21 +2136,25 @@ func _watermelon_pose(p: MintPlant) -> Texture2D:
 	return watermelon_cels[cel]
 
 func _watermelon_flight(view: Dictionary, shot: MintProjectile) -> void:
-	var phase := _lob_phase(clampf(shot.elapsed / shot.flight, 0.0, 1.0))
-	var point := shot.origin.lerp(shot.landing, phase)
-	point.y -= 4.0 * shot.arc * phase * (1.0 - phase)
-	view.node.position = projection.point(point)
-	var owner := shot.source_plant
-	var actor: Dictionary = peeks.get(owner.get_instance_id(), {}) if shot.melon_hop_index == 0 and owner != null and owner.health > 0.0 else {}
-	var elapsed_ms := shot.elapsed * 1000.0
-	var release_age := model.now - owner.last_shot if not actor.is_empty() and elapsed_ms < 165.0 else elapsed_ms
+	var delay := MELON_RELEASE_MS / 1000.0 if shot.melon_hop_index == 0 else 0.0
+	var phase := clampf((shot.elapsed - delay) / (shot.flight - delay), 0.0, 1.0)
 	var sprite: Sprite2D = view.sprite
-	var target := model.lob_target(shot, model.zombies)
-	sprite.position = _lob_offset(view, shot, target, phase, MELON_FLIGHT_SPAN * 0.35, 101.0, shot.arc * projection.stretch.y)
-	sprite.position.y = maxf(sprite.position.y, 101.0 - view.node.position.y)
-	sprite.visible = release_age + 0.0001 >= MELON_RELEASE_MS or actor.is_empty()
-	var release_lag := 0.057 if shot.melon_hop_index == 0 else 0.0
-	sprite.rotation = -1.7 * (float(shot.melon_hop_index) + clampf((shot.elapsed - release_lag) / (shot.flight - release_lag), 0.0, 1.0))
+	var owner := shot.source_plant
+	var actor: Dictionary = peeks.get(owner.get_instance_id(), {}) if shot.melon_hop_index == 0 and owner != null else {}
+	sprite.visible = shot.elapsed + 0.000001 >= delay or actor.is_empty()
+	if not actor.is_empty() and shot.elapsed < 0.16:
+		var plant_sprite: Sprite2D = actor.sprite
+		var held_span := MELON_FRAME.x * plant_sprite.scale.x * MELON_HELD_RATIO
+		sprite.scale *= lerpf(held_span / MELON_FLIGHT_SPAN, 1.0, smoothstep(delay, 0.16, shot.elapsed))
+		if not view.has("lob") and shot.release_offset == Vector2.ZERO:
+			var socket := plant_sprite.to_global((MELON_LAUNCH - Vector2(0.5, 0.5)) * MELON_FRAME)
+			shot.release_offset = projection.world_at(to_local(socket)) - shot.origin
+	var start := projection.point(shot.origin + shot.release_offset)
+	var path := _lob_path(view, shot, start, MELON_FLIGHT_SPAN * 0.35, 101.0, shot.arc * projection.stretch.y, delay)
+	# Keep the physics anchor for bounce and impact consumers; only the paint
+	# runs from the actual ladle to the predicted crown.
+	sprite.position = path.point(phase) - view.node.position
+	sprite.rotation = -1.7 * (float(shot.melon_hop_index) + phase)
 	if shot.element == "fire":
 		if not view.has("fruit_flame"):
 			var flame_layer := Node2D.new()
@@ -1969,18 +2165,6 @@ func _watermelon_flight(view: Dictionary, shot: MintProjectile) -> void:
 		view.fruit_flame.position = sprite.position
 		view.fruit_flame.visible = sprite.visible
 		view.fruit_flame.queue_redraw()
-	if not actor.is_empty() and release_age < 160.0:
-		var plant_sprite: Sprite2D = actor.sprite
-		var held_span := MELON_FRAME.x * plant_sprite.scale.x * MELON_HELD_RATIO
-		sprite.scale *= lerpf(held_span / MELON_FLIGHT_SPAN, 1.0, smoothstep(MELON_RELEASE_MS, 160.0, release_age))
-		if sprite.visible and not view.has("launch_offset"):
-			var socket := plant_sprite.to_global((MELON_LAUNCH - Vector2(0.5, 0.5)) * MELON_FRAME)
-			view.launch_offset = to_local(socket) - view.node.position - sprite.position
-			view.launch_phase = phase
-	# Ease the cup offset out by mid-flight instead of rushing to catch up in 93 ms.
-	if shot.melon_hop_index == 0 and phase < 0.5 and view.has("launch_offset"):
-		var remaining := (0.5 - phase) / (0.5 - float(view.launch_phase))
-		view.node.position += view.launch_offset * remaining * remaining
 
 func _draw_melon_flame(layer: Node2D, shot: MintProjectile) -> void:
 	var flicker := sin(shot.elapsed * 32.0)
@@ -1990,29 +2174,33 @@ func _draw_melon_flame(layer: Node2D, shot: MintProjectile) -> void:
 
 func _lob_contact(shot: MintProjectile, target: MintZombie) -> void:
 	var at := shot.landing
-	var point := _lob_crown(target, projection.point(at))
+	var view: Dictionary = peeks.get(shot.get_instance_id(), {})
+	var path: LobPath = view.get("lob")
+	var point := projection.point(at + shot.crown_offset)
 	if shot.type == "watermelon":
 		var cell := model.lawn.cell_at(at).clamp(Vector2i.ZERO, model.lawn.shape - Vector2i.ONE)
 		var ground := projection.point(Vector2(at.x, model.lawn.cell_rect(cell).end.y - 12.0))
-		if shot.melon_hops_left > 0 or shot.alloy_melon:
-			var view: Dictionary = peeks.get(shot.get_instance_id(), {})
-			if shot.melon_hops_left > 0 and not view.is_empty():
-				var origin := point
-				if target != null: origin = _lob_center(point, MELON_FLIGHT_SPAN * 0.35, 101.0)
-				view.hop_offset = origin - projection.point(at)
-				view.erase("aim")
+		if shot.melon_hops_left > 0:
+			# The next bounce starts where the previous arc ended, never at a new head.
+			shot.release_offset = projection.world_at(path.finish) - at if path != null else Vector2.ZERO
+			shot.crown_offset = Vector2.ZERO
+			view.erase("lob")
 			watermelon_impact.thud(point, ground, model.now, shot.melon_color())
 		else:
-			var footprint := projection.area(model.lawn.clipped_area(cell, Vector2i.ONE))
-			watermelon_impact.burst(point, ground, footprint, projection.cell_size(), model.now, shot.element)
+			var miss := path if target == null and shot.crown_offset != Vector2.ZERO else null
+			if shot.alloy_melon:
+				watermelon_impact.thud(point, ground, model.now, shot.melon_color(), miss)
+			else:
+				var footprint := projection.area(model.lawn.clipped_area(cell, Vector2i.ONE))
+				watermelon_impact.burst(point, ground, footprint, projection.cell_size(), model.now, shot.element, miss)
 		return
 	var variant := shot.corn_variant
-	if target == null: point = projection.point(Vector2(at.x, _lane_floor(shot.row)))
+	var ground := projection.point(Vector2(at.x, _lane_floor(shot.row)))
+	if target == null or variant == "popcorn": point = ground
 	var layer := corn_ground_fx if variant == "popcorn" else projectile_fx
-	# Let the actual collision result decide. A different enemy can still intercept.
-	var miss_from := projection.point(at) if target == null and variant != "popcorn" else Vector2.INF
+	var miss := path if target == null and variant != "popcorn" else null
 	var facing := float(target.direction()) if target != null and variant == "butter" else -1.0
-	layer.corn_contact(variant, point, model.now, target != null, miss_from, facing, model.run.has_passive("plump_corn"))
+	layer.corn_contact(variant, point, model.now, target != null, miss, facing, model.run.has_passive("plump_corn"))
 
 func _empty_miner_lane(z: MintZombie) -> bool:
 	# The old framing inset keeps an empty lane's entry readable. A real
@@ -2556,7 +2744,7 @@ func _mark_defeat(zombie: MintZombie) -> void:
 		return
 	var ordinary := zombie.id == "normal" and not zombie.worker
 	if burned:
-		view["ash"] = AshFall.new()
+		view["burned"] = true
 	elif zombie.id == "imp" and zombie.lethal_source in OrdinaryExit.DIRECT_SHOTS:
 		view["imp_head"] = true
 	elif ordinary and zombie.lethal_source in OrdinaryExit.DIRECT_SHOTS:
@@ -2587,6 +2775,9 @@ func _hide_live_readouts(view: Dictionary) -> void:
 	if view.has("hypno_eyes"): (view.hypno_eyes as Node2D).hide()
 
 func _begin_defeat(view: Dictionary) -> void:
+	# A thrown imp can die between two draws. Only a visible retiring
+	# actor will parent and eventually free this Node2D.
+	if view.get("burned", false): view["ash"] = AshFall.new()
 	_hide_live_readouts(view)
 	if view.has("lead_previous"): view.lead_previous.hide()
 	if view.has("thaw_blend"): view.sprite.modulate.a = 1.0
@@ -2604,9 +2795,11 @@ func _begin_defeat(view: Dictionary) -> void:
 	view["defeat_sprite_y"] = sprite.position.y
 	view["defeat_shadow"] = view.shadow.scale
 	if view.defeat_kind == "winged": view["wing_shadow_alpha"] = view.shadow.modulate.a
-	if view.has("football_skin") and (view.has("ash") or view.get("melon_drop", false)):
+	if view.has("football_skin") and view.get("melon_drop", false):
 		view.football_skin.hide()
 		sprite.show()
+	elif view.has("football_skin") and not view.has("ash"):
+		view.football_skin.begin_fall()
 	if view.get("melon_drop", false):
 		var track := MelonHead.new()
 		if track.start(view):
@@ -2632,7 +2825,11 @@ func _begin_defeat(view: Dictionary) -> void:
 	if view.defeat_kind in BossFinish.BOSSES or view.defeat_kind in BossFinish.SUPPORT_UNITS:
 		_finish_figure(sprite, 0.0)
 	else: _flash(sprite, 0.0)
-	if view.has("ash"): view.ash.start(actor, view.visual_height)
+	if view.has("ash"):
+		view.ash.start(actor, view.visual_height)
+		# Retain the live silhouette. The baked running cel has a different
+		# stride and hand position from the skinned mesh at the moment of impact.
+		if view.has("football_skin"): view.football_skin.mesh.material = view.ash.charred
 	if view.has("ordinary_head"):
 		view.ordinary_head.start(actor, rig, view.visual_height, view.defeat_tint)
 	retired_enemies.append(view)
@@ -2678,6 +2875,14 @@ func _update_retired_enemies() -> void:
 		var buckle := smoothstep(0.0, 118.0, age)
 		var ground := smoothstep(72.0, DEFEAT_GROUND_MS, age)
 		var fade := 1.0 - smoothstep(315.0, duration, age)
+		if kind == "football" and view.has("football_skin") and view.football_skin.visible:
+			var skin: FootballBareRig = view.football_skin
+			skin.fall(age, actor, origin)
+			actor.modulate.a = fade
+			shadow.position = origin + Vector2(skin.position.x + 42.0 * away * ground, 2.0)
+			shadow.scale = Vector2(view.defeat_shadow) * Vector2(1.0 + 0.8 * ground, 1.0)
+			shadow.modulate.a = 0.86 * fade
+			continue
 		if runner:
 			# Roll back around the trailing sole, then settle onto the shoulder.
 			var figure: Sprite2D = view.sprite
@@ -2696,7 +2901,7 @@ func _update_retired_enemies() -> void:
 			shadow.scale = Vector2(view.defeat_shadow) * Vector2(1.0+0.83*ground,1.0)
 			shadow.modulate.a = 0.86*fade
 			continue
-		if view.rig != null and view.rig.street != null and view.rig.street.fall_hands.size() == 2:
+		if view.rig != null and view.rig.street != null and view.rig.street.falling():
 			view.rig.street.fall(age)
 			actor.modulate.a = fade
 			shadow.scale = Vector2(view.defeat_shadow) * Vector2(1.0 + ground, 1.0)
@@ -3310,12 +3515,6 @@ func _writer_cut(plant: MintPlant, commit_time: float) -> void:
 		var center := projection.point(Vector2(plant.bounds.get_center().x, plant.bounds.end.y + 3)) - Vector2(0, texture.get_height() * ratio * 0.5)
 		var pose := Transform2D(0.0, Vector2.ONE * ratio, 0.0, center)
 		writer_effects.shatter(texture, pose, commit_time, pattern)
-
-func fire_sway(p: MintPlant) -> void:
-	if p.id in ["peashooter", "starfruit", "corn_thrower", "squash", "chomper", "sunflower"]: return
-	if p.id == "coffee_shroom" and p.shroom_stage >= 4: return
-	var view: Dictionary = peeks.get(p.get_instance_id(), {})
-	if not view.is_empty(): view.recoil = -5.0
 
 func _status_spread(family: String, source: Vector2, recipient_id: int) -> void:
 	projectile_fx.relay(family, projection.point(source), recipient_id, model.now)

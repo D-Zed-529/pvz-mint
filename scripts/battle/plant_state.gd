@@ -16,6 +16,8 @@ var enemy_death := false
 var thorn_health_lost := 0.0
 var _battle_ref: WeakRef
 # Front retains the original state and ready_at; the rear has its own clock.
+# Only the front mouth can eat a plant. Its meal persists through the gulp.
+var front_ate_plant := false
 var rear_chomp_state := ""
 var rear_chomp_ready_at := 0.0
 var front_chomp_bite_at := -1.0
@@ -56,6 +58,7 @@ var latte_heal_fx_at := -INF
 var shroom_stage := 1
 var shroom_scared := false
 var shroom_age := 0.0
+var shroom_sun_ms := 0.0  # Production carries across evolution, unlike stage age.
 var shroom_kills := 0
 var blocks := true
 # Campaign tall walnuts share ordinary ground collision but stop special jumps.

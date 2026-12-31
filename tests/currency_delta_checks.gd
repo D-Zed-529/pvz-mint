@@ -58,12 +58,21 @@ func _run() -> void:
 		state.hit(z, z.life + 1.0, "pea")
 	state._collect_deaths()
 	view._process(0.0)
-	if wallet.flights.size() != MintCoinReadout.BUNDLE_LIMIT or _amounts(wallet.delta_fx).size() != 2:
+	if not wallet.flights.is_empty() or _amounts(wallet.delta_fx) != wanted:
+		return _fail("each defeat credits once without a pickup animation")
+	var previous := run_state.coins
+	for i in 9:
+		state.drop_sunflower_coin(Vector2(250 + i * 35, 290))
+	view._process(0.0)
+	if wallet.flights.size() != MintCoinReadout.BUNDLE_LIMIT or _amounts(wallet.delta_fx) != wanted:
 		return _fail("pending coin arcs do not announce premature arrivals")
+	if run_state.coins != previous + 9 * MintLevelEvents.GOLD_SUNFLOWER_VALUE:
+		return _fail("art bundling must not change the balance")
+	for i in 9: wanted.append(MintLevelEvents.GOLD_SUNFLOWER_VALUE)
 	state.now += MintCoinReadout.FLIGHT_MS + 1.0
 	view._process(0.0)
 	if not wallet.flights.is_empty() or _amounts(wallet.delta_fx) != wanted:
-		return _fail("all nine defeat earnings remain independent when their art is bundled")
+		return _fail("all nine sunflower credits remain independent when art is bundled")
 	# A zero-value item gives only its existing zero acknowledgement.
 	wallet.acknowledge_empty_roll(state.now)
 	view._process(0.0)
@@ -75,11 +84,11 @@ func _run() -> void:
 	var first_coin_line: Label = wallet.delta_fx.get_child(0)
 	if sun_line.modulate.a <= 0.0 or first_coin_line.modulate.a <= 0.0:
 		return _fail("visible effect, not just a recorded event")
-	if sun_line.get_global_rect().end.y > hud.sun.get_global_rect().position.y + 1.0:
-		return _fail("first sunlight delta must fit above the sunlight balance")
+	if sun_line.get_global_rect().position.y < hud.sun.get_global_rect().end.y:
+		return _fail("first sunlight delta must fit below the sunlight balance")
 	if first_coin_line.get_global_rect().end.y > wallet.total.get_global_rect().position.y:
 		return _fail("first coin delta must fit above the gold balance")
-	for i in 180: await process_frame
+	for i in 240: await process_frame
 	if not _amounts(hud.sun_delta_fx).is_empty() or not _amounts(wallet.delta_fx).is_empty():
 		return _fail("transient numerals expire")
 	run_state.coins = 350
@@ -101,24 +110,29 @@ func _run() -> void:
 	shop._refresh()
 	if _amounts(shop.coin_delta_fx) != [-price, -refresh]:
 		return _fail("free refresh posts no delta")
-	# No victory simulation needed for checking the nonmodal 15/25 badge and visual tint.
+	# Stage 15 now presents its rule on the first-visit notice.
 	run_state.level = 15
 	for fixture in 100:
 		run_state.rng.seed = fixture
 		if run_state.elite_for_level() == "overcast": break
 	game._new_battle(false)
 	view = game.battle_view
-	if view.state.elite_id != "overcast" or view.hud.elite_badge == null or game.modal != null:
-		return _fail("later elite shows a hover badge without popup")
-	if view.art.modulate == Color.WHITE or view.hud.modulate != Color.WHITE:
-		return _fail("overcast affects field, not unrelated controls")
-	if view.hud.elite_badge.get_global_rect().intersects(view.hud.forecast.get_global_rect()):
-		return _fail("elite sign and boss forecast must be separate")
-	view.hud.elite_badge.mouse_entered.emit()
+	if view.state.elite_id != "overcast" or not game.elite_intro_active or game.modal == null:
+		return _fail("first visit presents the elite rule")
+	var shade := view.get_node_or_null("OvercastShade") as ColorRect
+	if shade == null or not shade.visible or not shade.material is ShaderMaterial or view.hud.get_canvas() == shade.get_canvas():
+		return _fail("weather shader on the field, HUD on its own canvas")
+	var intro: Node = game.modal.get_node("EliteIntro")
+	intro.get_node("Condition").mouse_entered.emit()
 	for i in 35: await process_frame
-	if not view.hud.hint.visible or not view.hud.hint.body.text.contains("5%"):
-		return _fail("the hover badge explains the current modifier")
-	print("PASS: live title, paid/blocked spend, same-frame drops, nine independent coin credits, conditionally null results, shop roll, stage-15 hover and tint")
+	var note = intro.get_node("EliteRuleNote")
+	if not note.visible or not note.body.text.contains("100%"):
+		return _fail("the hover notice explains the stage 15 modifier")
+	intro.get_node("Confirm").pressed.emit()
+	if game.elite_intro_active or 15 not in run_state.elite_levels_seen:
+		return _fail("accepted stage 15 notice stays dismissed")
+	await preload("res://tests/scene_cleanup.gd").finish(self, game)
+	print("PASS: live title, paid/blocked spend, same-frame drops, nine quiet kills and nine bundled credits, zero roll, shop, stage-15 notice and weather")
 	quit()
 
 func _amounts(layer: Control) -> Array[int]:

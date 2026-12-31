@@ -12,6 +12,7 @@ const REGIONS := {
 	"empty": Rect2(564, 87, 71, 34), "pause": Rect2(639, 87, 76, 48),
 	"spade": Rect2(745, 87, 36, 36), "cooldown": Rect2(786, 87, 43, 20),
 	"receipt": Rect2(833, 87, 62, 20), "key": Rect2(900, 87, 14, 17),
+	"seed_lock": Rect2(625, 138, 364, 31), "stack": Rect2(997, 140, 36, 24),
 }
 static var textures := {}
 

@@ -319,6 +319,8 @@ func _worker_footstep(distance: float, inward: float) -> void:
 	contact.position.x = _street_sole(porch_worker, planted).x
 
 func _street_sole(walker: MintWalkerVisual, side: int) -> Vector2:
+	if walker.street.puppet != null:
+		return to_local(walker.street.puppet.sole_world(side))
 	var painted := walker.street.family
 	if painted == null: return to_local(walker.street.boots[side].global_position)
 	var sole := painted.sole_sample(side)

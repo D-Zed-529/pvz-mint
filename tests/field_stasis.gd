@@ -94,11 +94,17 @@ func _run() -> void:
 	print("MOTION due ",snappedf(due,0.1)," slowed travel ",snappedf(slow_travel,0.01)," in ",snappedf(elapsed,0.1)," RNG ",run.rng.state," survivors ",world.zombies.size())
 	if not baseline and (tiles.has(false) or delta.max()>0.01 or release.max()>1.8): return _fail("lost raised pose or stopped mid-stride")
 	print("PASS: before observations only" if baseline else "PASS: three frozen bodies, moving slowed control, pause, thaw and real formation")
+	await preload("res://tests/scene_cleanup.gd").finish(self, stage)
 	quit()
 
 func _marks() -> Array:
 	var poses := []
 	for v in views:
+		if v.has("football_skin"):
+			var skin = v.football_skin
+			poses.append([skin.mesh.texture, v.node.to_local(skin.helmet_world()),
+				v.node.to_local(skin.sole_world(0)), v.node.to_local(skin.sole_world(1))])
+			continue
 		var sprite: Sprite2D = v.sprite
 		# On release the faded-in travel tile can be present with zero opacity.
 		if v.has("thaw_blend") and v.lead_previous.modulate.a>sprite.modulate.a:

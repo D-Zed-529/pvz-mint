@@ -25,7 +25,7 @@ func _test() -> void:
 		# A script error aborts a callable before its completion marker.
 		_expect(check.call() == true, "%s did not complete" % check.get_method())
 	var scene: PackedScene = load("res://scenes/battle.tscn")
-	for kind: String in ["cherry_bomb", "jalapeno", "potato_mine", "pea"]:
+	for kind: String in ["cherry_bomb", "jalapeno", "potato_mine", "pea", "imp"]:
 		# Load after autoloads are ready. Drive both simulation and art on a fixed clock.
 		var view = scene.instantiate()
 		view.state = MintBattle.new(MintRun.new(catalog, 47))
@@ -33,7 +33,9 @@ func _test() -> void:
 		root.add_child(view)
 		await process_frame
 		_expect(view.art.model == view.state, "Battle view is bound to the test battle")
-		if kind == "pea":
+		if kind == "imp":
+			_unseen_imps(view)
+		elif kind == "pea":
 			_expect(_pea(view) == true, "Pea test completed")
 		else:
 			_expect(_blast(view, kind) == true, "%s test completed" % kind)
@@ -43,6 +45,7 @@ func _test() -> void:
 		print("PASS: audit_regression_qa")
 	else:
 		printerr("FAIL: %d checks" % failures)
+	await preload("res://tests/scene_cleanup.gd").finish(self)
 	quit(0 if failures == 0 else 1)
 
 func _blast(view, kind: String) -> bool:
@@ -93,6 +96,11 @@ func _blast(view, kind: String) -> bool:
 			_expect(retired.has("boss_hp_frame") and not retired.boss_hp_frame.visible, label + " hidden HP frame")
 		_expect(retired.has("ash"), label + " ash")
 		if not retired.has("ash"): continue
+		if z.id == "football":
+			var mesh: Polygon2D = retired.football_skin.mesh
+			_expect(mesh.is_visible_in_tree() and not retired.sprite.visible, "Keep live helmet and stride")
+			_expect(mesh.material == retired.ash.charred, "Carbonize the deformed football mesh")
+			continue
 		var visible_parts := 0
 		for sp: Sprite2D in retired.node.find_children("*", "Sprite2D", true, false):
 			if not sp.is_visible_in_tree(): continue
@@ -239,7 +247,7 @@ func _shop() -> bool:
 	run.add_item("shopping_catalog", "white")
 	var market := {"kind": "passive", "id": "supermarket", "rarity": "white", "base_price": 100, "price": run.wisdom_offer_price(100)}
 	var item := {"kind": "item", "id": "mint", "rarity": "blue", "base_price": 200, "price": run.wisdom_offer_price(200)}
-	var shop := MintIntermission.new(run, {"passive": [market], "item": [item]})
+	var shop := MintIntermission.new(run, {"passives": [market], "items": [item]})
 	_expect(shop.selected_key.is_empty() and shop.can_use_item("shopping_catalog|white"), "Catalog usable before selection")
 	var price := int(item.price)
 	_expect(shop.buy(market) and run.has_passive("supermarket"), "Buy supermarket")
@@ -249,3 +257,20 @@ func _shop() -> bool:
 	_expect(shop.sell() > 0 and not run.has_passive("membership_card"), "Sell membership card")
 	_expect(item.price > price and item.price == run.wisdom_offer_price(item.base_price), "Reprice after membership sale")
 	return true
+
+func _unseen_imps(view: Node) -> void:
+	var b: MintBattle = view.state
+	var ashes: Array[WeakRef] = []
+	for row in 5:
+		var imp := b.add_zombie(row, "imp")
+		imp.x = 420.0
+		b.event_imp_thrown(imp, Vector2(820, 280))
+		for tick in 110: b.advance(STEP)
+		b.hit(imp, 1500, "cherry_bomb")
+		b.advance(STEP)
+		var entry: Dictionary = view.art.peeks[imp.get_instance_id()]
+		_expect(imp.life <= 0 and entry.has("defeat_kind"), "Unseen imp actually died")
+		if entry.has("ash"): ashes.append(weakref(entry.ash))
+	view.art.update_views(STEP)
+	for ash: WeakRef in ashes:
+		_expect(not is_instance_valid(ash.get_ref()), "Unparented effect on a never-drawn imp")

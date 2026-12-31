@@ -17,7 +17,7 @@ const WAVE_FIELDS := [
 const PLANT_FIELDS := [
 	"id", "health", "max_health", "base_health", "health_base_amount", "damage_multiplier", "born", "hit_until",
 	"mint_until", "fertilizer_until", "regen_at", "armor_until", "bite_hits", "emergency_used",
-	"shield", "shield_max", "has_pumpkin_shell", "pumpkin_max", "sacrifice_shield_gained", "shroom_stage", "shroom_scared", "shroom_age", "shroom_kills", "blocks", "last_shot", "last_rear", "ready_at", "state", "state_at",
+	"shield", "shield_max", "has_pumpkin_shell", "pumpkin_max", "sacrifice_shield_gained", "shroom_stage", "shroom_scared", "shroom_age", "shroom_sun_ms", "shroom_kills", "blocks", "last_shot", "last_rear", "ready_at", "state", "state_at",
 	"attack_x", "absent_since", "charged", "element_index", "second_blast_damage", "art", "expiry", "paid_sun", "kill_attack_speed", "immortality_used", "enemy_death", "thorn_health_lost", "bonus_passives", "rear_chomp_state", "rear_chomp_ready_at", "front_chomp_bite_at", "rear_chomp_bite_at", "front_chomp_pressure", "rear_chomp_pressure"
 ]
 const ZOMBIE_FIELDS := [
@@ -34,7 +34,7 @@ const SHOT_FIELDS := [
 	"orbit_angle", "orbit_slot", "orbit_radius", "orbit_speed", "homing", "split_enabled",
 	"split_done", "split_ratio", "small_star", "corn_variant", "alloy_melon", "melon_hops_left", "melon_hop_index", "flight", "arc", "elapsed", "max_distance", "traveled", "anti_air"
 ]
-const DROP_FIELDS := ["target_y", "value", "state", "wait_since"]
+const DROP_FIELDS := ["target_y", "value", "state", "wait_since", "small"]
 
 static func _fields(object: Object, names: Array) -> Dictionary:
 	var payload := {}
@@ -89,6 +89,7 @@ static func pack(battle: MintBattle, shop: MintIntermission = null, settlement: 
 	for plant: MintPlant in battle.plants.values():
 		var data := _fields(plant, PLANT_FIELDS)
 		data.cell = xy(plant.cell)
+		if plant.front_ate_plant: data.front_ate_plant = true
 		if not plant.front_chomp_sweep.is_empty(): data.front_chomp_sweep = _pack_chomp_sweep(plant.front_chomp_sweep,index_by_id)
 		if not plant.rear_chomp_sweep.is_empty(): data.rear_chomp_sweep = _pack_chomp_sweep(plant.rear_chomp_sweep,index_by_id)
 		out.battle.plants.append(data)
@@ -125,6 +126,9 @@ static func pack(battle: MintBattle, shop: MintIntermission = null, settlement: 
 		if shot.orbit_owner != null and _active_source_cell(battle, shot.orbit_owner) == null: continue
 		var data := _fields(shot, SHOT_FIELDS)
 		for field: String in ["position", "velocity", "origin", "landing"]: data[field] = xy(shot.get(field))
+		if shot.type in ["corn", "watermelon"]:
+			data.crown_offset = xy(shot.crown_offset)
+			data.release_offset = xy(shot.release_offset)
 		data.orbit_cell = _active_source_cell(battle, shot.orbit_owner)
 		data.source_cell = _active_source_cell(battle, shot.source_plant)
 		data.hits = shot.hits.keys().map(func(id: int) -> Variant: return index_by_id.get(id))
@@ -209,6 +213,7 @@ static func _restore_battle(world: MintBattle, data: Dictionary) -> void:
 		var plant := world.add_plant(st.id, Vector2i(vector(st.cell)), auxiliary_hp)
 		var current_base := plant.base_health
 		_apply(plant, st, PLANT_FIELDS)
+		plant.front_ate_plant = st.get("front_ate_plant", false)
 		if not st.has("has_pumpkin_shell") and plant.shield > 0.0:
 			plant.has_pumpkin_shell = true
 		if plant.has_pumpkin_shell and plant.pumpkin_max <= 0.0:
@@ -260,6 +265,8 @@ static func _restore_battle(world: MintBattle, data: Dictionary) -> void:
 		var shot := MintProjectile.new(vector(st.position), st.row, st.amount)
 		_apply(shot, st, SHOT_FIELDS)
 		for field: String in ["velocity", "origin", "landing"]: shot.set(field, vector(st[field]))
+		for field: String in ["crown_offset", "release_offset"]:
+			if st.has(field): shot.set(field, vector(st[field]))
 		if st.get("orbit_cell") != null: shot.orbit_owner = world.plants.get(Vector2i(vector(st.orbit_cell)))
 		if st.get("source_cell") != null:
 			shot.source_plant = world.plants.get(Vector2i(vector(st.source_cell)))

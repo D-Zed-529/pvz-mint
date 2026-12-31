@@ -15,22 +15,19 @@ static func update(p: MintPlant, world, delta: float) -> void:
 		"peashooter": _pea(p, world)
 		"sunflower":
 			var interval := maxf(1000, float(t.SUNFLOWER_PRODUCE_INTERVAL) - float(run.passive_value("sun_blessing")) * 1000)
-			# Fertilizer doubles active production and rescues zero-rate overcast+barrage back to 1.0x.
-			var base_rate: float = world.sunflower_rate()
-			var rate: float = maxf(1.0, base_rate * 2.0) if now < p.fertilizer_until else base_rate
+			# Each millisecond under fertilizer advances one extra millisecond,
+			# including the part of a tick before expiry. Keep the next normal interval.
+			var tick_ms := delta * 1000.0
+			p.ready_at -= clampf(p.fertilizer_until - (now - tick_ms), 0.0, tick_ms)
 			var count := 2 if run.has_passive("twin_sunflower") else 1
 			p.art = "sunflower_twin" if count == 2 else p.id
-			if rate <= 0.0:
-				# A zero additive production rate pauses the deadline without accumulating drops.
-				p.ready_at += delta * 1000.0
-			else:
-				while now >= p.ready_at:
-					for i in count:
-						if world.events != null and world.events.should_drop_gold_coin():
-							world.drop_sunflower_coin(Vector2(center.x + 18 + i * 15, p.bounds.position.y + 12))
-						else:
-							world.spawn_sun(Vector2(center.x + 18 + i * 15, p.bounds.position.y + 24), p.bounds.position.y - 8 - i * 5)
-					p.ready_at += maxf(1000.0, interval / rate)
+			while now + 0.001 >= p.ready_at:
+				for i in count:
+					if world.events != null and world.events.should_drop_gold_coin():
+						world.drop_sunflower_coin(Vector2(center.x + 18 + i * 15, p.bounds.position.y + 12))
+					else:
+						world.spawn_sun(Vector2(center.x + 18 + i * 15, p.bounds.position.y + 24), p.bounds.position.y - 8 - i * 5)
+				p.ready_at += interval / world.sunflower_rate()
 			if run.is_projectile_plant(p.id): _sunflower_seed_barrage(p, world)
 			var latte := float(run.passive_value("latte_coffee"))
 			if latte > 0.0:
@@ -53,14 +50,12 @@ static func update(p: MintPlant, world, delta: float) -> void:
 		"watermelon": _watermelon(p, world)
 		"coffee_shroom": _coffee_shroom(p, world, delta)
 		"spikeweed":
-			if now >= p.expiry:
-				p.health = 0
-			else:
-				while now >= p.ready_at:
-					for z: MintZombie in world.targets():
-						if z.row == p.cell.y and p.bounds.intersects(z.bounds(world.lawn)) and world.hit(z, p.direct_damage(40.0), "spikeweed"):
-							world.spikeweed_hit.emit(p, z)
-					p.ready_at += 1000
+			while p.ready_at <= minf(now, p.expiry) + 0.001:
+				for z: MintZombie in world.targets():
+					if z.row == p.cell.y and p.bounds.intersects(z.bounds(world.lawn)) and world.hit(z, p.direct_damage(40.0), "spikeweed"):
+						world.spikeweed_hit.emit(p, z)
+				p.ready_at += 1000
+			if now + 0.001 >= p.expiry: p.health = 0
 
 static func _sunflower_seed_barrage(p: MintPlant, world) -> void:
 	# Sunflower seeds use the pea's unmodified base time and damage, not pea-only buffs.
@@ -375,6 +370,7 @@ static func _chomp_advance_sweep(p: MintPlant, world, rear: bool, dual: bool, sw
 						p.rear_chomp_state = "digesting"
 						p.rear_chomp_ready_at = deadline
 					else:
+						p.front_ate_plant = false
 						p.state = "digesting"
 						p.ready_at = deadline
 						p.art = p.id if dual else "chomper_full"
@@ -406,6 +402,7 @@ static func _chomper_mouth(p: MintPlant, world, rear: bool, dual: bool) -> void:
 		ready = world.now + world.t.CHOMPER_SWALLOW_DURATION
 	elif state == "swallowing" and world.now >= ready:
 		state = ""
+		if not rear: p.front_ate_plant = false
 	var chew: float = run.passive_value("slow_chew")
 	var consumed: Array[MintZombie] = []
 	var chewed: Array[MintZombie] = []
@@ -461,6 +458,7 @@ static func _chomper_mouth(p: MintPlant, world, rear: bool, dual: bool) -> void:
 		if not chewed.is_empty():
 			ready = world.now + 2000.0
 		elif not consumed.is_empty():
+			if not rear: p.front_ate_plant = false
 			state = "digesting"
 			# One mouthful has one original digestion deadline, irrespective
 			# of how many ordinary zombies were swallowed in this action.
@@ -487,6 +485,7 @@ static func _chomper_mouth(p: MintPlant, world, rear: bool, dual: bool) -> void:
 						ready = world.now + maxf(1000.0, float(world.t.CHOMPER_DIGEST_TIME) - float(run.passive_value("digestive_tablet")) * 1000.0)
 					p.state = state
 					p.ready_at = ready
+					p.front_ate_plant = state == "digesting"
 					p.art = "chomper_full" if not dual and state != "" else p.id
 					p.front_chomp_bite_at = world.now
 					p.front_chomp_pressure = false
@@ -624,6 +623,7 @@ static func _watermelon(p: MintPlant, world) -> void:
 	shot.flight = maxf(0.38, absf(destination.x - source.x) / speed)
 	shot.arc = 46.0 + absf(destination.y - source.y) * 0.65
 	world.projectiles.append(shot)
+	world.lob_launched.emit(shot, target)
 	p.last_shot = world.now
 	world.plant_fired.emit(p)
 
@@ -677,6 +677,7 @@ static func _corn(p: MintPlant, world) -> void:
 		shot.flight = maxf(0.35, absf(x - source.x) / float(t.BULLET_SPEED))
 		shot.arc = float(t.CORN_KERNEL_ARC_HEIGHT) + absf(y - source.y) * 0.7 + absi(offsets[i]) * 8
 		world.projectiles.append(shot)
+		if same and variant != "popcorn": world.lob_launched.emit(shot, target)
 	p.last_shot = world.now
 	world.plant_fired.emit(p)
 
@@ -687,6 +688,17 @@ static func _coffee_shroom(p: MintPlant, world, delta: float) -> void:
 		p.base_health = 1.0
 		p.health_base_amount = 1.0
 		p.health = minf(p.health, 1.0)
+	# The cap produces even while the second form hides. Its clock uses the
+	# ordinary sunflower period, independent of attack speed and weather.
+	var sun_rate := float(run.passive_value("sun_shroom"))
+	if sun_rate > 0.0:
+		p.shroom_sun_ms += delta * 1000.0 * sun_rate
+		var period := float(world.t.SUNFLOWER_PRODUCE_INTERVAL)
+		if p.shroom_sun_ms + 0.001 >= period:
+			p.shroom_sun_ms = maxf(0.0, p.shroom_sun_ms - period)
+			var at := Vector2(p.bounds.get_center().x + 26, p.bounds.position.y + 22)
+			var small_sun: MintSun = world.spawn_sun(at, p.bounds.position.y - 3, 15)
+			small_sun.small = true
 	p.shroom_age += delta
 	var brave := run.has_passive("brave_shroom")
 	var hold_backline_sniper := p.shroom_stage == 2 and p.cell.x <= 1 and brave

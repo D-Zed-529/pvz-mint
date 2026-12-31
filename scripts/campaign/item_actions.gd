@@ -35,18 +35,19 @@ static func activate_in_battle(world: MintBattle, key: String, position: Vector2
 	var has_plant := plant != null and plant.is_live_plant()
 	match id:
 		"watering_can":
-			if target_card not in run.plant_loadout: return false
+			if target_card not in run.plant_loadout or world.remaining_cooldown(target_card) <= 0.0: return false
 			world.cooldowns[target_card] = maxf(world.now, float(world.cooldowns.get(target_card, 0.0)) - float(value) * 1000.0)
 		"first_aid":
-			if not has_plant: return false
+			if not has_plant or plant.health >= plant.max_health: return false
 			plant.health = minf(plant.max_health, plant.health + float(value))
 		"pumpkin":
 			if not has_plant: return false
 			var pv := float(value)
 			if plant.has_pumpkin_shell:
 				var extra := maxf(0.0, plant.shield - plant.pumpkin_max)
+				if extra + pv <= plant.shield: return false
 				plant.pumpkin_max = maxf(plant.pumpkin_max, pv)
-				plant.shield = maxf(plant.shield, extra + pv)
+				plant.shield = extra + pv
 			else:
 				plant.has_pumpkin_shell = true
 				plant.pumpkin_max = pv
@@ -54,17 +55,23 @@ static func activate_in_battle(world: MintBattle, key: String, position: Vector2
 			plant.shield_max = maxf(plant.shield_max, plant.shield)
 		"fertilizer":
 			if not has_plant or plant.id not in ["sunflower", "peashooter"]: return false
-			plant.fertilizer_until = maxf(plant.fertilizer_until, world.now + float(value) * 1000.0)
+			var expires := world.now + float(value) * 1000.0
+			if expires <= plant.fertilizer_until: return false
+			plant.fertilizer_until = expires
 		"garlic", "spikeweed":
 			if not world.lawn.contains(cell) or world.plants.has(cell) or cell in world.tombstones or world.writer_blocks_cell(cell): return false
 			var placed := world.add_plant(id, cell, float(value) if id == "garlic" else 300.0)
 			if id == "spikeweed": placed.expiry = world.now + float(value) * 1000.0
 			world.plant_placed.emit(placed)
 		"ice_shroom":
+			var until := world.now + float(value) * 1000.0
+			var applied := false
 			for z in world.targets():
-				if not z.boss:
-					z.cold_freeze_until = maxf(z.cold_freeze_until, world.now + float(value) * 1000.0)
-					z.freeze_until = maxf(z.freeze_until, z.cold_freeze_until)
+				if z.boss or z.cold_freeze_until >= until: continue
+				z.cold_freeze_until = until
+				z.freeze_until = maxf(z.freeze_until, until)
+				applied = true
+			if not applied: return false
 		"mint":
 			world.apply_mint(float(value))
 		"melon_meteor":
@@ -75,14 +82,21 @@ static func activate_in_battle(world: MintBattle, key: String, position: Vector2
 			world.melon_impact.emit(cell, area)
 		"coin_magnet": world.magnet_until = maxf(world.magnet_until, world.now + float(value) * 1000.0)
 		"sun_battery":
-			for i in int(value):
-				var pos := position + Vector2((i % 4 - 1.5) * 18, floorf(i / 4.0) * 18.0)
+			# Shift the whole cluster, not individual suns: the outer drops
+			# must stay reachable even when released against a viewport edge.
+			var count := int(value)
+			var last := Vector2((mini(4, count) - 1) * 18.0, floorf((count - 1) / 4.0) * 18.0)
+			var safe := world.lawn.rect.grow(-float(world.t.SUN_RADIUS))
+			var start := (position - last * 0.5).clamp(safe.position, safe.end - last)
+			for i in count:
+				var pos := start + Vector2(i % 4, floori(i / 4.0)) * 18.0
 				var drop := world.spawn_sun(pos, pos.y)
 				drop.state = "waiting"
 				drop.wait_since = world.now
 		"time_hourglass":
-			for z in world.targets():
-				if z.boss: continue
+			var targets := world.targets().filter(func(z: MintZombie) -> bool: return not z.boss)
+			if targets.is_empty(): return false
+			for z: MintZombie in targets:
 				var old_x := z.x
 				z.x = clampf(z.x - z.direction() * float(value) * world.lawn.tile_size.x,
 					world.lawn.origin.x - z.width, maxf(old_x, world.t.ZOMBIE_SPAWN_X))
@@ -96,7 +110,8 @@ static func activate_in_battle(world: MintBattle, key: String, position: Vector2
 				z.released_until = maxf(z.released_until, z.hourglass_until)
 				z.attacking = false
 		"wrench":
-			var row := clampi(cell.y, 0, world.lawn.shape.y - 1)
+			if not world.lawn.contains(cell): return false
+			var row := cell.y
 			if world.mowers.any(func(m: Dictionary) -> bool: return not bool(m.get("used", false)) and int(m.get("row", -1)) == row):
 				return false
 			world.mowers.append({"row": row, "x": world.lawn.origin.x - 32, "active": false, "used": false})

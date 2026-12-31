@@ -10,6 +10,7 @@ var bite_times := []
 var launches := {}
 var pre_gap := {}
 var last_draw := {}
+var paths := {}
 
 func _initialize() -> void:
 	call_deferred("_run")
@@ -58,6 +59,8 @@ func _run() -> void:
 		var p: MintProjectile = launches[lane]
 		var expected := "popcorn" if pop else ("normal" if lane%2 else "butter")
 		if p.type!="corn" or p.corn_variant!=expected: return _fail("wrong release "+str(lane))
+	for lane in [1,2,3,4]:
+		paths[lane] = stage.art.peeks[launches[lane].get_instance_id()].lob
 	var pea_y: float = launches[0].position.y
 	world.hit(victims[1],victims[1].life*0.5,"pea")
 	world.burn(victims[1],1800.0)
@@ -99,6 +102,8 @@ func _run() -> void:
 				var bottom := (sprite.transform*sprite.get_rect()).end.y
 				pre_gap[lane] = snappedf(v.shadow.position.y-actor.position.y-bottom,0.1)
 				last_draw[lane] = actor.position
+				if v.lob != paths[lane] or actor.position.distance_to(paths[lane].point(p.elapsed / p.flight)) > 0.1:
+					return _fail("flight changed after bite")
 		await RenderingServer.frame_post_draw
 	if landed.size()!=4 or swallowed.size()!=5: return _fail("real throws and bite timings")
 	if launches[0].position.y!=pea_y or launches[0] not in world.projectiles: return _fail("straight pea must not drop")
@@ -114,24 +119,27 @@ func _run() -> void:
 	for cue in layer.corn_bursts:
 		if cue.hit:
 			var head: Vector2 = stage.art.peeks[replacement.get_instance_id()].node.position
-			if cue.variant!=("popcorn" if pop else "normal") or cue.get("drop_ms",0.0)!=0.0: return _fail("false hit")
+			if pop or cue.variant!="normal" or cue.get("drop_ms",0.0)!=0.0: return _fail("false hit")
 			if absf(cue.at.x-head.x)>40.0 or head.y-cue.at.y<65.0: return _fail("not a head contact")
 			head_hits+=1
 			continue
 		var cell: Vector2i = world.lawn.cell_at(stage.projection.world_at(cue.at))
 		var expected: Vector2 = stage.projection.point(Vector2(launches[cell.y].landing.x,world.lawn.cell_rect(Vector2i(0,cell.y)).end.y-9.0))
-		if absf(expected.y-cue.at.y)>0.1 or cue.at.x<expected.x or cue.at.x>expected.x+21.0: return _fail("drop is not on lawn")
+		if absf(expected.y-cue.at.y)>0.1: return _fail("drop is not on lawn")
+		if pop and not cue.at.is_equal_approx(expected): return _fail("popcorn drifted from ground target")
 		if cue.get("drop_ms",0.0)>0.0:
 			drops+=1
-			var from: Vector2 = cue.miss_from
-			if pop or from.distance_to(stage.projection.point(launches[cell.y].landing))>0.1 or last_draw[cell.y].distance_to(from)>18.0:
+			var arc = paths[cell.y]
+			if pop or cue.miss != arc or last_draw[cell.y].distance_to(arc.finish)>18.0:
 				return _fail("handoff at the wrong point")
-			if cue.drop_ms<65.0 or cue.drop_ms>120.0 or cue.at.y<=from.y: return _fail("unnatural drop")
+			var touchdown: Vector2 = arc.point(1.0 + cue.drop_ms / arc.duration_ms)
+			if touchdown.distance_to(cue.at - Vector2(0, cue.span * 0.35))>0.1 or cue.at.y<=arc.finish.y:
+				return _fail("miss must continue to grass on the launch curve")
 	if not baseline:
 		if drops!=(0 if pop else 3): return _fail("only unreceived kernels and butter may fall")
-		if head_hits!=1: return _fail("only the replacement intercepts")
+		if head_hits!=(0 if pop else 1): return _fail("only direct shots can hit the replacement")
 		if pop:
-			for lane in [1,2,4]:
+			for lane in [1,2,3,4]:
 				if pre_gap[lane]>8.0: return _fail("missed popcorn not meeting its ground burst")
 		if bite_times.back()>=landed[4][3] or landed[4][3]-bite_times.back()>100: return _fail("not a last-moment bite")
 	if args.has("hold"):

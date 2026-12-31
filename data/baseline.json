@@ -501,6 +501,10 @@
       "plant:peashooter",
       "buff_leaf_shield"
     ],
+    "sun_shroom": [
+      "plant:coffee_shroom",
+      "sunshine"
+    ],
     "latte_coffee": [
       "plant:sunflower",
       "plant:coffee_shroom"
@@ -1477,7 +1481,7 @@
         0.6,
         0.8
       ],
-      "description": "向日葵产生阳光的速率降低50%，获得向前发射瓜子的能力。射速为豌豆射手基础射速的3倍，单颗瓜子伤害为豌豆射手基础伤害的{percent}%。此时向日葵属于发射类植物，瓜子可命中翼人僵尸。"
+      "description": "向日葵产阳光速度降低25%，转为发射类，向前发射瓜子，可命中翼人。射速为豌豆射手基础射速的3倍，单发伤害为其基础伤害的{percent}%。"
     },
     "sun_blessing": {
       "name": "向阳而生",
@@ -1645,7 +1649,7 @@
         3,
         4
       ],
-      "description": "每张嘴每次可额外吞食攻击范围内的 {value} 只合法僵尸，Boss及免疫目标不可吞食。拥有细嚼慢咽时，每张嘴每次可额外攻击 {value} 只合法僵尸。"
+      "description": "每张嘴每次额外吞食范围内的 {value} 只僵尸，Boss 和免疫目标除外。拥有「细嚼慢咽」时改为额外攻击 {value} 只。"
     },
     "double_chomper": {
       "name": "双头大嘴花",
@@ -2617,7 +2621,7 @@
         1
       ],
       "requires": "thorn_nut",
-      "description": "尖刺坚果的生命值每次从至少一半降到一半以下时，向八个方向各射出一枚尖刺。每枚尖刺造成该坚果自种下以来累计实际损失的生命值等量的伤害，只命中第一个可攻击的僵尸。"
+      "description": "尖刺坚果每次跌破半血时向八方各射一刺。每刺只命中首个可攻击的僵尸，伤害等于种下以来累计损失的生命值。"
     },
     "thorn_nut": {
       "name": "尖刺坚果",
@@ -3007,7 +3011,7 @@
         1.5,
         2
       ],
-      "description": "最后一波开始后，所有发射类植物的攻击速度提高 {percent}%（含拥有瓜子机关枪的向日葵），但无法再种植植物。阵容和场上均无发射类植物时不生效。",
+      "description": "最后一波禁种，发射类植物（含瓜子机关枪向日葵）攻速提高 {percent}%。阵容和场上都没有发射类植物时不生效。",
       "requires_projectile_plant": true
     },
     "boss_hunter": {
@@ -3289,6 +3293,28 @@
         0.04
       ],
       "description": "植物自身每有 50 点护盾（含南瓜罩及被动护盾），其造成的伤害增加 {percent}%。"
+    },
+    "sun_shroom": {
+      "name": "阳光菇",
+      "rarities": [
+        "white",
+        "blue",
+        "purple",
+        "gold"
+      ],
+      "values": [
+        0.5,
+        0.75,
+        1,
+        1.5
+      ],
+      "description": "咖啡菇以普通向日葵 {percent}% 的速度生产小阳光，每颗 15 点。",
+      "description_by_rarity": {
+        "white": "咖啡菇缓慢生产小阳光，约每 20 秒一颗，每颗 15 点。",
+        "blue": "咖啡菇较慢生产小阳光，约每 13.3 秒一颗，每颗 15 点。",
+        "purple": "咖啡菇较快生产小阳光，约每 10 秒一颗，每颗 15 点。",
+        "gold": "咖啡菇快速生产小阳光，约每 6.7 秒一颗，每颗 15 点。"
+      }
     },
     "latte_coffee": {
       "name": "拿铁咖啡",
@@ -3616,7 +3642,10 @@
         3,
         4
       ],
-      "description": "在商店随机替换 {value} 个未购买商品，不增加刷新次数。"
+      "description": "随机替换最多 {value} 件未锁定的在售商品，不增加刷新次数。",
+      "description_by_rarity": {
+        "gold": "替换全部未锁定的在售商品，不增加刷新次数。"
+      }
     }
   },
   "passive_plants": {
@@ -3896,6 +3925,9 @@
     ],
     "sacrifice_spirit": [
       "wallnut"
+    ],
+    "sun_shroom": [
+      "coffee_shroom"
     ],
     "latte_coffee": [
       "sunflower",

@@ -107,7 +107,8 @@ func _stage(defs: MintCatalog, folder: String, dims: Vector2i) -> void:
 		await RenderingServer.frame_post_draw
 		var image := root.get_texture().get_image()
 		if not _need(image != null and image.save_png(folder.path_join("battle-dial-%d.png" % dims.x)) == OK, "capture did not save"): return
-		var target := Rect2i(ceilf(dims.x * 0.53), ceilf(dims.y * 0.907), floorf(dims.x * 0.47), floorf(dims.y * 0.093))
+		var box: Rect2 = view.hud.bag_backdrop.get_global_rect()
+		var target := Rect2i(root.get_stretch_transform() * box)
 		image.get_region(target).save_png(folder.path_join("rail-dial-%d.png" % dims.x))
 	view.paused = true
 	var frozen := b.now
@@ -130,8 +131,7 @@ func _stage(defs: MintCatalog, folder: String, dims: Vector2i) -> void:
 			await RenderingServer.frame_post_draw
 			var image := root.get_texture().get_image().get_region(clip)
 			if not _need(image.save_png(folder.path_join("dial-frame-%02d.png" % frame)) == OK, "dial animation frame save"): return
-	view.queue_free()
-	await process_frame
+	await preload("res://tests/scene_cleanup.gd").finish(self, view)
 	print("PASS battle HUD, hotkeys and click, pause and dial at ", dims)
 
 func _key_pressed(view: Variant, code: Key) -> void:

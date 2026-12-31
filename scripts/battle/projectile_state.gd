@@ -34,6 +34,9 @@ var melon_hops_left := 0
 var melon_hop_index := 0
 var origin: Vector2
 var landing: Vector2
+# Frozen art offsets in lawn units. Never keep a live target or alter the collision point.
+var crown_offset := Vector2.ZERO
+var release_offset := Vector2.ZERO
 var flight := 0.0
 var arc := 0.0
 var elapsed := 0.0

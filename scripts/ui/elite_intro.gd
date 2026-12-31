@@ -29,6 +29,7 @@ const CONDITION_ART := {
 }
 
 var elite_id: String
+var sunflower_rate := 1.0
 var boss_id: String
 var hover_title: String
 var hover_body: String
@@ -172,6 +173,8 @@ func _ready() -> void:
 			_place_art(badge, CONDITION_ART[elite_id])
 		hover_title = ELITE.title(elite_id)
 		hover_body = ELITE.detail(elite_id, stage_number)
+		if elite_id == "overcast" and stage_number == 25 and sunflower_rate < 0.5:
+			hover_body += "\n叠加瓜子机关枪后，产速为正常的 %d%%。" % roundi(100 * sunflower_rate)
 
 	_label(self, Rect2(283, 318, 434, 25), "悬停木牌查看 Boss 能力" if not boss_id.is_empty() else ("悬停提示牌查看本关规则" if elite_id == ELITE.MIGRATION else "悬停木牌查看本关规则"), 15, Color("#d4bd90"))
 	var confirm := Button.new()

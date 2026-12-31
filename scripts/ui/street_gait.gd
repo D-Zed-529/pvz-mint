@@ -13,10 +13,8 @@ var breath := 0.0
 var swing := 0.0
 var phase := 0.0
 var front := 0
-var worker := false
 
 func start(actor: MintZombie) -> void:
-	worker = actor.worker
 	# Body style persists through armor damage; never snap when a hat is lost.
 	style = STYLES.get(actor.id,WALK)
 	stride = fposmod(actor.x / 77.0 + actor.row * 0.37,1.0)
@@ -25,8 +23,10 @@ func start(actor: MintZombie) -> void:
 func advance(dt: float, travel: float, stance: float) -> float:
 	var previous := contact
 	contact = move_toward(contact, stance, dt / float(style.stop_ms))
-	stride += travel / (4.0*HALF_STEP) * (1.0-contact if worker else 1.0)
-	if not worker and previous==0.0 and stance>0.0:
+	# Lowering a worker's pick does not slow its legs. World travel already
+	# includes ice, changes of speed and the last step into contact.
+	stride += travel / (4.0*HALF_STEP)
+	if previous==0.0 and stance>0.0:
 		front = posmod(roundi(stride*2.0),2)
 	phase = fposmod(phase + dt*float(style.rate),TAU)
 	breath = sin(phase)*float(style.depth)
@@ -34,15 +34,15 @@ func advance(dt: float, travel: float, stance: float) -> float:
 	swing = step*float(style.arms)
 	return step
 
-func sole(index: int, braking: float) -> Vector3:
+func sole(index: int, _braking: float) -> Vector3:
 	var cycle := fposmod(stride+0.5*index,1.0)
 	var lift := maxf(0.0,cycle*2.0-1.0)
 	var x := lerpf(-HALF_STEP,HALF_STEP,cycle*2.0) if cycle<0.5 else lerpf(HALF_STEP,-HALF_STEP,smoothstep(0.0,1.0,lift))
 	var arc := sin(PI*lift)
 	var at := Vector2(36.0+x,-float(style.lift)*arc)
-	if worker: at = at.lerp(Vector2(-162 if index==0 else 224,0),braking)
 	# Never slide the loaded sole into a preset wide stance. Lower only the
 	# swinging shoe, then depart from this exact phase when the lane reopens.
-	if worker or cycle>=0.5:
-		at = at.lerp(Vector2(-72 if index==front else 144,0),contact)
+	if cycle >= 0.5:
+		at.y *= 1.0 - contact
+		at.x = lerpf(at.x, -42.0 if index==front else 114.0, contact * arc * arc)
 	return Vector3(at.x,at.y,0.15*arc*(1.0-contact))

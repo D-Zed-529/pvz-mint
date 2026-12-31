@@ -14,7 +14,7 @@ signal help_requested
 signal speed_cycled
 
 const SUN_ICON := preload("res://assets/effects/sunshine.png")
-const SHOVEL_ICON := preload("res://assets/effects/shovel.png")
+
 const FLAG := preload("res://assets/combat/wave_pennant.svg")
 const BOSS_PIN := preload("res://assets/combat/boss_wave_pin.svg")
 const FORECAST_SIGN := preload("res://assets/combat/boss_forecast_sign.svg")
@@ -35,10 +35,11 @@ const FORECAST_BOX := Rect2(CLOCK_FACE + Vector2(1, CLOCK_HEIGHT + 2), Vector2(2
 const BOSS_BRIEFING := preload("res://scripts/campaign/boss_briefing.gd")
 const BOSS_NAMES := BOSS_BRIEFING.BOSS_NAMES
 const BOSS_TIPS := BOSS_BRIEFING.BOSS_TIPS
-const BAG_STEP := 38.0
-const BAG_CORNER := Vector2(991, 596)
-const BAG_WIDTH := MintTacticalSlot.EXTENT.x + 14.0
-const BAG_SCALE := 0.84
+const BAG_STEP := MintTacticalSlot.EXTENT.y + 2.0
+const BAG_CORNER := Vector2(992, 549)
+const BAG_BASE := 100.0
+const WALLET_OFFSET := 120.0
+const BAG_WIDTH := MintTacticalSlot.EXTENT.x + 16.0
 
 var state: MintBattle
 var cards: Dictionary = {}
@@ -46,7 +47,16 @@ var rack: HBoxContainer
 var bag: VBoxContainer
 var bag_group: Control
 var bag_scroll: ScrollContainer
-var bag_backdrop: Panel
+var bag_backdrop: Control
+var drawer_clip: Control
+var drawer: Control
+var bag_toggle: Button
+var pull_arrow: TextureRect
+var slide: Tween
+var openness := 1.0
+var road_ink := ShaderMaterial.new()
+var approach := PackedVector2Array()
+var visibility_weights := PackedFloat32Array()
 var shovel: Button
 var shovel_texture: TextureRect
 var shovel_cooldown: Label
@@ -55,6 +65,10 @@ var sun_icon: TextureRect
 var sun_at := -INF
 var sun_delta_fx := CurrencyDelta.new()
 var wallet := MintCoinReadout.new()
+var crowd := preload("res://scripts/ui/crowd_readout.gd").new()
+var counting_enemies := false
+var last_stand_note: Label
+var last_stand_until := 0.0
 var stage: Label
 var clock: Label
 var notice: Label
@@ -85,6 +99,7 @@ func build(battle: MintBattle, rack_back: Control) -> void:
 	state.seed_used.connect(_stamp_window)
 	hint.name = "HoverNote"
 	add_child(hint)
+	add_child(crowd)
 	_build_sun()
 	_build_seed_frame(rack_back)
 	# The -4px hover lift belongs inside the clip, not outside it.
@@ -111,55 +126,14 @@ func build(battle: MintBattle, rack_back: Control) -> void:
 	_refresh_looks()
 	add_child(wallet)
 	wallet.build(state.run.coins, state.now)
-	wallet.pivot_offset = Vector2(5, 597)
-	wallet.scale = Vector2(0.70, 0.70)
+	# The entire bottom row is plantable. Keep the purse on the road.
+	wallet.position = BAG_CORNER + Vector2(-WALLET_OFFSET, 2)
 	state.run.coins_changed.connect(wallet.record_delta)
 	state.defeat_coins_credited.connect(wallet.mark_defeat_delta)
 	_build_clock()
 	_build_track()
 	_build_boss_forecast(rack_back)
-	# The right gutter is outside the planting grid. Stack the kit in it instead
-	# of extending across the fifth lane when backpack capacity grows.
-	bag_group = Control.new()
-	bag_group.name = "CompactTacticalTote"
-	bag_group.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bag_group.position = BAG_CORNER
-	bag_group.scale = Vector2.ONE * BAG_SCALE
-	add_child(bag_group)
-	bag_backdrop = Panel.new()
-	bag_backdrop.name = "VerticalTote"
-	bag_backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bag_group.add_child(bag_backdrop)
-	var finish := StyleBoxFlat.new()
-	finish.bg_color = Color("#2e2621")
-	finish.border_color = Color("#a86f39")
-	finish.shadow_color = Color("#21150dae")
-	finish.shadow_size = 3
-	finish.set_border_width_all(3)
-	finish.set_corner_radius_all(9)
-	bag_backdrop.add_theme_stylebox_override("panel", finish)
-	bag_backdrop.draw.connect(func() -> void:
-		var inset := Rect2(Vector2(5.0,5.0), bag_backdrop.size - Vector2(10.0,10.0))
-		bag_backdrop.draw_style_box(_bag_trim(), inset))
-	shovel = Button.new()
-	shovel.position = Vector2(-(BAG_WIDTH + 36.0) * 0.5, -43)
-	shovel.size = Vector2(36, 36)
-	shovel.toggle_mode = true
-	MintBattleMaterials.bare(shovel)
-	bag_group.add_child(shovel)
-	hint.watch(shovel, func() -> String: return "铲子 · Q 键切换 · 右键取消", MintHoverNote.Edge.BOTTOM_RAIL)
-	Kit.plate(shovel, "spade", Vector2.ZERO)
-	shovel_texture = MintBattleMaterials.picture(shovel, SHOVEL_ICON, Rect2(5, 4, 26, 26))
-	shovel_cooldown = MintBattleMaterials.label(shovel, Rect2(5, 8, 24, 18), 12, Color("#fff4b8"), HORIZONTAL_ALIGNMENT_RIGHT)
-	shovel.pressed.connect(shovel_chosen.emit)
-	bag_scroll = ScrollContainer.new()
-	bag_scroll.mouse_filter = Control.MOUSE_FILTER_PASS
-	bag_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	bag_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
-	bag_group.add_child(bag_scroll)
-	bag = VBoxContainer.new()
-	bag.add_theme_constant_override("separation", 4)
-	bag_scroll.add_child(bag)
+	_build_tools()
 	_build_pause()
 	_build_speed()
 	notice_plate = Panel.new()
@@ -169,6 +143,15 @@ func build(battle: MintBattle, rack_back: Control) -> void:
 	pill.border_color = Color(0.84, 0.72, 0.42, 0.85)
 	pill.set_border_width_all(1)
 	pill.set_corner_radius_all(8)
+	# Keep the lock explanation off the planting grid. Like the forecast, it
+	# shares the seed rack's horizontal offset and draws behind moving actors.
+	var plaque: Vector2 = Kit.REGIONS.seed_lock.size
+	var center := SEED_FACE.x + Kit.REGIONS.rack.size.x * 0.5
+	last_stand_note = MintBattleMaterials.label(rack_back, Rect2(center - plaque.x * 0.5, 69, plaque.x, 28), 15, Color("#ffedbd"), HORIZONTAL_ALIGNMENT_CENTER)
+	last_stand_note.add_theme_constant_override("outline_size", 2)
+	var strip := Kit.plate(last_stand_note, "seed_lock", Vector2.ZERO)
+	strip.show_behind_parent = true
+	last_stand_note.hide()
 	notice_plate.add_theme_stylebox_override("panel", pill)
 	notice_plate.visible = false
 	add_child(notice_plate)
@@ -181,13 +164,126 @@ func build(battle: MintBattle, rack_back: Control) -> void:
 	last_sun = state.sun
 	_update_bag("", false)
 
-func _bag_trim() -> StyleBoxFlat:
-	var trim := StyleBoxFlat.new()
-	trim.draw_center = false
-	trim.border_color = Color("#dfad65")
-	trim.set_border_width_all(1)
-	trim.set_corner_radius_all(6)
-	return trim
+# The road is also the entry path. Keep arrivals readable during the short
+# crossing, except when the player is actually using the rack.
+func reveal_road(lens: MintLawnProjection, pointer: Vector2, delta: float, using_tool: bool) -> void:
+	var box := bag_backdrop.get_global_rect()
+	var focused: bool = using_tool or box.grow(8).has_point(pointer) or (slide and slide.is_running())
+	var lanes := 0
+	if not focused:
+		var edge := lens.world_at(box.position).x - 30.0
+		var entry := box.grow(18.0)
+		for z: MintZombie in state.zombies:
+			if z.center_x() < edge or not z.targetable() or z.mining == "burrowing": continue
+			var row := z.row
+			if (lanes & (1 << row)) != 0: continue
+			var head := lens.point(z.bounds(state.lawn).get_center()) - Vector2(5, minf(46.0, z.height * 0.65))
+			if not entry.has_point(head): continue
+			lanes |= 1 << row
+			approach[row] = head
+	var changed := lanes != 0
+	for i in visibility_weights.size():
+		var prior := visibility_weights[i]
+		visibility_weights[i] = move_toward(prior, 1.0 if lanes & (1 << i) else 0.0, delta * (15.0 if focused else 7.0))
+		changed = changed or prior != visibility_weights[i]
+	if changed:
+		road_ink.set_shader_parameter("canvas_size", get_viewport_rect().size)
+		road_ink.set_shader_parameter("arrivals", approach)
+		road_ink.set_shader_parameter("strength", visibility_weights)
+
+func _build_tools() -> void:
+	bag_group = Control.new()
+	bag_group.name = "TacticalTote"
+	bag_group.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bag_group.position = BAG_CORNER
+	var road_layer := CanvasGroup.new()
+	road_ink.shader = preload("res://ui/shaders/road_window.gdshader")
+	road_layer.material = road_ink
+	approach.resize(state.lawn.shape.y)
+	visibility_weights.resize(state.lawn.shape.y)
+	add_child(road_layer)
+	road_layer.add_child(bag_group)
+	bag_backdrop = Control.new()
+	bag_backdrop.name = "VerticalTote"
+	bag_backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
+	bag_group.add_child(bag_backdrop)
+	drawer_clip = Control.new()
+	drawer_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	drawer_clip.clip_contents = true
+	bag_backdrop.add_child(drawer_clip)
+	drawer = Control.new()
+	drawer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	drawer_clip.add_child(drawer)
+	var runners := NinePatchRect.new()
+	runners.texture = MintTacticalSlot.ink(Rect2(0, 0, 94, 78))
+	runners.scale = Vector2.ONE / 3.0
+	runners.patch_margin_top = 60
+	runners.axis_stretch_vertical = NinePatchRect.AXIS_STRETCH_MODE_TILE_FIT
+	runners.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	drawer.add_child(runners)
+	drawer.resized.connect(func() -> void: runners.size = drawer.size * 3.0)
+	bag_scroll = ScrollContainer.new()
+	bag_scroll.mouse_filter = Control.MOUSE_FILTER_STOP
+	bag_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	bag_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	bag_scroll.position = Vector2(8, 12)
+	drawer.add_child(bag_scroll)
+	bag = VBoxContainer.new()
+	bag.add_theme_constant_override("separation", 2)
+	bag_scroll.add_child(bag)
+
+	shovel = Button.new()
+	shovel.name = "Spade"
+	shovel.position = Vector2(-BAG_WIDTH, -66)
+	shovel.size = Vector2(BAG_WIDTH, 66)
+	shovel.toggle_mode = true
+	MintBattleMaterials.bare(shovel)
+	bag_group.add_child(shovel)
+	hint.watch(shovel, func() -> String: return "铲子 · Q 键切换 · 右键取消", MintHoverNote.Edge.RIGHT_RAIL)
+	_add_tool_art(shovel, Rect2(100, 0, 94, 68), Rect2(0, -2, 94, 68))
+	shovel_texture = MintBattleMaterials.picture(shovel, preload("res://assets/combat/orchard_spade.tres"), Rect2(17, 1, 60, 56))
+	shovel_texture.pivot_offset = shovel_texture.size * 0.5
+	shovel_cooldown = MintBattleMaterials.label(shovel, Rect2(53, 29, 29, 23), 18, Color("#fff4b8"), HORIZONTAL_ALIGNMENT_CENTER)
+	shovel.pressed.connect(shovel_chosen.emit)
+	bag_toggle = Button.new()
+	bag_toggle.name = "DrawerPull"
+	bag_toggle.position = Vector2(-BAG_WIDTH, -BAG_BASE)
+	bag_toggle.size = Vector2(BAG_WIDTH, 34)
+	MintBattleMaterials.bare(bag_toggle)
+	bag_group.add_child(bag_toggle)
+	_add_tool_art(bag_toggle, Rect2(0, 88, 94, 36), Rect2(0, 0, 94, 36))
+	pull_arrow = _add_tool_art(bag_toggle, Rect2(102, 90, 34, 18), Rect2(30, 8, 34, 18))
+	bag_toggle.pressed.connect(_toggle_tools)
+	hint.watch(bag_toggle, func() -> String: return "展开道具" if state.run.tools_folded else "收起道具", MintHoverNote.Edge.RIGHT_RAIL)
+	openness = 0.0 if state.run.tools_folded else 1.0
+	pull_arrow.flip_v = not state.run.tools_folded
+
+func _add_tool_art(parent: Control, region: Rect2, box: Rect2) -> TextureRect:
+	return MintBattleMaterials.picture(parent, MintTacticalSlot.ink(region), box)
+
+func _toggle_tools() -> void:
+	state.run.tools_folded = not state.run.tools_folded
+	hint.dismiss()
+	pull_arrow.flip_v = not state.run.tools_folded
+	MintAudio.play_sfx("ui_back" if state.run.tools_folded else "ui_select")
+	if slide: slide.kill()
+	var target := 0.0 if state.run.tools_folded else 1.0
+	# Reversing mid-stroke starts from the actual position. Only exposed wood
+	# captures input; moving pockets cannot consume a click.
+	var duration := maxf(0.08, absf(target - openness) * (0.18 if target == 0 else 0.25))
+	slide = create_tween()
+	slide.tween_method(_slide_to, openness, target, duration).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_slide_to(openness)
+
+func _slide_to(amount: float) -> void:
+	openness = amount
+	var exposed := roundf((drawer.size.y - 4.0) * amount)
+	bag_backdrop.position = Vector2(-BAG_WIDTH, -BAG_BASE - exposed)
+	bag_backdrop.size = Vector2(BAG_WIDTH, BAG_BASE + exposed)
+	drawer_clip.size = Vector2(BAG_WIDTH, exposed + 4.0)
+	drawer.visible = exposed > 0
+	bag_scroll.mouse_behavior_recursive = (Control.MOUSE_BEHAVIOR_ENABLED if amount == 1.0 and not state.run.tools_folded
+		else Control.MOUSE_BEHAVIOR_DISABLED)
 
 func _build_seed_frame(rack_back: Control) -> void:
 	var well := Kit.plate(self, "rack", SEED_FACE)
@@ -395,9 +491,9 @@ func apply_widescreen(viewport_w: float, shift_x: float) -> void:
 	if is_instance_valid(speed_button):
 		speed_button.position.x = viewport_w - 85.0 - shift_x
 	if is_instance_valid(bag_group):
-		bag_group.position.x = viewport_w - 9.0 - shift_x
+		bag_group.position = BAG_CORNER + Vector2(viewport_w - 1000.0 - shift_x, get_viewport_rect().size.y - 600.0)
 	if is_instance_valid(wallet):
-		wallet.position.x = -shift_x
+		wallet.position = bag_group.position + Vector2(-WALLET_OFFSET, 2)
 
 func _add_icon(image: Texture2D, box: Rect2) -> TextureRect:
 	return MintBattleMaterials.picture(self, image, box)
@@ -439,9 +535,15 @@ func _seed_hint(key: String) -> String:
 	var extra := MintSeedLooks.tooltip(key, state.run)
 	return headline if extra.is_empty() else headline + "\n" + extra
 
+func show_seed_lock() -> void:
+	last_stand_until = state.now + 1200.0
+
 func update_readout(delta: float, selected: String, selected_item: String, digging: bool, blocked: bool) -> void:
 	if (blocked or state.done) and hint.source != null: hint.dismiss()
 	if last_card_passives != state.run.passives: _refresh_looks()
+	var locked := state.last_stand_active()
+	if locked and hint.source is MintBattleSeed: hint.dismiss()
+	var show_lock := state.now < last_stand_until
 	if state.sun != last_sun:
 		_pulse(sun, Color("#fffaca"), Color("#fff1b2"))
 		last_sun = state.sun
@@ -454,7 +556,15 @@ func update_readout(delta: float, selected: String, selected_item: String, diggi
 	sun_icon.rotation = 0.18 * pulse
 	wallet.present(state.run.coins, state.now, state.done)
 	var remaining := state.waves.remaining_seconds()
-	clock.text = "%02d:%02d" % [floori(remaining / 60.0), remaining % 60]
+	var enemies := 0
+	if not state.endless and remaining == 0 and state.waves.finished and not state.done:
+		for z: MintZombie in state.zombies:
+			if z.life > 0.0 and not z.hypnotized: enemies += 1
+	if counting_enemies != (enemies > 0):
+		counting_enemies = enemies > 0
+		clock.add_theme_font_size_override("font_size", 18 if counting_enemies else 22)
+	clock.text = (("剩 %d 只" if enemies < 100 else "剩%d只") % enemies if counting_enemies
+			else "%02d:%02d" % [floori(remaining / 60.0), remaining % 60])
 	var share := minf(1.0, state.now / state.waves.duration_ms)
 	track_fill.size.x = wave_track.size.x * share
 	track_fill.modulate = Color("#fadb8f") if share >= 0.90 and not boss_readout else Color.WHITE
@@ -473,16 +583,26 @@ func update_readout(delta: float, selected: String, selected_item: String, diggi
 				Color("#ffc582") if i + 1 in state.waves.warned_waves else Color("#aeb086"))
 	var waiting := maxf(0.0, state.shovel_until - state.now)
 	shovel.disabled = waiting > 0.0 or blocked or state.done
+	bag_toggle.disabled = blocked or state.done
+	bag_toggle.modulate = Color("#ada58d") if bag_toggle.disabled else (Color(1.18, 1.14, 1.06) if bag_toggle.is_hovered() else Color.WHITE)
+	pull_arrow.position.y = 10.0 if bag_toggle.is_pressed() else 8.0
+	shovel_texture.rotation = -0.16 if digging else (-0.06 if shovel.is_hovered() else 0.0)
+	shovel_texture.scale = Vector2.ONE * (1.10 if digging else (1.04 if shovel.is_hovered() else 1.0))
 	shovel_texture.modulate = Color("#8c8871") if shovel.disabled else (
 		Color("#fff5ae") if digging or shovel.is_hovered() else Color.WHITE)
 	shovel_cooldown.text = str(ceili(waiting / 1000.0)) if waiting > 0.0 else ""
 	for key: String in cards:
 		var card: MintBattleSeed = cards[key]
+		if card.hot: show_lock = true
 		var cost := state.card_cost(key)
 		var can_pick := state.can_select(key)
 		var left := state.remaining_cooldown(key)
 		card.present(cost, left, _mask_span(key, left), state.sun >= cost or can_pick,
 			can_pick or selected_item.begins_with("watering_can|"), selected == key, blocked or state.done)
+	last_stand_note.visible = locked and show_lock and not (blocked or state.done) and notice.text.is_empty()
+	if last_stand_note.visible:
+		var bonus := roundi(float(state.run.passive_value("last_stand")) * 100.0)
+		last_stand_note.text = "背水一战 · 最后一波禁种 · 发射类攻速 +%d%%" % bonus
 	_update_bag(selected_item, blocked or state.done)
 	if notice_plate != null:
 		var has_notice := not notice.text.is_empty()
@@ -512,12 +632,10 @@ func _rebuild_bag(keys: Array, capacity: int) -> void:
 		bag.remove_child(slot)
 		slot.queue_free()
 	bag_slots.clear()
-	var slot_height := BAG_STEP * mini(capacity, 6) - 4.0
-	var height := slot_height + 58.0
-	bag_backdrop.position = Vector2(-BAG_WIDTH, -height)
-	bag_backdrop.size = Vector2(BAG_WIDTH, height)
-	bag_scroll.position = bag_backdrop.position + Vector2((BAG_WIDTH - MintTacticalSlot.EXTENT.x) * 0.5, 10.0)
+	var slot_height := BAG_STEP * mini(capacity, 6) - 2.0
+	drawer.size = Vector2(BAG_WIDTH, slot_height + 20.0)
 	bag_scroll.size = Vector2(MintTacticalSlot.EXTENT.x, slot_height)
+	_slide_to(openness)
 	tool_keys = keys
 	for i in capacity:
 		var slot := MintTacticalSlot.new()
@@ -526,7 +644,7 @@ func _rebuild_bag(keys: Array, capacity: int) -> void:
 		bag.add_child(slot)
 		bag_slots.append(slot)
 		if key.is_empty():
-			hint.watch(slot, func() -> String: return "空余道具槽", MintHoverNote.Edge.BOTTOM_RAIL)
+			hint.watch(slot, func() -> String: return "空余道具槽", MintHoverNote.Edge.RIGHT_RAIL)
 			continue
 		var id := key.get_slice("|", 0)
 		var rarity := key.get_slice("|", 1)
@@ -535,7 +653,7 @@ func _rebuild_bag(keys: Array, capacity: int) -> void:
 			var quantity: int = state.run.active_items.get(key, 0)
 			var title := "%s · %s %s" % [MintGardenFinish.RANK[rarity], definition.name, PocketLabel.amount(quantity)]
 			return "%s\n%s" % [title,
-				state.run.catalog.description(definition, rarity)], MintHoverNote.Edge.BOTTOM_RAIL)
+				state.run.catalog.description(definition, rarity)], MintHoverNote.Edge.RIGHT_RAIL)
 		slot.pressed.connect(item_chosen.emit.bind(i))
 
 # These actual surfaces sit over the playable canvas. The transparent lower
@@ -557,7 +675,7 @@ func settle_sun_token() -> void:
 	motion.tween_method(func(fraction: float) -> void:
 		var dock := wallet.get_transform() * COIN_CENTER
 		token.position = SUN_CENTER.bezier_interpolate(SUN_CENTER + Vector2(120, 78),
-			dock + Vector2(95, -84), dock, fraction) - radius
+			dock + Vector2(-95, -84), dock, fraction) - radius
 		token.scale = Vector2.ONE * lerpf(1.0, 0.56, fraction)
 		token.modulate.a = 1.0 - smoothstep(0.76, 1.0, fraction), 0.0, 1.0, 0.15)
 	await motion.finished
@@ -584,7 +702,7 @@ func _sun_delta(amount: int) -> void:
 func tool_used(id: String) -> void:
 	var index := tool_keys.find(id)
 	if index < 0: return
-	var box: Rect2 = bag_slots[index].emblem.get_global_rect()
+	var box := bag_slots[index].emblem.get_global_rect() if openness == 1.0 else bag_toggle.get_global_rect()
 	var icon := _add_icon(MintMaterials.compact_emblem("item", id.get_slice("|", 0)), Rect2(get_global_transform().affine_inverse() * box.get_center() - Vector2(12, 12), Vector2(24, 24)))
 	var easing := icon.create_tween().set_parallel(true)
 	easing.tween_property(icon, "position:y", icon.position.y - 18.0, 0.27).set_trans(Tween.TRANS_QUAD)

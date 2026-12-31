@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="432" viewBox="0 0 300 144" stroke-linecap="round" stroke-linejoin="round">
+<defs>
+<linearGradient id="wood" x2="0" y2="1"><stop stop-color="#ffe090"/><stop offset=".09" stop-color="#db873a"/><stop offset=".28" stop-color="#a45021"/><stop offset=".64" stop-color="#783115"/><stop offset=".86" stop-color="#ad5724"/><stop offset="1" stop-color="#532310"/></linearGradient>
+<linearGradient id="brass" x2=".22" y2="1"><stop stop-color="#fff6bf"/><stop offset=".3" stop-color="#ffce66"/><stop offset=".62" stop-color="#bd6c20"/><stop offset=".92" stop-color="#7a3910"/><stop offset="1" stop-color="#f09c33"/></linearGradient>
+<linearGradient id="green" x2="0" y2="1"><stop stop-color="#17281c"/><stop offset=".5" stop-color="#415c2c"/><stop offset="1" stop-color="#21351b"/></linearGradient>
+<radialGradient id="pin" cx=".31" cy=".22" r=".77"><stop stop-color="#fffbd5"/><stop offset=".56" stop-color="#ffbc4f"/><stop offset="1" stop-color="#99481e"/></radialGradient>
+<linearGradient id="side"><stop stop-color="#541f0e"/><stop offset=".05" stop-color="#da8139"/><stop offset=".1" stop-color="#713416"/><stop offset=".9" stop-color="#80360d"/><stop offset=".96" stop-color="#cd702b"/><stop offset="1" stop-color="#45200f"/></linearGradient>
+<linearGradient id="metal" x2=".76" y2=".59"><stop stop-color="#819192"/><stop offset=".29" stop-color="#ffe"/><stop offset=".5" stop-color="#cbdbdf"/><stop offset=".56" stop-color="#657376"/><stop offset="1" stop-color="#adc5cd"/></linearGradient>
+<linearGradient id="cherry" x2=".2" y2=".9"><stop stop-color="#ffac61"/><stop offset=".42" stop-color="#fd4822"/><stop offset="1" stop-color="#871d0d"/></linearGradient>
+<linearGradient id="latch" x2="0" y2="1"><stop stop-color="#fdce68"/><stop offset=".18" stop-color="#f49429"/><stop offset=".64" stop-color="#c25810"/><stop offset="1" stop-color="#77300c"/></linearGradient>
+</defs>
+<!-- Carved runners. The game repeats only the middle section. -->
+<path d="M2 80 L2 15 Q2 4 13 3 Q39 0 76 2 Q92 2 92 14 V80Z" stroke="#27130d" stroke-width="3" fill="url(#side)"/>
+<path d="M5 27 L5 14 Q5 6 15 6 L74 5 Q88 4 89 14 V26" stroke="#ffcd6c" stroke-width="2" fill="none"/>
+<path d="M8 80 V17 Q8 9 16 9 L78 8 Q86 8 86 16 V80" fill="#371f15" stroke="#36180f" stroke-width="3"/>
+<path d="M5 37 L5 58 M89 20 L89 38 M88 48 L88 72" stroke="#fcaf4b" stroke-width="1.1"/>
+<path d="M6 14 L5 29 M89 44 l3 -3 M3 67 l3 -6 M24 4 Q45 2 57 4" fill="none" stroke="#682709" stroke-width="1.6"/>
+<g fill="url(#pin)" stroke="#5c2911" stroke-width="1.2"><circle cx="9" cy="9" r="3.4"/><circle cx="85" cy="8" r="3.4"/></g>
+<!-- Fixed spade bay -->
+<g transform="translate(100 0)">
+<path d="M2 4 Q40 1 92 4 L92 51 Q93 65 78 66 Q41 69 14 66 Q2 65 2 53Z" fill="url(#wood)" stroke="#26130b" stroke-width="3"/>
+<path d="M5 10 V50 Q4 62 17 62 Q46 65 78 62 Q89 61 89 52 L89 15" fill="none" stroke="#ef9541" stroke-width="1.7"/>
+<path d="M8 5 H86 V47 Q86 57 78 57 Q49 60 18 58 Q8 58 8 48Z" fill="url(#green)" stroke="#35170d" stroke-width="4"/>
+<path d="M8 5 H86 V47 Q86 57 78 57 Q49 60 18 58 Q8 58 8 48Z" fill="none" stroke="url(#brass)" stroke-width="1.7"/>
+<path d="M58 61 Q65 59 81 61 M14 64 L30 64 M4 27 L6 15 M88 42 L90 33" fill="none" stroke="#652813" stroke-width="1.5"/>
+<g fill="url(#pin)" stroke="#491e0e"><circle cx="8" cy="57" r="3.5"/><circle cx="86" cy="57" r="3.5"/></g>
+<path d="M15 20 L29 19 M15 23 L23 23 M72 43 L79 42 M67 46 H77" stroke="#82914c" stroke-width="1.5"/>
+</g>
+<!-- Red D-handle, ferrule and folded steel blade -->
+<g transform="translate(202 0)">
+<path d="M20 34L43 10L50 17L26 42Z" fill="#904119" stroke="#28180f" stroke-width="3"/>
+<path d="M25 33 L43 15" stroke="#ffc46a" stroke-width="3"/>
+<path fill-rule="evenodd" d="M35 16 Q38 5 46 2 Q51 0 60 12 Q64 17 58 21 Q52 26 42 24Z M41 16 L44 19 Q51 19 55 16 L46 7 Q43 9 41 16Z" fill="url(#cherry)" stroke="#371811" stroke-width="2.4"/>
+<path d="M39 11 Q45 1 49 5 L56 12" fill="none" stroke="#ffda82" stroke-width="2"/>
+<path d="M34 16 L43 25 L39 29 L30 20Z" fill="url(#brass)" stroke="#432116" stroke-width="2"/>
+<path d="M1 53 Q3 37 14 29 L20 26 L24 30 L29 25 L36 32 L31 37 L35 41 Q26 55 8 57 Q1 58 1 53Z" fill="url(#metal)" stroke="#1f1915" stroke-width="3"/>
+<path d="M5 49 Q10 35 19 31 M10 53 Q24 51 31 41" fill="none" stroke="#fffddc" stroke-width="2.4"/>
+<path d="M13 46 L27 29 L31 33Z" fill="#475454"/>
+<path d="M13 46 L28 30 M11 38 L15 35" stroke="white" stroke-width="1.5"/>
+</g>
+<!-- Drawer pull -->
+<g transform="translate(0 88)">
+<path d="M2 10 Q1 2 13 2 Q46 0 81 2 Q93 2 92 12 L92 25 Q92 34 83 34 L11 34 Q1 35 2 24Z" fill="url(#wood)" stroke="#281408" stroke-width="3"/>
+<path d="M4 16 Q3 4 15 5 L78 4 Q89 4 89 14" fill="none" stroke="#ffe088" stroke-width="1.7"/>
+<path d="M13 7 Q45 5 80 6 Q86 6 85 16 L84 23 Q83 29 76 29 H18 Q9 29 9 21 L9 12Z" fill="url(#latch)" stroke="#4b200a" stroke-width="2.5"/>
+<path d="M12 16 L12 12 Q13 9 19 9 L74 8 Q83 8 82 13" fill="none" stroke="#ffd06a" stroke-width="2"/>
+<path d="M17 24 Q22 21 32 23 M65 14 L79 13 M21 17 L30 16 M68 24 Q75 21 79 22" fill="none" stroke="#9b4313" stroke-width="1.4"/>
+<g fill="url(#pin)" stroke="#653009" stroke-width="1.4"><circle cx="7" cy="18" r="3.4"/><circle cx="87" cy="18" r="3.4"/></g>
+</g>
+<g transform="translate(102 90)"><path d="M1 9 L17 1 L33 9 L31 16 L17 11 L3 16Z" fill="#fff3ac" stroke="#4b2008" stroke-width="2.6"/><path d="M5 9 L17 3 L29 9" stroke="#fffde5" stroke-width="2.5" fill="none"/></g>
+<!-- Quantity rivet and empty leather pocket -->
+<g transform="translate(140 90)"><circle cx="12" cy="12" r="11" fill="url(#brass)" stroke="#2f1408" stroke-width="1.6"/><circle cx="12" cy="12" r="8.8" fill="#412414"/><path d="M5 6 Q9 1 15 3" stroke="#ffed96" stroke-width="1.3" fill="none"/></g>
+<g transform="translate(170 84)">
+<rect x="2" y="2" rx="9" width="74" height="50" fill="#27150e" stroke="#7b4829" stroke-width="2"/>
+<path d="M4 14 Q41 26 74 14 L73 43 Q72 50 64 50 H12 Q5 50 5 43Z" fill="url(#wood)" opacity=".35"/>
+<path d="M6 16 Q38 28 72 16" stroke="#90522a" stroke-width="2.3" fill="none"/>
+<path d="M10 22 V41 Q10 46 16 46 H62 Q68 46 68 41 V22" stroke="#97613b" stroke-width="1.1" stroke-dasharray="3 4" fill="none"/>
+<circle cx="39" cy="23" r="4" fill="url(#pin)" stroke="#3b1c0f" stroke-width="1.6"/>
+</g>
+</svg>

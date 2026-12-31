@@ -157,4 +157,4 @@ func _full_campaign(catalog: MintCatalog) -> void:
 	# The 30th scene starts the victory cue as it appears; let it finish before shutdown.
 	for cue: AudioStreamPlayer in app.get_node("Stage").find_children("*", "AudioStreamPlayer", true, false):
 		if cue.playing: await cue.finished
-
+	await preload("res://tests/scene_cleanup.gd").finish(self, app)

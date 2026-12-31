@@ -1,5 +1,7 @@
 extends Node2D
 ## Visual-only crack following actual watermelon_landed. Debris never applies damage.
+const LobPath := preload("res://scripts/ui/lob_path.gd")
+const FRUIT_SPAN := 46.8
 const PALETTE := preload("res://scripts/ui/melon_element_art.gd")
 const PIECES := preload("res://assets/combat/watermelon_crack_atlas.png")
 const MAX_EVENTS := 20
@@ -44,31 +46,45 @@ func _part(index: int, element: String) -> Texture2D:
 		variants[key] = PALETTE.grade(image, element)
 	return variants[key]
 
-func burst(contact: Vector2, ground: Vector2, footprint: Rect2, tile: Vector2, now: float, element := "normal") -> void:
+func burst(contact: Vector2, ground: Vector2, footprint: Rect2, tile: Vector2, now: float, element := "normal", miss: LobPath = null) -> void:
+	_start({"at": now, "contact": contact, "ground": ground, "area": footprint, "tile": tile, "element": element}, miss)
+
+func thud(contact: Vector2, ground: Vector2, now: float, color: String, miss: LobPath = null) -> void:
+	_start({"at": now, "contact": contact, "ground": ground, "element": color, "solid": true}, miss)
+
+func _start(event: Dictionary, miss: LobPath) -> void:
 	if events.size() >= MAX_EVENTS: events.pop_front()
-	events.append({"at": now, "contact": contact, "ground": ground, "area": footprint, "tile": tile, "element": element})
-	clock = now
+	clock = event.at
+	if miss != null:
+		var drop := miss.fall_ms(event.ground.y - FRUIT_SPAN * 0.35)
+		event.born = clock
+		event.at += drop
+		event.miss = miss
+		event.contact = miss.point(1.0 + drop / miss.duration_ms)
+		if event.has("area"):
+			event.area.position.x += event.contact.x - event.ground.x
+		event.ground.x = event.contact.x
+	events.append(event)
 	queue_redraw()
 	floor_ink.queue_redraw()
-
-func thud(contact: Vector2, ground: Vector2, now: float, color: String) -> void:
-	if events.size() >= MAX_EVENTS: events.pop_front()
-	events.append({"at": now, "contact": contact, "ground": ground, "element": color, "solid": true})
-	clock = now
-	queue_redraw()
 
 func sync(now: float) -> void:
 	if now == clock: return
 	clock = now
 	if events.is_empty(): return
-	while not events.is_empty() and clock - float(events.front().at) >= END_MS:
-		events.pop_front()
+	for i in range(events.size() - 1, -1, -1):
+		if clock - float(events[i].at) >= END_MS: events.remove_at(i)
 	queue_redraw()
 	floor_ink.queue_redraw()
 
 func _draw() -> void:
 	for e in events:
 		var age := clock - float(e.at)
+		if age < 0.0:
+			var path: LobPath = e.miss
+			var phase := 1.0 + (clock - float(e.born)) / path.duration_ms
+			_stamp(PALETTE.fruit(e.element), path.point(phase), FRUIT_SPAN, -1.7 * phase, 1.0)
+			continue
 		if e.get("solid", false):
 			_metal_hit(e, age)
 			continue

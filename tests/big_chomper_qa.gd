@@ -51,7 +51,7 @@ func watch(b:MintBattle)->void:
 	b.rear_chomper_pressure.connect(func(_p:MintPlant,z:Array[MintZombie])->void:r_chew.append_array(z))
 
 func check_catalog()->void:
-	ck(c.passives.size()==119,"119 abilities")
+	ck(c.passives.size()==141,"141 abilities")
 	ck(c.passives[ID].rarities==["white","blue","purple","gold"],"four regular grades")
 	ck(not WISDOM.nodes().any(func(n:Dictionary)->bool:return n.id==ID),"no tree leaf")
 	for i in range(1,5):

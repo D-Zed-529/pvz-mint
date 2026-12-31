@@ -139,6 +139,7 @@ func _run() -> void:
 	print("STRESS: %d plants, %d zombies, up to %d projectiles, viewport %s; frame median %.2f ms, p95 %.2f ms; model %.2f ms, sprites %.2f ms median" % [
 		world.plants.size(), world.zombies.size(), peak, str(root.get_texture().get_size()),
 		times[89], times[170], model_ms[89], sprites_ms[89]])
+	await preload("res://tests/scene_cleanup.gd").finish(self, view)
 	quit()
 
 # Same raw 180 samples as the original stress test. Awaiting another process

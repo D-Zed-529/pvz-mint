@@ -20,6 +20,8 @@ func _test() -> void:
 		var nut := world.add_plant("wallnut",Vector2i(5,row))
 		plants.append(nut)
 		if row == 0: continue
+		# Three pre-existing shields, not three immediate player inputs.
+		world.active_item_until = world.now
 		run.add_item("pumpkin","white")
 		if not MintItems.activate_in_battle(world,"pumpkin|white",nut.bounds.get_center()): return _fail("shield")
 		if row == 1 or row == 3:
@@ -33,8 +35,8 @@ func _test() -> void:
 	await process_frame
 	var launches := []
 	var contacts := []
-	world.plant_release.connect(func(p,shots): launches.append([p.cell,world.now,shots.size()]))
-	world.projectile_contact.connect(func(kind,_element,_at,_direction,_small): contacts.append([kind,snappedf(world.now,0.1)]))
+	world.plant_release.connect(func(p,shots): launches.append([p.cell,stage.state.now,shots.size()]))
+	world.projectile_contact.connect(func(kind,_element,_at,_direction,_small): contacts.append([kind,snappedf(stage.state.now,0.1)]))
 	var held := []
 	var peaks := [0.0,0.0,0.0,0.0,0.0,0.0,0.0]
 	var rebounds := peaks.duplicate()
@@ -111,6 +113,7 @@ func _test() -> void:
 	print("MOTION shape peaks ",peaks," rebound ",rebounds)
 	print("MOTION damage/shield/hits ",body," releases ",launches," contacts ",contacts," RNG ",run.rng.state)
 	print("PASS: real planting, shell break, overflow, star launch, pause and recovery", " (observed baseline)" if baseline else "")
+	await preload("res://tests/scene_cleanup.gd").finish(self, stage)
 	quit()
 
 func _fail(reason: String) -> void:

@@ -34,17 +34,19 @@ func _run() -> void:
 	if not await _capture("catalog-idle"): return _fail("ordinary full bag screenshot")
 	_click(pockets.get_child(0))
 	await process_frame
-	var planned := market.catalog_target_count()
-	if not button.visible or button.disabled or not view.trade_ticket.visible or planned != 3 or not button.text.contains("3"):
-		return _fail("clicking the item shows its actual three-offer action")
-	if view.trade_ticket.get_global_rect().intersects(pockets.get_child(5).get_global_rect()) or not refresh.text.contains("用目录"):
-		return _fail("the ticket stays clear of all six slots and the old refresh shortcut explains its effect")
+	# Current shop opens an action menu. The item must not be spent
+	# before the user actually presses Use.
+	if not is_instance_valid(view.owned_actions) or market.catalog_selected:
+		return _fail("bag opens the use menu without spending a copy")
+	var use: Button = view.owned_actions.get_child(0)
+	if use.disabled or use.text != "使用" or run.active_items["shopping_catalog|purple"] != 2:
+		return _fail("available catalog in a full bag")
 	_move(Vector2(668, 555))
 	await create_timer(0.19).timeout
 	if not await _capture("catalog-ready"): return _fail("actual selected action screenshot")
 	var before_balance := run.coins
 	var before := {"passives": market.offers.passives.duplicate(), "items": market.offers.items.duplicate()}
-	_click(button)
+	_click(use)
 	await process_frame
 	if market.catalog_selected or run.active_items.get("shopping_catalog|purple") != 1 or run.coins != before_balance:
 		return _fail("using the catalog spends one copy and never charges the wallet")
@@ -61,8 +63,12 @@ func _run() -> void:
 			if changed: marked += 1
 			elif not is_zero_approx(card.surface.position.x):
 				return _fail("unchanged cards do not replay the arrival animation")
-	if marked != view.catalog_count or view.ticket_title.text != "已更换 %d 件" % marked:
+	if marked != 3 or marked != view.catalog_count or view.ticket_title.text != "已更换 %d 件" % marked:
 		return _fail("receipt and the marked goods match")
+	var paper: Rect2 = view.trade_ticket.get_global_rect()
+	if not view.trade_ticket.visible or paper.intersects(pockets.get_child(5).get_global_rect()) \
+			or not paper.encloses(view.ticket_title.get_global_rect()) or not paper.encloses(view.ticket_detail.get_global_rect()):
+		return _fail("the receipt stays clear of six slots and contains both labels")
 	await create_timer(0.23).timeout
 	if not await _capture("catalog-used"): return _fail("actual replaced stock and receipt screenshot")
 	for entry: Array in view.market_cards.passives:
@@ -82,6 +88,12 @@ func _run() -> void:
 	await process_frame
 	_click(pockets.get_child(0))
 	await process_frame
+	if not view.owned_actions.get_child(0).disabled:
+		return _fail("no unsold listings but Use is active")
+	# Older shop checkpoints can resume with the ticket already armed.
+	market.pick("item", "shopping_catalog|purple")
+	view.update_market(false)
+	await process_frame
 	if not button.visible or not button.disabled or not refresh.disabled or view.ticket_detail.text != "当前无可换商品":
 		return _fail("when no offers qualify, both use controls explain the disabled state")
 	_click(button)
@@ -92,6 +104,7 @@ func _run() -> void:
 	if market.catalog_selected or button.visible or view.trade_ticket.visible:
 		return _fail("right-click cancellation restores the ordinary shop")
 	print("PASS: full bag and selected ticket, price-free use, exact changed cards, retained locked/sold stock, disabled state and cancellation")
+	await preload("res://tests/scene_cleanup.gd").finish(self, view)
 	quit()
 
 func _click(target: Control) -> void:

@@ -86,6 +86,34 @@ func _test()->void:
 	copy.now=cp.ready_at
 	MintPlantActions.update(cp,copy,0)
 	ck(cp.state=="digesting" and cp.rear_chomp_state=="digesting","front already reconsumes second zombie while rear digesting")
+	# Vanguards can have two different meals at once, including after a save.
+	b=field({ID:"purple","vanguard_chomp":"blue"})
+	p=b.add_plant("chomper",CELL)
+	b.add_plant("peashooter",CELL+Vector2i.RIGHT)
+	enemy(b,p,-80)
+	b.advance(.017)
+	copy=MintCheckpoint.restore(c,MintCheckpoint.pack(b)).battle
+	cp=copy.plants[CELL]
+	ck(cp.front_ate_plant and cp.state=="digesting" and cp.rear_chomp_state=="digesting","mixed meal restored")
+	var rig:=preload("res://scripts/ui/double_chomper_rig.gd").new()
+	root.add_child(rig)
+	rig.build(Vector2(94,86))
+	rig.update_pose(cp,copy.now+400.0,copy.t.CHOMPER_SWALLOW_DURATION,null,copy.t.HIT_FLASH_DURATION,0.0)
+	for i in 2:
+		var prey:=rig.heads[i].head.get_node_or_null("Mouthful") as Sprite2D
+		ck((prey!=null and prey.visible)==(i==1),"only rear jaw shows a hand")
+		if prey!=null:
+			ck(prey.texture is AtlasTexture and prey.texture.region==Rect2(420,176,82,110),"only hand exposed")
+	copy.now=cp.ready_at
+	MintPlantActions.update(cp,copy,0)
+	rig.update_pose(cp,copy.now+0.5*copy.t.CHOMPER_SWALLOW_DURATION,copy.t.CHOMPER_SWALLOW_DURATION,null,copy.t.HIT_FLASH_DURATION,0.0)
+	for hand in rig.find_children("Mouthful","Sprite2D",true,false):
+		ck(not hand.visible,"wrist retracts before the jaws reopen")
+	rig.free()
+	copy.now=cp.ready_at
+	enemy(copy,cp,80)
+	MintPlantActions.update(cp,copy,0)
+	ck(cp.state=="digesting" and not cp.front_ate_plant,"next zombie replaces plant meal")
 	# Rear-only possession still receives 90 percent damage mitigation.
 	b=field({ID:"purple","big_stomach":"gold"})
 	p=b.add_plant("chomper",CELL)
@@ -104,7 +132,7 @@ func _test()->void:
 		old.battle.plants[0].erase(k)
 	copy=MintCheckpoint.restore(c,old).battle
 	cp=copy.plants[CELL]
-	ck(cp.rear_chomp_state=="" and cp.front_chomp_bite_at<0 and cp.rear_chomp_bite_at<0,"old save initialized defaults")
+	ck(not cp.front_ate_plant and cp.rear_chomp_state=="" and cp.front_chomp_bite_at<0 and cp.rear_chomp_bite_at<0,"old save initialized defaults")
 	# Slow chew must use plant damage, boss multiplier, separate rear clock.
 	b=field({ID:"purple","slow_chew":"blue","boss_hunter":"gold","big_chomper":"gold"})
 	p=b.add_plant("chomper",CELL)
@@ -138,5 +166,52 @@ func _test()->void:
 	b.advance(.001)
 	ck(p.immortality_used and is_equal_approx(p.max_health,max_hp*.5) and p.rear_chomp_ready_at==previous_ready,"revive same plant/rear clock")
 	ck(b.plants[CELL]==p,"same living plant")
+	for far in [false, true]:
+		for pressure in [false, true]: _test_jaws(far, pressure)
 	if failures==0:print("PASS Double Chomper: native front/rear swallow, disjoint targeting, independent digestion/chew, shared HP and buffs, boss/winged, save/legacy, revival, purple pool")
 	quit(1 if failures else 0)
+
+# Sample both independent chains on the live action clock. A blink-sized test
+# at full extension would miss the one-frame pop when a jaw starts returning.
+func _test_jaws(far: bool, pressure: bool) -> void:
+	var passives := {ID:"purple"}
+	if far: passives.long_neck_chomper = "gold"
+	if pressure: passives.slow_chew = "blue"
+	var b := field(passives)
+	var p := b.add_plant("chomper", CELL)
+	var rig := preload("res://scripts/ui/double_chomper_rig.gd").new()
+	root.add_child(rig)
+	rig.build(Vector2(94, 86))
+	var initial: Array[Vector2] = []
+	var previous: Array[Vector2] = []
+	var maximum := Vector2.ZERO
+	for h: Dictionary in rig.heads:
+		initial.append(h.neck.global_position)
+		previous.append(Vector2.ZERO)
+		var target := enemy(b, p, (238.0 if far else 80.0) * float(h.facing))
+		if pressure: target.life = 2000.0
+	for frame in 104:
+		if frame > 0: b.advance(1.0 / 60.0)
+		if frame == 35: p.damage(1.0, b.now, b.run)
+		if frame == 48 and not pressure:
+			p.ready_at = b.now
+			p.rear_chomp_ready_at = b.now + 100.0
+		rig.update_pose(p, b.now, b.t.CHOMPER_SWALLOW_DURATION, null, b.t.HIT_FLASH_DURATION, 0.0)
+		for i in 2:
+			var h: Dictionary = rig.heads[i]
+			ck(h.neck.global_position.distance_to(initial[i]) < 0.001, "root slid")
+			ck(h.upper.global_position == h.lower.global_position, "separated jaw hinge")
+			var pose := Vector2(h.lower.rotation, h.head.scale.y)
+			if frame > 0: maximum = maximum.max((pose - previous[i]).abs())
+			previous[i] = pose
+			if frame == 0 or frame == 31:
+				var open := frame == 0 or pressure
+				ck(h.lining.visible == open, "mouth lining follows its own jaw")
+				ck(h.lining.get_parent() == h.head and h.lining.z_index < h.lower.z_index, "lining behind teeth")
+			if frame == 31:
+				ck((pose.y > 1.08) != pressure, "only consumed prey should bulge")
+			if h.extended[0].visible:
+				var line: Line2D = h.extended[0]
+				ck(line.to_global(line.points[-1]).distance_to(h.head.global_position) < 0.001, "stem lost head")
+	ck(maximum.x < 0.34 and maximum.y < 0.06, "jaw or cheeks popped %s" % maximum)
+	rig.free()

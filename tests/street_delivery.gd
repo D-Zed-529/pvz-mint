@@ -38,27 +38,24 @@ func _check() -> void:
 			var v: Dictionary = view.art.peeks[actor.get_instance_id()]
 			var rig: MintWalkerVisual = v.rig
 			var body := rig.street
-			if not body.visible or rig.figure.visible or body.pieces.size() != (17 if i == 1 else 16):
-				return _fail("not a shared articulated body")
-			if i == 1 and (body.ordinary == null or not body.ordinary.is_visible_in_tree()
-					or body.spine.is_visible_in_tree()): return _fail("airborne ordinary cel")
-			if not body.clean_body or not body.pieces.all(func(p: Sprite2D) -> bool:
-					if p == body.ordinary: return p.texture == body.OrdinaryCels.ATLAS
-					if p == body.face_art: return p.texture == body.Finish.INK
-					if p in body.thighs: return p.texture == body.Finish.DENIM
-					if p in body.shins: return p.texture == null and p.show_behind_parent
-					return p.texture == body.Finish.body()):
-				return _fail("the clean sheet must still articulate each limb")
+			var puppet := body.puppet
+			if not body.visible or rig.figure.visible or not puppet.is_visible_in_tree() or body.spine.is_visible_in_tree():
+				return _fail("airborne puppet not visible")
+			if puppet.rig_root.get_bone_count() != 14 or puppet.head_sp.get_parent() != puppet.head_bone:
+				return _fail("shared skeleton or head binding")
+			for part in [puppet.shoe_front_sp, puppet.shoe_back_sp, puppet.hand_near_sp, puppet.hand_far_sp]:
+				if not part.is_visible_in_tree() or not part.get_parent() is Bone2D or part.texture == null:
+					return _fail("missing extremity or bone attachment")
 			if not seen.has(i): seen[i] = body
 			if seen[i] != body or actor.targetable() != (world.now >= due): return _fail("swapped rig or changed landing tick")
 			if i != 1:
-				var socket := Vector2(-40,-385 if i == 0 else -338)
-				if rig.gear.visible or not body.has_fitted_crown() or body.face_art.texture != body.Finish.INK:
-					return _fail("the helmet and face are not one cel")
-				if body.face_art.get_parent() != body.head or rig.gear.global_position.distance_to(body.head.to_global(socket)) > 0.05:
+				var socket := Vector2(-24,-210) if i == 0 else Vector2(-34,-140)
+				if rig.gear.visible or not puppet.hat_sp.is_visible_in_tree() or puppet.hat_sp.get_parent() != puppet.head_bone:
+					return _fail("helmet is not bound to the head")
+				if rig.gear.global_position.distance_to(puppet.head_bone.to_global(socket)) > 0.05:
 					return _fail("head and debris socket lost the original joint")
 			if not baseline and body.strap_ends.size() != (2 if world.now < due else 0): return _fail("straps did not release on landing")
-			var foot := body.to_local(body.boots[1].global_position)
+			var foot := body.to_local(puppet.sole_world(1))
 			if frame == 1: first[i] = foot
 			if frame > 1 and world.now < due - 340:
 				travel[i] = maxf(travel[i],foot.distance_to(first[i]))
@@ -72,7 +69,8 @@ func _check() -> void:
 		else: await process_frame
 	print("MOTION landing tick ",landing,", suspended near boot excursion in rig units ",travel)
 	if not baseline and travel.min() < 20.0: return _fail("no independent suspension")
-	print("PASS: three riders, shared skeleton, 16 joints, seamless legs, fitted head cels, real landing and return to walk")
+	print("PASS: three riders, shared skeleton, 14 bones, seamless legs, fitted crowns, real landing and return to walk")
+	await preload("res://tests/scene_cleanup.gd").finish(self, view)
 	quit()
 
 func _fail(note: String) -> void:

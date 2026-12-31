@@ -8,7 +8,9 @@ signal force_leave_requested
 signal endless_requested
 
 const Journal := preload("res://scripts/ui/journal_trim.gd")
+const DAWN_GARDEN := preload("res://assets/ui/growth/garden_at_dawn.png")
 const GARDEN := preload("res://assets/ui/growth/blue_hour_garden.png")
+const LOST_GARDEN := preload("res://assets/ui/growth/garden_after_loss.png")
 const FERTILIZER := preload("res://assets/ui/growth/fertilizer.svg")
 const STING := preload("res://assets/audio/defeat_report.wav")
 const CHIME := preload("res://assets/audio/victory_report.wav")
@@ -31,15 +33,16 @@ var yard_flow := false
 var endless_mode := false
 var defeated_bosses: Array
 var unlocked_achievements: Array[String] = []
-var fertilizer_balance := 0
 var record_error := false
 var gain_label: Label
-var balance_label: Label
+var boss_label: Label
+var save_error: Label
 var record_button: Button
 var abandon_button: Button
 var endless_button: Button
 var retry: Button
 var back: Button
+var muted_ink := QUIET
 var report: Control
 var kicker_label: Label
 var left_column: Control
@@ -60,6 +63,7 @@ func _ready() -> void:
 	body_face.font_weight = 500
 	number_face.font_names = ["Cambria","Georgia","Noto Serif"]
 	number_face.font_weight = 600
+	if won: muted_ink = Color("#c1d7cf")
 	_garden()
 	report = Control.new()
 	report.name = "Report"
@@ -68,7 +72,9 @@ func _ready() -> void:
 	report.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(report)
 	report.draw.connect(_ink)
-	var kicker_text := ("无尽守夜战报    /    首领击破 %d" % battle.endless_bosses_defeated) if endless_mode else ("终局战报    /    第 %02d 关" % battle.run.level)
+	var outcome := "%d 关全胜" % battle.run.level if won else "倒在第 %d 关" % battle.run.level
+	var kicker_text := "终局战报    /    " + outcome
+	if endless_mode: kicker_text = "无尽守夜战报    /    首领击破 %d" % battle.endless_bosses_defeated
 	var kicker := _line(report, Rect2(2, 0, 340, 26), kicker_text, 16, GOLD)
 	kicker_label = kicker
 	var heading_text := "无尽终章" if endless_mode else ("庭院守住了" if won else "庭院失守")
@@ -79,15 +85,16 @@ func _ready() -> void:
 	heading.add_theme_constant_override("shadow_offset_y", 3)
 	heading.add_theme_constant_override("shadow_offset_x", 0)
 	var seconds := floori(battle.now / 1000.0)
-	var words := ("守夜 %d 分 %02d 秒，迎战无尽潮水直至天明。" % [floori(seconds / 60.0), seconds % 60]) if endless_mode else ("守过了全部 %d 关，天边泛起了晨光。" % battle.t.CAMPAIGN_LEVELS if won else "篱笆倒了，屋里的灯还亮着。")
-	var summary := _line(report, Rect2(2, 95, WIDTH, 27), words, 16, QUIET)
-	var floor_section := _section("FloorSummary", "无尽战绩" if endless_mode else "本关战斗", "本次守夜" if endless_mode else ("仅第 %02d 关" % battle.run.level), FLOOR_Y)
+	var words := "天亮了，燕子飞回了庭院。" if won else "篱笆倒了，屋里的灯还亮着。"
+	if endless_mode: words = "守夜 %d 分 %02d 秒，迎战无尽潮水直至天明。" % [floori(seconds / 60.0), seconds % 60]
+	var summary := _line(report, Rect2(2, 95, WIDTH, 27), words, 16, muted_ink)
+	var floor_section := _section("FloorSummary", "无尽战绩" if endless_mode else "本关战斗", FLOOR_Y)
 	var floor_stats := _metrics(floor_section, 4, 96.0)
 	_stat(floor_stats, "用时", "%d:%02d" % [floori(seconds / 60.0), seconds % 60])
 	_stat(floor_stats, "击败僵尸", str(battle.zombies_defeated))
 	_stat(floor_stats, "种下植物", str(battle.plants_planted))
 	_stat(floor_stats, "拾取阳光", str(battle.collected_sun))
-	var run_section := _section("RunSummary", "整轮结算", "本轮结束时", RUN_Y)
+	var run_section := _section("RunSummary", "整轮结算", RUN_Y)
 	var run_stats := _metrics(run_section, 2, 200.0)
 	_stat(run_stats, "剩余金币", str(battle.run.coins))
 	_stat(run_stats, "持有被动", str(battle.run.passives.size()))
@@ -147,12 +154,32 @@ func _build_left_showcase() -> void:
 	left_column.size = Vector2(436, 234)
 	left_column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(left_column)
+	if battle.run.used_developer or not unlocked_achievements.is_empty():
+		_build_achievements(166 if has_endless else 228)
+	if has_endless:
+		endless_button = Button.new()
+		endless_button.name = "EnterEndless"
+		endless_button.text = "继续守夜  ·  无尽模式  ›"
+		endless_button.position = Vector2(0, 178)
+		endless_button.size = Vector2(268, 50)
+		endless_button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		MintGardenFinish.primary(endless_button)
+		endless_button.add_theme_font_size_override("font_size", 17)
+		MintGardenFinish.focus_ring(endless_button)
+		endless_button.pressed.connect(func() -> void:
+			MintAudio.play_sfx("ui_click")
+			endless_requested.emit())
+		left_column.add_child(endless_button)
+
+func _build_achievements(bottom: float) -> void:
+	var dev_used := battle.run.used_developer
+	var height := 48.0 if dev_used else (96.0 if unlocked_achievements.size() <= 9 else 142.0)
 	ach_panel = PanelContainer.new()
 	ach_panel.name = "AchievementPanel"
-	ach_panel.position = Vector2(0, 0 if has_endless else 62)
-	ach_panel.size = Vector2(436, 166)
+	ach_panel.position = Vector2(0, bottom - height)
+	ach_panel.size = Vector2(436, height)
 	var box := StyleBoxFlat.new()
-	box.bg_color = Color("#1c172ee0")
+	box.bg_color = Color("#122d32ed") if won else Color("#1c172ee0")
 	box.border_color = Color("#e2b97e75")
 	box.set_border_width_all(1)
 	box.set_corner_radius_all(10)
@@ -171,68 +198,29 @@ func _build_left_showcase() -> void:
 	heading.add_theme_font_size_override("font_size", 15)
 	heading.add_theme_color_override("font_color", GOLD)
 	header.add_child(heading)
-	var dev_used := battle != null and battle.run != null and battle.run.used_developer
-	var count_lbl := Label.new()
 	if dev_used:
-		count_lbl.text = "开发者模式不解锁成就"
-	elif not unlocked_achievements.is_empty():
-		count_lbl.text = "+%d 肥料" % unlocked_achievements.size()
-	else:
-		count_lbl.text = "后院图鉴可查看全部"
-	count_lbl.add_theme_font_override("font", body_face)
-	count_lbl.add_theme_font_size_override("font_size", 13)
-	count_lbl.add_theme_color_override("font_color", Color("#ffdf9c") if (not unlocked_achievements.is_empty() and not dev_used) else QUIET)
-	header.add_child(count_lbl)
-	if dev_used:
-		var dev_note := Label.new()
-		dev_note.text = "本轮启用过开发者模式，成就与成就肥料不计入后院。"
-		dev_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		dev_note.add_theme_font_override("font", body_face)
-		dev_note.add_theme_font_size_override("font_size", 13)
-		dev_note.add_theme_color_override("font_color", QUIET)
-		vbox.add_child(dev_note)
-	elif unlocked_achievements.is_empty():
-		var none := Label.new()
-		none.text = "本局暂无新解锁成就，继续探索不同构筑与打法吧。"
-		none.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		none.add_theme_font_override("font", body_face)
-		none.add_theme_font_size_override("font_size", 13)
-		none.add_theme_color_override("font_color", QUIET)
-		vbox.add_child(none)
-	else:
-		var scroll := ScrollContainer.new()
-		scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-		vbox.add_child(scroll)
-		var flow := HFlowContainer.new()
-		flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		flow.add_theme_constant_override("h_separation", 8)
-		flow.add_theme_constant_override("v_separation", 8)
-		scroll.add_child(flow)
-		_build_ach_tooltip()
-		for aid: String in unlocked_achievements:
-			var spec := MintAchievements.by_id(aid)
-			if spec.is_empty(): continue
-			var badge := MintAchievementBadge.new()
-			badge.name = "Ach_" + aid
-			badge.setup(spec, true, true, 38.0)
-			badge.badge_hovered.connect(_show_ach_tip)
-			badge.badge_exited.connect(_hide_ach_tip)
-			flow.add_child(badge)
-	if has_endless:
-		endless_button = Button.new()
-		endless_button.name = "EnterEndless"
-		endless_button.text = "继续守夜  ·  无尽模式  ›"
-		endless_button.position = Vector2(0, 178)
-		endless_button.size = Vector2(268, 50)
-		endless_button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		MintGardenFinish.primary(endless_button)
-		endless_button.add_theme_font_size_override("font_size", 17)
-		MintGardenFinish.focus_ring(endless_button)
-		endless_button.pressed.connect(func() -> void:
-			MintAudio.play_sfx("ui_click")
-			endless_requested.emit())
-		left_column.add_child(endless_button)
+		heading.text = "开发者模式不解锁成就"
+		return
+	_text(header, "+%d 袋肥料" % unlocked_achievements.size(), 14, INK)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	vbox.add_child(scroll)
+	var flow := HFlowContainer.new()
+	flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	flow.add_theme_constant_override("h_separation", 8)
+	flow.add_theme_constant_override("v_separation", 8)
+	scroll.add_child(flow)
+	_build_ach_tooltip()
+	for aid: String in unlocked_achievements:
+		var spec := MintAchievements.by_id(aid)
+		if spec.is_empty(): continue
+		var badge := MintAchievementBadge.new()
+		badge.name = "Ach_" + aid
+		badge.setup(spec, true, true, 38.0)
+		badge.badge_hovered.connect(_show_ach_tip)
+		badge.badge_exited.connect(_hide_ach_tip)
+		flow.add_child(badge)
 
 func _build_ach_tooltip() -> void:
 	ach_tip = PanelContainer.new()
@@ -291,7 +279,7 @@ func _show_ach_tip(badge: MintAchievementBadge, spec: Dictionary) -> void:
 func _hide_ach_tip(_badge: MintAchievementBadge) -> void:
 	if is_instance_valid(ach_tip): ach_tip.hide()
 
-func _section(node_name: String, title: String, scope: String, at: float) -> Control:
+func _section(node_name: String, title: String, at: float) -> Control:
 	var section := Control.new()
 	section.name = node_name
 	section.position = Vector2(0, at)
@@ -299,9 +287,6 @@ func _section(node_name: String, title: String, scope: String, at: float) -> Con
 	section.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	report.add_child(section)
 	_line(section, Rect2(3, 0, 224, 23), title, 16, GOLD).name = "SectionHeading"
-	var note := _line(section, Rect2(260, 0, 167, 23), scope, 13, QUIET)
-	note.name = "SectionScope"
-	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	return section
 
 func _metrics(section: Control, columns: int, minimum_width: float) -> GridContainer:
@@ -319,20 +304,30 @@ func _metrics(section: Control, columns: int, minimum_width: float) -> GridConta
 func _garden() -> void:
 	var art := TextureRect.new()
 	art.name = "GardenBackdrop"
-	art.texture = GARDEN
-	art.self_modulate = Color("#ffeedc") if won else Color("#d8d5ed")
+	art.texture = GARDEN if endless_mode else (DAWN_GARDEN if won else LOST_GARDEN)
+	art.self_modulate = Color.WHITE if won else Color("#d8d5ed")
 	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(art)
 	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	if won:
+		# Keep the sunrise and the lit window above two rows of medals.
+		art.offset_top = -92
+		art.offset_right = 108
 	# Fade the painted hills into the report area rather than boxing the painting in.
 	var wash := GradientTexture2D.new()
 	wash.width = 1024
 	wash.height = 4
 	wash.gradient = Gradient.new()
-	wash.gradient.offsets = PackedFloat32Array([0, 0.25, 0.35, 0.46, 0.57, 0.82, 1.0])
-	wash.gradient.colors = PackedColorArray([Color("#2019360b"), Color("#22183200"), Color("#22193335"),
-		Color("#211933a1"), Color("#201932de"), Color("#1e192ff0"), Color("#19152ce2")])
+	if won:
+		wash.gradient.offsets = PackedFloat32Array([0, 0.29, 0.35, 0.39, 0.43, 0.48, 0.53, 0.60, 0.82, 1.0])
+		wash.gradient.colors = PackedColorArray([Color("#17343a08"), Color("#15363b00"), Color("#1b383c08"),
+			Color("#17373b28"), Color("#15343968"), Color("#142c33bd"), Color("#112933de"),
+			Color("#112933ee"), Color("#112730f6"), Color("#10252ef0")])
+	else:
+		wash.gradient.offsets = PackedFloat32Array([0, 0.25, 0.35, 0.46, 0.57, 0.82, 1.0])
+		wash.gradient.colors = PackedColorArray([Color("#2019360b"), Color("#22183200"), Color("#22193335"),
+			Color("#211933a1"), Color("#201932de"), Color("#1e192ff0"), Color("#19152ce2")])
 	wash.fill_to = Vector2(1, 0)
 	var shade := TextureRect.new()
 	shade.texture = wash
@@ -415,27 +410,19 @@ func _add_harvest() -> void:
 	_line(band, Rect2(64, 9, 153, 21), "本轮肥料", 15, GOLD)
 	gain_label = _line(band, Rect2(63, 27, 158, 38), "", 25, INK)
 	gain_label.name = "HarvestGain"
-	var history := "本局未击败首领"
-	if not defeated_bosses.is_empty() and not unlocked_achievements.is_empty():
-		history = "首领 +%d  ·  成就 +%d" % [defeated_bosses.size(), unlocked_achievements.size()]
-	elif not defeated_bosses.is_empty():
-		var levels := PackedStringArray()
-		for stage: int in defeated_bosses: levels.append("%02d" % stage)
-		history = "击破首领关  " + " / ".join(levels)
-	elif not unlocked_achievements.is_empty():
-		history = "解锁 %d 项新成就" % unlocked_achievements.size()
-	elif endless_mode:
-		history = "无尽守夜击破 %d 位首领" % battle.endless_bosses_defeated
-	_line(band, Rect2(232, 12, 206, 21), history, 15, INK)
-	balance_label = _line(band, Rect2(232, 38, 206, 21), "", 15, QUIET)
-	balance_label.name = "HarvestBalance"
-	balance_label.clip_text = true
+	var levels := PackedStringArray()
+	for stage: int in defeated_bosses: levels.append(str(stage))
+	boss_label = _line(band, Rect2(218, 23, 209, 26), "", 15, INK)
+	boss_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	if not levels.is_empty(): boss_label.text = "击破首领关  " + " / ".join(levels)
+	save_error = _line(band, boss_label.get_rect(), "暂未到账，请重试保存", 15, GOLD)
+	save_error.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 
 func refresh_harvest() -> void:
 	if not is_instance_valid(gain_label): return
 	gain_label.text = "+%d 袋肥料" % (defeated_bosses.size() + unlocked_achievements.size())
-	balance_label.text = "暂未到账，请重试保存" if record_error else "后院余额  %d 袋" % fertilizer_balance
-	Journal.fit_number(balance_label, 200, 15)
+	boss_label.visible = not record_error and not boss_label.text.is_empty()
+	save_error.visible = record_error
 	retry.disabled = record_error
 	back.disabled = record_error
 	record_button.visible = record_error
@@ -494,7 +481,7 @@ func _stat(grid: GridContainer, title: String, value: String) -> void:
 	metric.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	metric.add_theme_constant_override("separation", -4)
 	grid.add_child(metric)
-	_text(metric, title, 15, QUIET)
+	_text(metric, title, 15, muted_ink)
 	var count := _text(metric, value, 27, INK)
 	count.name = "Value"
 	count.add_theme_font_override("font", number_face)
@@ -505,7 +492,7 @@ func _stat(grid: GridContainer, title: String, value: String) -> void:
 
 func _badges() -> Control:
 	if battle.run.passives.is_empty():
-		var empty := _text(report, "本局尚未获得被动能力", 17, QUIET)
+		var empty := _text(report, "暂无被动能力", 17, muted_ink)
 		empty.name = "EmptyBadges"
 		empty.custom_minimum_size.y = 62.0
 		empty.vertical_alignment = VERTICAL_ALIGNMENT_CENTER

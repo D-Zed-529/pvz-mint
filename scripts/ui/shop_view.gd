@@ -10,7 +10,7 @@ signal next_requested
 signal pause_requested
 
 const CARD := preload("res://scenes/components/garden_card.tscn")
-const COIN := preload("res://assets/effects/coin.png")
+const COIN := preload("res://assets/combat/orchard_token.tres")
 const FRESH_TAB := preload("res://assets/ui/market_new_tab.svg")
 const PAGE_SIZE := 8
 const SHELF_COLUMNS := [0, 1, 2, 4, 5, 6, 3, 7]
@@ -275,9 +275,9 @@ func _update_bag_note() -> void:
 func _build_catalog_ticket() -> void:
 	trade_ticket = NinePatchRect.new()
 	trade_ticket.texture = MintShopTrim.art("paper")
-	trade_ticket.position = Vector2(48, 102)
+	trade_ticket.position = Vector2(18, 98)
 	trade_ticket.scale = Vector2(0.28, 0.27)
-	trade_ticket.size = Vector2(186, 36) / trade_ticket.scale
+	trade_ticket.size = Vector2(246, 42) / trade_ticket.scale
 	trade_ticket.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for side: Side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
 		trade_ticket.set_patch_margin(side, 60)
@@ -286,8 +286,8 @@ func _build_catalog_ticket() -> void:
 	slip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	slip.scale = Vector2.ONE / trade_ticket.scale
 	trade_ticket.add_child(slip)
-	ticket_title = MintBattleMaterials.label(slip, Rect2(9, 4, 168, 15), 13, MintGardenText.INK, HORIZONTAL_ALIGNMENT_CENTER)
-	ticket_detail = MintBattleMaterials.label(slip, Rect2(9, 18, 168, 14), 11, Color("#60462b"), HORIZONTAL_ALIGNMENT_CENTER)
+	ticket_title = MintBattleMaterials.label(slip, Rect2(10, 11, 90, 23), 13, MintGardenText.INK, HORIZONTAL_ALIGNMENT_CENTER)
+	ticket_detail = MintBattleMaterials.label(slip, Rect2(100, 11, 134, 23), 12, Color("#60462b"), HORIZONTAL_ALIGNMENT_CENTER)
 	for copy: Label in [ticket_title, ticket_detail]: copy.add_theme_constant_override("outline_size", 0)
 	trade_ticket.hide()
 
@@ -548,7 +548,7 @@ func _page(shelf: String, direction: int) -> void:
 	_render_shelf(shelf, true)
 
 func _buy(offer: Dictionary, card: MintCard) -> void:
-	if suspended: return
+	if suspended or not state.has_offer(offer): return
 	if state.catalog_selected:
 		_catalog()
 		return
@@ -568,7 +568,7 @@ func _buy(offer: Dictionary, card: MintCard) -> void:
 	_show_listing(offer, card)
 
 func _lock(offer: Dictionary, card: MintCard) -> void:
-	if suspended or offer.get("sold", false): return
+	if suspended or offer.get("sold", false) or not state.has_offer(offer): return
 	if state.catalog_selected:
 		state.catalog_selected = false
 		_update_actions()
@@ -659,9 +659,9 @@ func _update_actions() -> void:
 		$Buttons/Refresh.icon = null
 		$Buttons/Refresh.text = "免费进货"
 	else:
-		$Buttons/Refresh.icon = preload("res://assets/effects/coin.png")
+		$Buttons/Refresh.icon = COIN
 		$Buttons/Refresh.expand_icon = true
-		$Buttons/Refresh.add_theme_constant_override("icon_max_width", 16)
+		$Buttons/Refresh.add_theme_constant_override("icon_max_width", 19)
 		$Buttons/Refresh.text = "刷新 %d" % refresh
 	$Buttons/Refresh.disabled = state.run.coins < refresh and not state.catalog_selected
 	$Buttons/Sell.hide()

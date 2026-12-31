@@ -38,7 +38,9 @@ func sample(dt: float, stance: float, target: Vector2, lead_ms: float, attacking
 			lift = 0.0
 			opening = 0.0
 			clench = 0.0
-	morsel = smoothstep(18.0, 119.0, before) if engaged and not finishing and before < 555.0 else 0.0
+	morsel = 0.0
+	if engaged and not finishing and before < 555.0:
+		morsel = smoothstep(18.0, 119.0, before) * (1.0 - smoothstep(485.0, 555.0, before))
 	chew = 0.0
 	if after and (engaged or finishing or reach > 0.0):
 		if finishing or (attacking and age < 240.0): reach = 1.0

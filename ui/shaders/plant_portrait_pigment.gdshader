@@ -14,6 +14,7 @@ void fragment() {
 	vec3 pigment = lower_leaf_pigment(pixel.rgb, local, leaf_grade);
 	vec3 painted = plant_hardware_pigment(pigment, local, painted_details);
 	painted = pea_element_pigment_at(painted, pea_element, local);
+	if (sun_cap) painted = shroom_pigment(painted);
 	if (badge_leaf_lift > 0.0) {
 		float foliage = smoothstep(0.58, 0.82, local.y) * smoothstep(0.06, 0.24, painted.g - painted.b) * smoothstep(-0.03, 0.14, painted.g - painted.r);
 		float shade = 1.0 - smoothstep(0.46, 0.78, dot(painted, vec3(0.3, 0.59, 0.11)));

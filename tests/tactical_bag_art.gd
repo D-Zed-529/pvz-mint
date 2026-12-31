@@ -41,8 +41,12 @@ func _run() -> void:
 		return _fail("all six pockets fit the wood rail")
 	for i in 6:
 		var slot = hud.bag_slots[i]
-		if not bag_box.encloses(slot.get_global_rect()) or slot.keycap.text != str(i + 1) or slot.disabled:
-			return _fail("each pocket shows an independent key and stays entirely visible")
+		if not bag_box.encloses(slot.get_global_rect()) or slot.disabled:
+			return _fail("each pocket stays entirely visible")
+		_press((KEY_1 + i) as Key)
+		if view.item_key != run.active_items.keys()[i]: return _fail("wrong tool for key %d" % (i + 1))
+		_click(Vector2(410, 300), MOUSE_BUTTON_RIGHT)
+		if not view.item_key.is_empty(): return _fail("could not cancel tool %d" % (i + 1))
 	if mint.count.text != "12" or not await _capture("bag-full"):
 		return _fail("full bag shows a two-digit stack")
 	var spot: Vector2 = mint.get_global_rect().get_center()
@@ -75,6 +79,8 @@ func _run() -> void:
 	await process_frame
 	if run.active_items["mint|gold"] != 11 or mint.count.text != "11" or hud.bag_slots[0] != mint or model.mint_until <= model.now:
 		return _fail("real use updates the same slot, preserves focus geometry and applies mint")
+	_ready_items(model)
+	await process_frame
 	_press(KEY_2)
 	var before := model.now + 12000.0
 	model.cooldowns["peashooter"] = before
@@ -82,11 +88,15 @@ func _run() -> void:
 	await process_frame
 	if model.cooldowns["peashooter"] >= before or run.active_items.has("watering_can|purple") or not view.item_key.is_empty():
 		return _fail("keyboard choice still lets watering can target a seed card")
+	_ready_items(model)
+	await process_frame
 	_press(KEY_5)
 	_click(hud.bag_slots[0].get_global_rect().get_center())
 	await process_frame
 	if run.active_items["mint|gold"] != 12 or run.active_items.has("copy_glove|gold"):
 		return _fail("copy glove still targets another pocket directly")
+	_ready_items(model)
+	await process_frame
 	_press(KEY_1)
 	_click(Vector2(410, 300), MOUSE_BUTTON_RIGHT)
 	if not view.item_key.is_empty(): return _fail("right click cancels without using an item")
@@ -97,6 +107,9 @@ func _run() -> void:
 		return _fail("pause dims and locks occupied pockets and clears notes")
 	print("PASS: two and six slots, independent keys and stacks, hover, press, selection, pointer safe zones, mint, seed target, glove and pause")
 	quit()
+
+func _ready_items(model: MintBattle) -> void:
+	model.now = maxf(model.now, model.active_item_until)
 
 func _move(point: Vector2) -> void:
 	var event := InputEventMouseMotion.new()

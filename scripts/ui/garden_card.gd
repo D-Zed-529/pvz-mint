@@ -76,7 +76,7 @@ func _ready() -> void:
 	caption = _label(14, Color("#fff2cf"))
 	footer = _label(12, Color("#fbe1a1"))
 	stamp = _label(13, Color("#fff4c5"))
-	coin_mark = MintBattleMaterials.picture(surface, preload("res://assets/effects/coin.png"), Rect2())
+	coin_mark = MintBattleMaterials.picture(surface, preload("res://assets/combat/orchard_token.tres"), Rect2())
 	seal = MintBattleMaterials.picture(surface, null, Rect2())
 	surface.move_child(seal, stamp.get_index())
 	if market_listing:
@@ -141,15 +141,15 @@ func _layout_contents() -> void:
 	if coin_line:
 		var font := footer.get_theme_font("font")
 		var text_width := ceilf(font.get_string_size(footer.text, HORIZONTAL_ALIGNMENT_LEFT, -1, footer.get_theme_font_size("font_size")).x) + 2.0
-		var start := (size.x - 15.0 - text_width) * 0.5
+		var start := (size.x - 18.0 - text_width) * 0.5
 		var baseline := caption.get_rect().end.y + 1.0
 		if market_price_plate != null:
 			baseline = size.y - 26.0
 			market_price_plate.position = Vector2(size.x * 0.15, baseline - 2.0)
 			market_price_plate.size = Vector2(size.x * 0.70, 21.0)
-		coin_mark.position = Vector2(start, baseline + 2.0)
-		coin_mark.size = Vector2(11, 11)
-		footer.position = Vector2(start + 15.0, baseline)
+		coin_mark.position = Vector2(start, baseline + 1.0)
+		coin_mark.size = Vector2(14, 14)
+		footer.position = Vector2(start + 18.0, baseline)
 		footer.size = Vector2(text_width, 16.0)
 	style()
 

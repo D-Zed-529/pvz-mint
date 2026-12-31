@@ -153,6 +153,17 @@ var _last_groan_ms := -999999
 var _rng := RandomNumberGenerator.new()
 
 # --- Static facade (safe under both normal runtime and --script CLI tests) ---
+# The mixer keeps Ogg playback references for a few more buffers after
+# stop(). Give it wall time even under a fixed simulation clock.
+static func release_players(tree: SceneTree) -> void:
+	if not is_instance_valid(instance): return
+	for player: AudioStreamPlayer in instance.find_children("*", "AudioStreamPlayer", true, false):
+		player.stop()
+		player.stream = null
+	var until := Time.get_ticks_msec() + 120
+	while Time.get_ticks_msec() < until:
+		await tree.process_frame
+
 static func play_bgm(key: String, fade_sec := 0.65) -> void:
 	if is_instance_valid(instance): instance._play_bgm(key, fade_sec)
 

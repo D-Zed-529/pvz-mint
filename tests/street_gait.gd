@@ -52,10 +52,11 @@ func _run() -> void:
 			var z := actors[i]
 			var rig := rigs[i]
 			var b := rig.street
-			var soles := [b.boots[0].global_position,b.boots[1].global_position]
-			if rig.gear.visible:
-				var socket := Vector2(-40,-385 if i==1 else -338)
-				gear = maxf(gear,rig.gear.global_position.distance_to(b.head.to_global(socket)))
+			var puppet := b.puppet
+			var soles := [puppet.sole_world(0), puppet.sole_world(1)]
+			if puppet.hat_sp.visible:
+				var socket := Vector2(-24, -210) if i==1 else Vector2(-34, -140)
+				gear = maxf(gear,puppet.hat_sp.global_position.distance_to(puppet.head_bone.to_global(socket)))
 			if not previous[i].is_empty():
 				for leg in 2:
 					var was: Vector2 = previous[i][leg]
@@ -74,12 +75,12 @@ func _run() -> void:
 				slide[i] = maxf(slide[i],absf(soles[support[i]].x-locked[i]))
 			if z.last_bite>0 and bite_ms[i]==0:
 				bite_ms[i] = snappedf(z.last_bite,0.1)
-				if b.jaw.visible: return _fail("no clench")
-				for hand in b.hands:
-					mouth = maxf(mouth,hand.to_global(b.FINGERS).distance_to(b.to_global(b.mouth))/b.scale.x)
+				if puppet.head_sp.texture != puppet.TEX_HEAD_CLOSED: return _fail("no clench")
+				var palm := puppet.wrist_near.to_global(puppet.PALM)
+				mouth = maxf(mouth, palm.distance_to(puppet.head_bone.to_global(puppet.LIP)) / b.scale.x)
 			if world.now<400.0:
 				# Remove the known weight shift from the observed spine tilt.
-				breathe[i] = snappedf(b.spine.rotation+0.16-0.025*sin(TAU*b.stride),0.00001)
+				breathe[i] = snappedf(b.puppet.spine.rotation+0.045-0.032*sin(TAU*b.stride),0.00001)
 			previous[i] = soles
 		if not shot and world.now>=1330.0:
 			_shot("stance")
@@ -98,7 +99,7 @@ func _run() -> void:
 	for i in 3:
 		var b := rigs[i].street
 		if actors[i].freeze_until!=due or due<world.now+3900.0: return _fail("real four-second cross-row freeze")
-		frozen.append([b.spine.transform,b.head.transform,b.boots[0].global_transform,b.boots[1].global_transform,b.stride])
+		frozen.append(_pose(b))
 	var held := world.now
 	stage.paused = true
 	await create_timer(0.11).timeout
@@ -107,11 +108,11 @@ func _run() -> void:
 	while world.now<due:
 		for i in 3:
 			var b := rigs[i].street
-			if frozen[i]!=[b.spine.transform,b.head.transform,b.boots[0].global_transform,b.boots[1].global_transform,b.stride]: return _fail("motion under freeze")
+			if frozen[i]!=_pose(b): return _fail("motion under freeze")
 		await RenderingServer.frame_post_draw
 	for i in 3:
 		var b := rigs[i].street
-		drifts[i] = snappedf(absf(b.spine.rotation-frozen[i][0].get_rotation()),0.00001)
+		drifts[i] = snappedf(absf(b.puppet.spine.rotation-frozen[i][0].get_rotation()),0.00001)
 	_shot("thaw")
 	await _at(due+340.0)
 	for i in 3:
@@ -122,7 +123,12 @@ func _run() -> void:
 	if not baseline and (slide.max()>1.25 or planted.max()>0.20 or drifts.max()>0.009 or breathe.max()-breathe.min()<0.002):
 		return _fail("support, thaw or synchronized breath")
 	print("PASS: baseline observations only" if baseline else "PASS: walk, brake, mouth, armor, release, pause, real ice, thaw and independent breathing")
+	await preload("res://tests/scene_cleanup.gd").finish(self, stage)
 	quit()
+
+func _pose(b) -> Array:
+	var p = b.puppet
+	return [p.spine.transform, p.head_bone.transform, p.ankle_back.global_transform, p.ankle_front.global_transform, b.stride]
 
 func _at(ms: float) -> void:
 	while world.now<ms: await RenderingServer.frame_post_draw

@@ -21,7 +21,7 @@ func _run() -> void:
 
 func _check_catalog(catalog: MintCatalog) -> void:
 	check(catalog.plants.size() == 12, "12 植物")
-	check(catalog.passives.size() == 140, "140 被动")
+	check(catalog.passives.size() == 141, "141 被动")
 	check(catalog.items.size() == 16, "16 主动")
 	check(catalog.tuning.BOSS_TYPES.size() == 5, "5 Boss")
 	check(catalog.tuning.CAMPAIGN_LEVELS == 30, "30 关")

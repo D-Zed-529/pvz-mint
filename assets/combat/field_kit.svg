@@ -134,4 +134,27 @@
 <g transform="translate(900 87) ">
 <rect x="0.6" y="1" width="13" height="15.5" rx="3.2" fill="url(#brass)" stroke="#241811" stroke-width="0.9"/><rect x="2" y="2.3" width="10.2" height="12.7" rx="2.1" fill="#4e3b24" stroke="#d8973f" stroke-width="0.7"/>
 </g>
+
+<!-- Seed rack: brass-pinned green inset, 364 x 31 -->
+<g transform="translate(625 138)">
+  <path d="M3 5H361L362 20 352 29H12L2 20Z" fill="#24130d" opacity=".55" stroke="#21150c" stroke-width="1.8"/>
+  <path d="M2 2H362V18L353 27H11L2 18Z" fill="url(#maple)" stroke="#291909" stroke-width="2"/>
+  <path d="M4 3H360V17L352 25H12L4 17Z" fill="url(#moss)" stroke="url(#brass)" stroke-width="1.5"/>
+  <path d="M18 5H346L351 10V18L346 23H18L13 18V10Z" fill="none" stroke="#131c12" stroke-width=".9"/>
+  <path d="M19 22H345M5 3H359" fill="none" stroke="#ffe2a0" opacity=".45" stroke-width=".8"/>
+  <path d="M3 3H19L14 8 13 17 17 24H12L4 17Z M361 3H345L350 8 351 17 347 24H352L360 17Z" fill="url(#maple)" stroke="#512c13" stroke-width=".7"/>
+  <path d="M4 4H16L12 8 11 17 14 23 5 16Z M360 4H348L352 8 353 17 350 23 359 16Z" fill="url(#brass)" stroke="#623819" stroke-width=".6"/>
+  <use href="#pin" x="8.5" y="12"/><use href="#pin" x="355.5" y="12"/>
+</g>
+
+<!-- Walker count: short offcut with a bevel and a pair of tacks, 36 x 24 -->
+<g transform="translate(997 140)">
+  <path d="M1 6 5 3 31 2 35 5V18L31 22 6 23 1 19Z" fill="#24150e" opacity=".65"/>
+  <path d="M1.5 5 5 2 31 1 34.5 4V17L31 20 5 21 1.5 18Z" fill="url(#maple)" stroke="#2b1a0f" stroke-width="1.8"/>
+  <path d="M3 6 6 3.5 30.5 2.5 33 5V16L30 18.5 6 19.5 3 17Z" fill="url(#umber)" stroke="url(#brass)" stroke-width="1.05"/>
+  <path d="M6 5Q13 6 21 4.5T31 5M5 15Q13 14 20 16T31 15M8 18L22 17" fill="none" stroke="#cb8f52" opacity=".29" stroke-width=".8"/>
+  <path d="M6 2.3 16 2M24 1.8 30 1.6" stroke="#ffdc8a" stroke-width=".8"/>
+  <g transform="translate(5 11) scale(.65)"><use href="#pin"/></g>
+  <g transform="translate(31 10) scale(.65)"><use href="#pin"/></g>
+</g>
 </svg>

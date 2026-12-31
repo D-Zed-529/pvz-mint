@@ -156,8 +156,21 @@ func _draw_edit(edit: Dictionary, prep: float, draw_time: float, duration: float
 		tip += Vector2(side * 34.0, up * 130.0) * exit_motion
 		depth = lerpf(1.0, 0.91, exit_motion)
 	if hand_alpha > 0.0:
+		# Keep the nib on the stroke. The sleeve is a translucent projection:
+		# enemies, pickups and plants behind it keep moving during the edit.
+		depth *= 0.70 if whole_row else 0.59
 		draw_set_transform(tip, angle, Vector2(-1 if mirrored else 1, -1 if inverted else 1) * depth)
-		draw_texture_rect(PEN, Rect2(-PEN_SIZE * NIB, PEN_SIZE), false, Color(1, 1, 1, hand_alpha))
+		var nib := PEN_SIZE * NIB
+		var edges := [0.0, 0.14, 0.35, 0.65, 1.0]
+		var ink := [1.0, 1.0, 0.64, 0.34, 0.0]
+		for i in edges.size() - 1:
+			var left: float = edges[i]
+			var right: float = edges[i + 1]
+			var a := Color(1, 1, 1, ink[i] * hand_alpha)
+			var b := Color(1, 1, 1, ink[i + 1] * hand_alpha)
+			var uv := PackedVector2Array([Vector2(left, 0), Vector2(right, 0), Vector2(right, 1), Vector2(left, 1)])
+			var quad := Transform2D(0.0, PEN_SIZE, 0.0, -nib) * uv
+			draw_polygon(quad, PackedColorArray([a, b, b, a]), uv, PEN)
 		draw_set_transform(Vector2.ZERO)
 
 func _target_marks(box: Rect2, whole_row: bool, elapsed: float, prep: float, draw_time: float) -> void:

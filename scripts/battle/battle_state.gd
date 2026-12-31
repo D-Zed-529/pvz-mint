@@ -24,6 +24,7 @@ signal chomper_pressure(plant: MintPlant, targets: Array[MintZombie])
 signal rear_chomper_bite(plant: MintPlant, prey: MintZombie)
 signal rear_chomper_pressure(plant: MintPlant, targets: Array[MintZombie])
 signal projectile_contact(kind: String, element: String, position: Vector2, direction: Vector2, small: bool)
+signal lob_launched(shot: MintProjectile, target: MintZombie)
 signal lob_contact(shot: MintProjectile, target: MintZombie)
 signal corn_landed(variant: String, position: Vector2, lane: int, target: MintZombie)
 signal watermelon_landed(position: Vector2, cell: Vector2i)
@@ -400,7 +401,7 @@ func _thorn_burst(plant: MintPlant, cumulative_loss: float) -> void:
 
 func sunflower_rate() -> float:
 	var elite_rate := EliteRules.sunflower_rate(run.level) if has_modifier(EliteRules.OVERCAST) else 1.0
-	return maxf(0.0, elite_rate - (0.5 if run.has_passive("sunflower_seed_barrage") else 0.0))
+	return maxf(0.0, elite_rate - (0.25 if run.has_passive("sunflower_seed_barrage") else 0.0))
 
 func place_developer_tallnut(cell: Vector2i) -> bool:
 	if done or not lawn.contains(cell) or plants.has(cell): return false
@@ -719,6 +720,7 @@ func advance(delta_seconds: float, pointer: Vector2 = Vector2(-1000, -1000)) -> 
 	if not endless and waves.finished and not zombies.any(func(z: MintZombie) -> bool: return not z.hypnotized):
 		if waves.boss_kind == "winged" and not winged_destroyed_plant:
 			run.achievement_stats["winged_flawless"] = true
+		collect_pending_sun()
 		done = true
 		battle_finished.emit(true)
 
@@ -985,11 +987,9 @@ func lob_target(p: MintProjectile, enemies: Array[MintZombie]) -> MintZombie:
 	return target
 
 func _corn_impact(p: MintProjectile, enemies: Array[MintZombie]) -> void:
-	var target := lob_target(p, enemies)
+	var target := lob_target(p, enemies) if p.corn_variant != "popcorn" else null
 	lob_contact.emit(p, target)
 	if p.corn_variant == "popcorn":
-		# A head under the blast is a visual contact only, never an extra direct hit.
-		target = null
 		var impact_col := clampi(lawn.cell_at(p.landing).x, 0, lawn.shape.x - 1)
 		for z in enemies:
 			if not z.targetable() or z.id == "winged": continue
@@ -1154,6 +1154,19 @@ func _update_suns(delta: float, pointer: Vector2) -> void:
 			elif now - drop.wait_since >= t.SUN_LIFETIME: continue
 		remaining.append(drop)
 	suns = remaining
+	_credit_sun(total)
+
+# Close only pickups already in flight, before taking the settlement snapshot.
+func collect_pending_sun() -> void:
+	var total := 0
+	for i in range(suns.size() - 1, -1, -1):
+		if suns[i].state == "collecting":
+			sun += suns[i].value
+			total += suns[i].value
+			suns.remove_at(i)
+	_credit_sun(total)
+
+func _credit_sun(total: int) -> void:
 	if total > 0:
 		collected_sun += total
 		sun_credited.emit(total)

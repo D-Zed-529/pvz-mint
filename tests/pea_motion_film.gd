@@ -15,6 +15,7 @@ func _run() -> void:
 	if not await _play(false): return
 	if not await _play(true): return
 	print("PASS: original bodies, anchored leaves, true single and four-port recoil, preserved ward and damage, pause and grounded wilt")
+	await preload("res://tests/scene_cleanup.gd").finish(self)
 	quit()
 
 func _play(dense: bool) -> bool:
@@ -88,9 +89,12 @@ func _play(dense: bool) -> bool:
 		for shot: MintProjectile in model.projectiles:
 			var display: Dictionary = art.peeks[shot.get_instance_id()]
 			var span: float = display.sprite.scale.x * maxf(display.sprite.texture.get_width(),display.sprite.texture.get_height())
-			if display.packed or display.sprite.modulate.a < 0.999: return _fail("not a compact four-shot volley")
-			if shot.heading < 0 and not is_equal_approx(span,29.0): return _fail("rear shot changed")
-			if shot.heading > 0 and (span <= 11.0 or span >= 29.0): return _fail("stacked launch "+str(span))
+			var tip: Vector3 = art.plant_launch.muzzles.get(shot.get_instance_id(),Vector3.ZERO)
+			var spacing: float = (display.sprite.position.x - tip.x) * shot.heading
+			if display.packed or tip.z <= 0.0 or spacing < 0.0: return _fail("pellet behind or detached from muzzle")
+			if span <= 11.0 or span >= 29.0: return _fail("stacked launch "+str(span))
+			if shot.heading < 0 and not is_equal_approx(span,29.0*(1.0-0.53*tip.z)):
+				return _fail("rear port follows the wrong barrel")
 			spans.append(snappedf(span,0.1))
 		print("MOTION ", root.size, " split tier ", seed.art, " lanes ", lanes, " rear ", rear, " ports ", bank.ports.size(), " spans ", spans)
 	if not await _capture(tag + "-shot"): return _fail("first nozzle frame")
@@ -102,10 +106,10 @@ func _play(dense: bool) -> bool:
 	scene.paused = false
 	if not await _until(func() -> bool: return model.now - seed.last_shot >= 155.0): return _fail("spring-back stage")
 	if single_split or double_split:
-		if not art.plant_launch.packed_peas.is_empty(): return _fail("lingering launch state")
+		if not art.plant_launch.packed_peas.is_empty() or not art.plant_launch.muzzles.is_empty(): return _fail("lingering launch state")
 		for shot: MintProjectile in model.projectiles:
 			var display: Dictionary = art.peeks[shot.get_instance_id()]
-			if display.opening or display.sprite.scale != display.base: return _fail("flight scale failed to recover")
+			if display.opening or display.sprite.scale != display.base or display.sprite.modulate.a < 0.999: return _fail("flight scale failed to recover")
 	if not await _capture(tag + "-recover"): return _fail("spring-back still")
 	if not await _until(func() -> bool: return dummy.life < front_hp): return _fail("original pea trajectory hits")
 	if dense:

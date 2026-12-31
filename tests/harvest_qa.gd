@@ -74,6 +74,13 @@ func _report_fixture(campaign: Variant, count: int) -> void:
 		if campaign.run.passives.size() == count: break
 		campaign.run.passives[id] = choices[id]
 
+func _enter_battle(campaign: Variant) -> void:
+	campaign._new_battle()
+	await _frames()
+	if campaign.boss_intro_active:
+		click(campaign.modal.get_node("BossIntro/Confirm"))
+		await _frames()
+
 func _run() -> void:
 	var args:=OS.get_cmdline_user_args()
 	folder=args[0].replace("\\","/").simplify_path()
@@ -105,8 +112,7 @@ func _run() -> void:
 		for level in [10,20,30]:
 			if loss > 0 and loss <= level: break
 			campaign.run.level = level
-			campaign._new_battle()
-			await _frames()
+			await _enter_battle(campaign)
 			campaign.battle.sun = 0
 			campaign.battle.done = true
 			campaign.battle.zombies_defeated = 81 + int(level)
@@ -130,8 +136,7 @@ func _run() -> void:
 				if campaign.mode != "shop" or campaign.run.boss_victories.size() != earned: return _fail("resume from shop")
 		if loss > 0:
 			campaign.run.level = loss
-			campaign._new_battle()
-			await _frames()
+			await _enter_battle(campaign)
 			campaign.battle.zombies_defeated = 67 + int(loss)
 			campaign.battle.plants_planted = 19 + int(loss)
 			if loss == 20:
@@ -254,9 +259,20 @@ func _run() -> void:
 					if campaign.run.passives.size() == 18: break
 			campaign._battle_ended(false)
 			await _frames()
+		# The simulated clear uses none of the ten starting plants, items,
+		# shovel, mowers or refreshes. Each new achievement also pays one bag.
+		if loss == 0:
+			if storage.achievements(1).size() != 14: return _fail("clean clear achievements")
+			earned += 14
 		if campaign.mode != "end" or find("HarvestGain").text != "+%d 袋肥料" % earned: return _fail("terminal receipt %s" % loss)
 		if storage.describe(1).points != start_points + earned or storage.describe(1).active: return _fail("terminal bank %s" % loss)
-		if find("HarvestContinue") != null or find("GardenBackdrop").texture.resource_path != "res://assets/ui/growth/blue_hour_garden.png": return _fail("single report over blue hour garden")
+		var garden := "garden_after_loss.png" if loss > 0 else "garden_at_dawn.png"
+		if find("HarvestContinue") != null or find("GardenBackdrop").texture.resource_path.get_file() != garden: return _fail("wrong garden for outcome")
+		var report = campaign.get_node("Stage").get_child(0)
+		if loss > 0 and not report.kicker_label.text.ends_with("倒在第 %d 关" % loss): return _fail("loss level")
+		if report.unlocked_achievements.is_empty() and is_instance_valid(report.ach_panel): return _fail("empty achievement panel")
+		if find("HarvestBalance") != null or report.save_error.visible: return _fail("unexpected settlement note")
+		if loss == 0 and not report.boss_label.text.ends_with("10 / 20 / 30"): return _fail("campaign victories")
 		if find("Report").get_rect().end.y > 580 or find("Retry").get_global_rect().end.y > 586 or find("Back").get_global_rect().end.x > 980:
 			return _fail("report bounds")
 		if loss == 20:
@@ -321,12 +337,12 @@ func _run() -> void:
 			failed.record_error = true
 			failed.refresh_harvest()
 			await _frames()
-			if not failed.retry.disabled or not failed.back.disabled or not failed.record_button.visible:
+			if not failed.retry.disabled or not failed.back.disabled or not failed.record_button.visible or not failed.save_error.visible:
 				return _fail("failed write permits exit or has no retry")
 			if failed.record_button.get_global_rect().end.x > 982: return _fail("save retry outside frame")
 			click(failed.record_button)
 			await _frames()
-			if failed.record_error or failed.record_button.visible or failed.retry.disabled or failed.back.disabled:
+			if failed.record_error or failed.record_button.visible or failed.retry.disabled or failed.back.disabled or failed.save_error.visible:
 				return _fail("successful write did not restore actions")
 			if storage.describe(1).points != start_points + earned: return _fail("repeat payout after retry")
 		if loss in [0,20]: await shot("run-clear" if loss == 0 else "run-defeat-20")
@@ -339,7 +355,7 @@ func _run() -> void:
 	if storage.describe(1).clears != 1 or storage.describe(2).points != 0: return _fail("history and slot scope")
 	campaign._start_campaign(catalog.tuning.DEFAULT_PLANT_LOADOUT)
 	campaign.run.level = 10
-	campaign._new_battle()
+	await _enter_battle(campaign)
 	var legacy := storage.load_yard(1)
 	var old_token: String = campaign.run.harvest_token()
 	legacy.growth.boss_yields[old_token] = [10]
@@ -351,7 +367,7 @@ func _run() -> void:
 	await _frames()
 	if campaign.mode != "reward" or storage.describe(1).points != old_points: return _fail("legacy no intermediate receipt")
 	campaign.run.level = 20
-	campaign._new_battle()
+	await _enter_battle(campaign)
 	campaign._battle_ended(false)
 	await _frames()
 	if storage.describe(1).points != old_points or find("HarvestGain").text != "+1 袋肥料": return _fail("legacy no double pay")
@@ -448,5 +464,5 @@ func _run() -> void:
 			if not tree.tooltip.visible or tree.tip_label.text != WISDOM.nodes()[i].title:
 				return _fail("new gold leaf hover %d" % i)
 			if i in [15, 19]: await shot("gold-branch-%d" % (i + 1))
-	print("PASS: matching Esc trays in all four stock states, text-only empty, separate item quantities, hover and scroll; four Esc name colors + stable gold/purple/blue/white in Esc and report; 18 badges / end to end paging; final-only harvest (0/1/2/3); intermediate gold and resume; legacy idempotence; 24 leaves / 48 fertilizer; four shop locks; 10% shop; 50/28/16/6 odd; +75 boss sun; rank gates")
+	print("PASS: matching Esc trays in all four stock states, text-only empty, separate item quantities, hover and scroll; four Esc name colors + stable gold/purple/blue/white in Esc and report; 18 badges / end to end paging; final-only harvest (0/1/2/3 plus achievements); intermediate gold and resume; legacy idempotence; 24 leaves / 48 fertilizer; four shop locks; 10% shop; 50/28/16/6 odd; +75 boss sun; rank gates")
 	quit()
