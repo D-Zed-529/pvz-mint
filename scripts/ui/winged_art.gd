@@ -3,7 +3,7 @@ class_name MintWingedArt
 
 const FLIGHT := preload("res://assets/combat/aviator_flight.png")
 const WING_TRANSFER := preload("res://assets/combat/aviator_wing_transfer.png")
-const PORCH := preload("res://assets/combat/aviator_porch.png")
+const PORCH := "res://assets/combat/aviator_porch.png"
 const LANDING := preload("res://assets/combat/aviator_landing.png")
 const LANDING_POSES := [
 	[Rect2(174, 68, 644, 612), Vector2(493, 653), 730, 426.0],
@@ -53,7 +53,7 @@ static func grounded(seated: bool) -> Dictionary:
 	return landing[int(seated)]
 
 static func doorstep() -> Array[Dictionary]:
-	if porch.is_empty(): porch = _frames(PORCH, DOOR_POSES)
+	if porch.is_empty(): porch = _frames(load(PORCH), DOOR_POSES)
 	return porch
 
 static func display_chute(stage: int = 0, compact := false) -> Texture2D:

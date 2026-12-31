@@ -65,6 +65,7 @@ func _ready() -> void:
 	hud.shovel_chosen.connect(_toggle_shovel)
 	hud.help_requested.connect(_open_pause)
 	hud.speed_cycled.connect(_cycle_speed)
+	MintFittedWalkerArt.warm_combat()
 	art.connect_model(state, projection)
 	_build_time_of_day_atmosphere()
 	if state.has_modifier("overcast"):

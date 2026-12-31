@@ -4,19 +4,19 @@ class_name MintWalkerFamilyRig
 ## normal, conehead (intact/damaged), buckethead (intact/damaged), and 3 miner helpers with pickaxe.
 ## Uses smooth asymmetric crossfade + lead-in anticipation so walk <-> eat never snaps abruptly.
 
-const WALK_NORMAL := preload("res://assets/combat/walker_normal_master.png")
-const WALK_CONE := preload("res://assets/combat/walker_cone_master.png")
-const WALK_CONE_WORN := preload("res://assets/combat/walker_cone_damaged_master.png")
-const WALK_BUCKET := preload("res://assets/combat/walker_bucket_master.png")
-const WALK_BUCKET_WORN := preload("res://assets/combat/walker_bucket_damaged_master.png")
+const WALK_NORMAL := "res://assets/combat/walker_normal_master.png"
+const WALK_CONE := "res://assets/combat/walker_cone_master.png"
+const WALK_CONE_WORN := "res://assets/combat/walker_cone_damaged_master.png"
+const WALK_BUCKET := "res://assets/combat/walker_bucket_master.png"
+const WALK_BUCKET_WORN := "res://assets/combat/walker_bucket_damaged_master.png"
 
-const EAT_NORMAL := preload("res://assets/combat/walker_normal_eat_master.png")
-const HAT_CONE := preload("res://assets/combat/walker_hat_cone.png")
-const HAT_CONE_WORN := preload("res://assets/combat/walker_hat_cone_damaged.png")
-const HAT_BUCKET := preload("res://assets/combat/walker_hat_bucket.png")
-const HAT_BUCKET_WORN := preload("res://assets/combat/walker_hat_bucket_damaged.png")
+const EAT_NORMAL := "res://assets/combat/walker_normal_eat_master.png"
+const HAT_CONE := "res://assets/combat/walker_hat_cone.png"
+const HAT_CONE_WORN := "res://assets/combat/walker_hat_cone_damaged.png"
+const HAT_BUCKET := "res://assets/combat/walker_hat_bucket.png"
+const HAT_BUCKET_WORN := "res://assets/combat/walker_hat_bucket_damaged.png"
 
-const PICK_TEX := preload("res://assets/combat/miner_pickaxe_painted.png")
+const PICK_TEX := "res://assets/combat/miner_pickaxe_painted.png"
 
 const GROUND := Vector2(430.0, 956.0)
 const ART_HEIGHT := 710.0
@@ -53,7 +53,7 @@ func _ready() -> void:
 	eat_sprite.centered = false
 	eat_sprite.position = -GROUND
 	eat_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	eat_sprite.texture = EAT_NORMAL
+	eat_sprite.texture = load(EAT_NORMAL)
 	eat_group.add_child(eat_sprite)
 
 	hat_sprite.name = "EatHeadgear"
@@ -64,10 +64,10 @@ func _ready() -> void:
 	eat_group.add_child(hat_sprite)
 
 	pick_sprite.name = "MinerPickaxe"
-	pick_sprite.texture = PICK_TEX
+	pick_sprite.texture = load(PICK_TEX)
 	pick_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	pick_sprite.flip_h = true
-	pick_sprite.offset = Vector2(PICK_TEX.get_width() * 0.26, 2.0)
+	pick_sprite.offset = Vector2(pick_sprite.texture.get_width() * 0.26, 2.0)
 	pick_sprite.scale = Vector2.ONE * 0.90
 	pick_sprite.z_index = 1
 	pick_sprite.visible = has_pick
@@ -83,23 +83,23 @@ func set_variant(crown_key: String, worker: bool) -> void:
 		_apply_visual()
 
 func _apply_visual() -> void:
-	var walk_tex: Texture2D = WALK_NORMAL
-	var hat_tex: Texture2D = null
+	var walk_path := WALK_NORMAL
+	var hat_path := ""
 	if current_key == "conehead":
-		walk_tex = WALK_CONE
-		hat_tex = HAT_CONE
+		walk_path = WALK_CONE
+		hat_path = HAT_CONE
 	elif current_key.begins_with("conehead"):
-		walk_tex = WALK_CONE_WORN
-		hat_tex = HAT_CONE_WORN
+		walk_path = WALK_CONE_WORN
+		hat_path = HAT_CONE_WORN
 	elif current_key == "buckethead":
-		walk_tex = WALK_BUCKET
-		hat_tex = HAT_BUCKET
+		walk_path = WALK_BUCKET
+		hat_path = HAT_BUCKET
 	elif current_key.begins_with("buckethead"):
-		walk_tex = WALK_BUCKET_WORN
-		hat_tex = HAT_BUCKET_WORN
-	walk_sprite.texture = walk_tex
-	hat_sprite.texture = hat_tex
-	hat_sprite.visible = hat_tex != null
+		walk_path = WALK_BUCKET_WORN
+		hat_path = HAT_BUCKET_WORN
+	walk_sprite.texture = load(walk_path)
+	hat_sprite.texture = load(hat_path) if not hat_path.is_empty() else null
+	hat_sprite.visible = hat_sprite.texture != null
 
 func seed_phase(phase: float) -> void:
 	stride_phase = fposmod(phase, 1.0)

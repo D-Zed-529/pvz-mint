@@ -2,34 +2,35 @@ extends RefCounted
 class_name MintFittedWalkerArt
 ## Each frame includes the costume, shadows and fingers over the handle.
 
-const CONE := preload("res://assets/combat/fitted_cone.png")
-const BUCKET := preload("res://assets/combat/fitted_bucket.png")
-const ARMOR_CHEW := preload("res://assets/combat/armor_chew.png")
-const WORKER := preload("res://assets/combat/fitted_worker_walk.png")
-const HELPER_STRIDE := preload("res://assets/combat/helper_stride.png")
-const TRANSFER := preload("res://assets/combat/reader_worker_transfer.png")
+# Resolve a sheet when its pose bank is cut. Cached AtlasTextures own the sheet.
+const CONE := "res://assets/combat/fitted_cone.png"
+const BUCKET := "res://assets/combat/fitted_bucket.png"
+const ARMOR_CHEW := "res://assets/combat/armor_chew.png"
+const WORKER := "res://assets/combat/fitted_worker_walk.png"
+const HELPER_STRIDE := "res://assets/combat/helper_stride.png"
+const TRANSFER := "res://assets/combat/reader_worker_transfer.png"
 const ANGRY_REACH := [Rect2(953, 6, 705, 868), Vector2(1341, 853), 762, Vector2.ZERO, 1148.0]
-const WORKER_CONTACT := preload("res://assets/combat/worker_grounded_contact.png")
-const BUCKET_WORKER_CONTACT := preload("res://assets/combat/bucket_worker_grounded.png")
-const CONE_WORKER_CONTACT := preload("res://assets/combat/cone_worker_grounded.png")
-const WORKER_PASS := preload("res://assets/combat/armored_workers_passing.png")
-const WORN := preload("res://assets/combat/fitted_worker_worn.png")
-const TURN := preload("res://assets/combat/fitted_walker_turn.png")
-const PAPER := preload("res://assets/combat/fitted_newspaper.png")
-const READER_REST := preload("res://assets/combat/reader_rest.png")
+const WORKER_CONTACT := "res://assets/combat/worker_grounded_contact.png"
+const BUCKET_WORKER_CONTACT := "res://assets/combat/bucket_worker_grounded.png"
+const CONE_WORKER_CONTACT := "res://assets/combat/cone_worker_grounded.png"
+const WORKER_PASS := "res://assets/combat/armored_workers_passing.png"
+const WORN := "res://assets/combat/fitted_worker_worn.png"
+const TURN := "res://assets/combat/fitted_walker_turn.png"
+const PAPER := "res://assets/combat/fitted_newspaper.png"
+const READER_REST := "res://assets/combat/reader_rest.png"
 const READER_POSES := [
 	[Rect2(77, 0, 539, 724), Vector2(377, 695), 687, Vector2.ZERO, 410.0],
 	[Rect2(771, 28, 632, 685), Vector2(1092, 685), 710, Vector2.ZERO, 960.0],
 	[Rect2(1568, 73, 531, 651), Vector2(1830, 690), 727, Vector2.ZERO, 1906.0],
 ]
-const PAPER_TURN := preload("res://assets/combat/fitted_newspaper_turn.png")
-const PAPER_PIVOT := preload("res://assets/combat/fitted_newspaper_pivot.png")
-const PAPER_PASSING := preload("res://assets/combat/fitted_newspaper_passing.png")
-const DISCO_LEAD := preload("res://assets/combat/disco_lead.png")
-const DISCO_FINALE := preload("res://assets/combat/disco_finale.png")
-const DISCO_CREW := preload("res://assets/combat/disco_crew.png")
-const CREW_COUNTERSTEP := preload("res://assets/combat/disco_crew_counterstep.png")
-const DISCO_DOOR := preload("res://assets/combat/disco_door.png")
+const PAPER_TURN := "res://assets/combat/fitted_newspaper_turn.png"
+const PAPER_PIVOT := "res://assets/combat/fitted_newspaper_pivot.png"
+const PAPER_PASSING := "res://assets/combat/fitted_newspaper_passing.png"
+const DISCO_LEAD := "res://assets/combat/disco_lead.png"
+const DISCO_FINALE := "res://assets/combat/disco_finale.png"
+const DISCO_CREW := "res://assets/combat/disco_crew.png"
+const CREW_COUNTERSTEP := "res://assets/combat/disco_crew_counterstep.png"
+const DISCO_DOOR := "res://assets/combat/disco_door.png"
 
 # Atlas region, foot origin, body height, accessory center, loaded shoe x.
 const CONE_OK := [
@@ -183,6 +184,13 @@ static var ratios: Dictionary = {}
 static var worker_crossings := {}
 static var crew_counterstep: Dictionary
 
+# The current walkers use the puppet. Only these painted reels can still
+# enter mid-wave, including through a developer spawn or an endless wave.
+static func warm_combat() -> void:
+	for key in ["newspaper", "reader_rest", "dancing", "backup_dancer", "disco_finale"]:
+		frames(key)
+	crew_walk(2)
+
 static func crew_walk(frame: int) -> Dictionary:
 	if frame != 2: return frames("backup_dancer")[frame]
 	if crew_counterstep.is_empty():
@@ -269,7 +277,8 @@ static func worker_passing(key: String) -> Dictionary:
 static func _worker_grounded_key(key: String) -> String:
 	return "worker_grounded" if key == "worker_normal" else key + "_grounded"
 
-static func _cut(sheet: Texture2D, metadata: Array) -> Array[Dictionary]:
+static func _cut(path: String, metadata: Array) -> Array[Dictionary]:
+	var sheet := load(path) as Texture2D
 	var poses: Array[Dictionary] = []
 	for spec: Array in metadata:
 		var texture := AtlasTexture.new()

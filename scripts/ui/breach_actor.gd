@@ -7,14 +7,14 @@ const BossFinish := preload("res://scripts/ui/boss_finish.gd")
 const CelTransfer := preload("res://scripts/ui/cel_transfer.gd")
 const WildDog := preload("res://scripts/ui/wild_dog_art.gd")
 const SHADOW := preload("res://assets/combat/ground_shadow.svg")
-const WALK := preload("res://assets/combat/breach_walk.png")
-const TURN := preload("res://assets/combat/breach_turn.png")
-const GIANT := preload("res://assets/combat/giant_iron_door.png")
-const IMP_TURN := preload("res://assets/combat/imp_threshold_steps.png")
-const ARMOR_TURN := preload("res://assets/combat/armored_threshold_stride.png")
-const EXPLODER_PORCH := preload("res://assets/combat/exploder_porch.png")
-const EXPLODER_CONTACT := preload("res://assets/combat/exploder_door_contact.png")
-const DISCO_CREW_CONTACT := preload("res://assets/combat/disco_crew_door_contact.png")
+const WALK := "res://assets/combat/breach_walk.png"
+const TURN := "res://assets/combat/breach_turn.png"
+const GIANT := "res://assets/combat/giant_iron_door.png"
+const IMP_TURN := "res://assets/combat/imp_threshold_steps.png"
+const ARMOR_TURN := "res://assets/combat/armored_threshold_stride.png"
+const EXPLODER_PORCH := "res://assets/combat/exploder_porch.png"
+const EXPLODER_CONTACT := "res://assets/combat/exploder_door_contact.png"
+const DISCO_CREW_CONTACT := "res://assets/combat/disco_crew_door_contact.png"
 const FOOTFALL := preload("res://assets/audio/porch_footfall.wav")
 
 # Atlas region, pelvis-ground origin, carried prop and planted shoe in region-local coordinates.
@@ -64,7 +64,7 @@ const GAIT := [0, 1, 2, 1]
 const THRESHOLD_FRAMES := [0.0, 0.17, 0.41, 0.65]
 const SHOE_PLANT_FRAMES := [0.0, 0.17, 0.35, 0.58]
 const BOSS_FRAMES := [0.0, 0.14, 0.34, 0.56]
-const BOSS_THRESHOLD := preload("res://assets/combat/boss_threshold.png")
+const BOSS_THRESHOLD := "res://assets/combat/boss_threshold.png"
 # Insertion beat, crop, local foot anchor, hand, supporting shoe offset and reference height.
 const BOSS_TRANSFER := {
 	"writer": [1, Rect2(153, 12, 508, 696), Vector2(232, 674), Vector2.ZERO, -122.0, 658.0],
@@ -240,7 +240,8 @@ func _equipment(key: String, proportion: float) -> Sprite2D:
 	add_child(sprite)
 	return sprite
 
-func _load_poses(sheet: Texture2D, choices: Array, target: Array[Dictionary]) -> void:
+func _load_poses(path: String, choices: Array, target: Array[Dictionary]) -> void:
+	var sheet := load(path) as Texture2D
 	for row: Array in choices:
 		var tile := AtlasTexture.new()
 		tile.atlas = sheet

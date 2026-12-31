@@ -5,9 +5,9 @@ const RUN := preload("res://assets/combat/vaulter_run.png")
 const CONTACT := preload("res://assets/combat/vaulter_braced.png")
 const JUMP := preload("res://assets/combat/vaulter_jump.png")
 const TRANSITIONS := preload("res://assets/combat/vaulter_vault_transitions.png")
-const PORCH := preload("res://assets/combat/vaulter_porch.png")
-const PORCH_TURN := preload("res://assets/combat/vaulter_pole_turn.png")
-const PORCH_EMPTY := preload("res://assets/combat/vaulter_empty_threshold.png")
+const PORCH := "res://assets/combat/vaulter_porch.png"
+const PORCH_TURN := "res://assets/combat/vaulter_pole_turn.png"
+const PORCH_EMPTY := "res://assets/combat/vaulter_empty_threshold.png"
 const STEP := 14.0
 const GAIT := [0, 1, 2, 1]
 const RELEASE := 0.63
@@ -89,11 +89,11 @@ static func vault(progress: float) -> Dictionary:
 	return jump_transitions[1] if progress < 0.79 else jump_poses[2]
 
 static func doorstep(spent: bool) -> Array[Dictionary]:
-	if porch_poses.is_empty(): porch_poses = _frames(PORCH, PORCH_POSES)
+	if porch_poses.is_empty(): porch_poses = _frames(load(PORCH), PORCH_POSES)
 	if spent:
-		if porch_empty.is_empty(): porch_empty = _frames(PORCH_EMPTY, PORCH_EMPTY_POSES)
+		if porch_empty.is_empty(): porch_empty = _frames(load(PORCH_EMPTY), PORCH_EMPTY_POSES)
 		return [stride(true, 14.0), porch_empty[0], porch_poses[3], porch_empty[1]]
-	if porch_handoff.is_empty(): porch_handoff = _frames(PORCH_TURN, PORCH_HANDOFF)
+	if porch_handoff.is_empty(): porch_handoff = _frames(load(PORCH_TURN), PORCH_HANDOFF)
 	return [stride(false, 14.0), porch_poses[0], porch_handoff[0], porch_poses[1]]
 
 static func dropped_pole() -> Texture2D:

@@ -1,23 +1,23 @@
 extends Node
 ## Shared resources are released by Godot when the owning scenes go away.
 
-const SPLIT_PEAS := preload("res://assets/combat/peas_split_tiered.png")
-const THREE_DOUBLE_SPLIT := preload("res://assets/combat/pea_three_double_split.png")
-const FRONT_PEAS := preload("res://assets/combat/peas_three_front.png")
-const FRONT_PAIR := preload("res://assets/combat/pea_three_front_pairs.png")
-const DOUBLE_SPLIT := preload("res://assets/combat/pea_double_split.png")
-const GATLING_SOLO := preload("res://assets/combat/pea_gatling_solo.png")
-const GATLING_SPLIT := preload("res://assets/combat/pea_gatling_split.png")
-const PEA_AND_FROST := preload("res://assets/combat/pea_and_frost_looks.png")
-const COLD_PEPPER := preload("res://assets/combat/pepper_blue_rim.png")
-const PEPPER_AND_STAR := preload("res://assets/combat/pepper_and_star.png")
-const FANGS_AND_CORN := preload("res://assets/combat/field_fangs_and_corn.png")
-const STAPLES := preload("res://assets/combat/garden_staples.png")
-const CHERRY_PAIR := preload("res://assets/combat/cherry_pair.png")
-const SQUASH_REST := preload("res://assets/combat/squash_resting.png")
-const POTATO_STAGES := preload("res://assets/combat/potato_mine_stages.png")
-const GARLIC := preload("res://assets/combat/garlic_grounded.png")
-const SPIKEWEED := preload("res://assets/combat/spikeweed_rosette.png")
+const SPLIT_PEAS := "res://assets/combat/peas_split_tiered.png"
+const THREE_DOUBLE_SPLIT := "res://assets/combat/pea_three_double_split.png"
+const FRONT_PEAS := "res://assets/combat/peas_three_front.png"
+const FRONT_PAIR := "res://assets/combat/pea_three_front_pairs.png"
+const DOUBLE_SPLIT := "res://assets/combat/pea_double_split.png"
+const GATLING_SOLO := "res://assets/combat/pea_gatling_solo.png"
+const GATLING_SPLIT := "res://assets/combat/pea_gatling_split.png"
+const PEA_AND_FROST := "res://assets/combat/pea_and_frost_looks.png"
+const COLD_PEPPER := "res://assets/combat/pepper_blue_rim.png"
+const PEPPER_AND_STAR := "res://assets/combat/pepper_and_star.png"
+const FANGS_AND_CORN := "res://assets/combat/field_fangs_and_corn.png"
+const STAPLES := "res://assets/combat/garden_staples.png"
+const CHERRY_PAIR := "res://assets/combat/cherry_pair.png"
+const SQUASH_REST := "res://assets/combat/squash_resting.png"
+const POTATO_STAGES := "res://assets/combat/potato_mine_stages.png"
+const GARLIC := "res://assets/combat/garlic_grounded.png"
+const SPIKEWEED := "res://assets/combat/spikeweed_rosette.png"
 const FRONT_REGIONS := {
 	"peashooter_threepeater": Rect2(30, 96, 700, 795),
 	"peashooter_threepeater_double": Rect2(770, 96, 715, 795),
@@ -97,10 +97,10 @@ func plant_art(id: String) -> Texture2D:
 	if SPLIT_REGIONS.has(id): return _plant_portrait(id, SPLIT_PEAS, SPLIT_REGIONS[id])
 	return load("res://assets/portraits_v2/plants/%s.png" % id) as Texture2D
 
-func _plant_portrait(id: String, sheet: Texture2D, region: Rect2) -> AtlasTexture:
+func _plant_portrait(id: String, sheet: String, region: Rect2) -> AtlasTexture:
 	if not plant_portraits.has(id):
 		var crop := AtlasTexture.new()
-		crop.atlas = sheet
+		crop.atlas = load(sheet)
 		crop.region = region
 		crop.filter_clip = true
 		plant_portraits[id] = crop

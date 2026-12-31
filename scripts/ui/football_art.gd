@@ -2,8 +2,8 @@ extends RefCounted
 class_name MintFootballArt
 
 const RUN := preload("res://assets/combat/football_run.png")
-const PORCH := preload("res://assets/combat/football_porch.png")
-const PORCH_CONTACT := preload("res://assets/combat/football_door_contact.png")
+const PORCH := "res://assets/combat/football_porch.png"
+const PORCH_CONTACT := "res://assets/combat/football_door_contact.png"
 const BITE := preload("res://assets/combat/football_bite.png")
 const BRACE := preload("res://assets/combat/football_brace.png")
 const TACKLE := preload("res://assets/combat/football_tackle.png")
@@ -85,8 +85,8 @@ static func chew(worn: bool, since_bite: float, interval: float) -> Dictionary:
 	return bite[0]
 
 static func doorstep(worn: bool) -> Array[Dictionary]:
-	if porch.is_empty(): porch = _poses(PORCH, DOOR_POSES)
-	if porch_contact.is_empty(): porch_contact = _poses(PORCH_CONTACT, DOOR_CONTACT_POSES)
+	if porch.is_empty(): porch = _poses(load(PORCH), DOOR_POSES)
+	if porch_contact.is_empty(): porch_contact = _poses(load(PORCH_CONTACT), DOOR_CONTACT_POSES)
 	var entry := porch.slice(3, 6) if worn else porch.slice(0, 3)
 	entry.insert(2, porch_contact[int(worn)])
 	return entry

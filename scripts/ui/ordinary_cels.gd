@@ -3,10 +3,24 @@ extends Sprite2D
 ## lets the arms reach and recover without resetting the planted leg.
 ## During the planted part of each step the shoe is painted one texel farther
 ## back for each texel of real travel to the left. No runtime body warping.
-const ATLAS := preload("res://assets/combat/ordinary_ink.png")
-const UPPER_ATLAS := preload("res://assets/combat/ordinary_arms.png")
-const FEED_ATLAS := preload("res://assets/combat/ordinary_overlap.png")
-const RETURN_ATLAS := preload("res://assets/combat/ordinary_overlap_return.png")
+# Keep these shared atlas properties for the portrait and legacy cel callers.
+# A live puppet never needs the arm, bite or recovery sheets.
+static var ATLAS: Texture2D:
+	get:
+		if ATLAS == null: ATLAS = load("res://assets/combat/ordinary_ink.png")
+		return ATLAS
+static var UPPER_ATLAS: Texture2D:
+	get:
+		if UPPER_ATLAS == null: UPPER_ATLAS = load("res://assets/combat/ordinary_arms.png")
+		return UPPER_ATLAS
+static var FEED_ATLAS: Texture2D:
+	get:
+		if FEED_ATLAS == null: FEED_ATLAS = load("res://assets/combat/ordinary_overlap.png")
+		return FEED_ATLAS
+static var RETURN_ATLAS: Texture2D:
+	get:
+		if RETURN_ATLAS == null: RETURN_ATLAS = load("res://assets/combat/ordinary_overlap_return.png")
+		return RETURN_ATLAS
 const CONTACT_SHADE := preload("res://assets/combat/ordinary_sole_shade.svg")
 const Feeding := preload("res://scripts/ui/ordinary_overlap_points.gd")
 const UPPER_CELL := Vector2i(268, 280)
@@ -98,7 +112,8 @@ func _walking_cel() -> int:
 		return mini(STEP_CELS - 1, floori(step_distance / LONG_STEP * STEP_CELS))
 	return STEP_CELS + mini(STEP_CELS - 1, floori((step_distance - LONG_STEP) / SHORT_STEP * STEP_CELS))
 
-func _arm_cel(cel: int, sheet: Texture2D = UPPER_ATLAS, tile := UPPER_CELL) -> void:
+func _arm_cel(cel: int, sheet: Texture2D = null, tile := UPPER_CELL) -> void:
+	if sheet == null: sheet = UPPER_ATLAS
 	if upper.texture == sheet and cel == upper_index: return
 	upper_index = cel
 	if upper.texture != sheet:

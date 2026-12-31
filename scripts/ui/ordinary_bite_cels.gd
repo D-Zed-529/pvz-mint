@@ -1,8 +1,14 @@
 extends "res://scripts/ui/ordinary_cels.gd"
 ## Only the unarmored normal zombie uses the battle clock for its painted
 ## upper body. The family cels keep their separately authored timing.
-const TICK_INK := preload("res://assets/combat/ordinary_bite_clock.png")
-const TICK_RETURN := preload("res://assets/combat/ordinary_bite_clock_return.png")
+static var TICK_INK: Texture2D:
+	get:
+		if TICK_INK == null: TICK_INK = load("res://assets/combat/ordinary_bite_clock.png")
+		return TICK_INK
+static var TICK_RETURN: Texture2D:
+	get:
+		if TICK_RETURN == null: TICK_RETURN = load("res://assets/combat/ordinary_bite_clock_return.png")
+		return TICK_RETURN
 const Marks := preload("res://scripts/ui/ordinary_bite_clock_points.gd")
 const HALF_CELS := 32
 const LOOP_CELS := HALF_CELS * 2

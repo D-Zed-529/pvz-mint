@@ -1,9 +1,18 @@
 extends RefCounted
 ## Street actors use Writer-referenced paint. Both expressions share a head;
 ## the continuous trouser cels keep their own registered hip and ankle joints.
-const RAW_BODY := preload("res://assets/combat/street_parts_clean.png")
-const INK := preload("res://assets/combat/street_writer_heads.png")
-const DENIM := preload("res://assets/combat/street_writer_denim.png")
+static var RAW_BODY: Texture2D:
+	get:
+		if RAW_BODY == null: RAW_BODY = load("res://assets/combat/street_parts_clean.png")
+		return RAW_BODY
+static var INK: Texture2D:
+	get:
+		if INK == null: INK = load("res://assets/combat/street_writer_heads.png")
+		return INK
+static var DENIM: Texture2D:
+	get:
+		if DENIM == null: DENIM = load("res://assets/combat/street_writer_denim.png")
+		return DENIM
 const PORTRAITS := "res://assets/combat/street_portraits_clean.png"
 const BODIES := ["zombie","conehead","buckethead","conehead_damaged","buckethead_damaged"]
 const HEADS := {"conehead":1,"conehead_damaged":2,"buckethead":3,"buckethead_damaged":4}
