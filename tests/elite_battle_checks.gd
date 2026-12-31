@@ -102,11 +102,16 @@ func _sun_rules(catalog: MintCatalog) -> void:
 		_check(b.suns.size() == 1 and is_equal_approx(p.ready_at - p.born, expected_first + expected_interval), "repeat sunflower rate L%d" % level)
 		if level == 25:
 			b.run.passives["sun_blessing"] = "gold"
-			p.fertilizer_until = b.now + 50000.0
 			var due := p.ready_at
 			b.now = due
 			MintPlantActions.update(p, b, 0.0)
-			_check(is_equal_approx(p.ready_at - due, 8000.0 / 1.5), "fixed 2s reduction precedes additive fertilizer and overcast rates")
+			var cloudy_interval := p.ready_at - due
+			_check(is_equal_approx(cloudy_interval, 16000.0), "fixed 2s reduction precedes half-rate overcast")
+			due = p.ready_at
+			b.now = due
+			p.fertilizer_until = b.now + 50000.0
+			MintPlantActions.update(p, b, 0.0)
+			_check(is_equal_approx(p.ready_at - due, cloudy_interval / 2.0), "fertilizer halves the active production interval")
 		for rarity: String in catalog.rarities:
 			var r := MintRun.new(catalog, 777)
 			r.level = level

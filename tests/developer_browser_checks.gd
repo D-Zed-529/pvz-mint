@@ -32,15 +32,21 @@ func _run() -> void:
 	if errors: quit(1); return
 
 	await process_frame
-	var item_button: Button = _button(view.panel, "发放被动或道具")
+	var item_button: Button = _button(view.panel, "打开被动与道具")
 	_click(item_button.get_global_rect().get_center())
 	await process_frame
 	var browser = view.modal.get_node("DeveloperBrowser")
 	var expected: Array[Array] = []
-	for id: String in view.run.catalog.passives:
-		for rank: String in view.run.catalog.passives[id].rarities: expected.append([id, rank])
+	var catalog: MintCatalog = view.run.catalog
+	for id: String in catalog.passives:
+		# The default deck has shooters, but omits some plant-specific families.
+		var required: Array = catalog.passive_plants.get(id, [])
+		if not required.all(func(plant: String) -> bool: return plant in view.run.plant_loadout): continue
+		for rank: String in catalog.passives[id].rarities: expected.append([id, rank])
 	var rendered = browser.shown.map(func(tile) -> Array: return [tile.entry.id, tile.entry.rarity])
-	_expect(rendered == expected and expected.size() > 300, "blank search shows the full passive grid in definition order")
+	_expect(rendered == expected and expected.size() > 300, "blank search shows all loadout passives in definition order")
+	_expect(browser.shown.all(func(tile) -> bool: return tile.art.texture != null and tile.art.texture == tile.entry.art),
+		"all passive tiles show their assigned badges")
 	_expect(browser.shown[0].ribbon.visible and not browser.shown[1].ribbon.visible, "selection marker belongs only to the picked tile")
 	_expect(view.battle_view.suspended, "battle is suspended under product browser")
 	var count = browser.shown.size()
@@ -127,7 +133,9 @@ func _run() -> void:
 	await _capture(directory.path_join("developer-owned.png"))
 	_filter(browser, 0, "黄油时间")
 	await process_frame
-	_expect(browser.shown.size() == 4 and "定住僵尸" in browser.description.text
+	_expect(browser.shown.size() == 4 and browser.selected.entry.id == "butter_time"
+		and browser.description.text == catalog.description(catalog.passives.butter_time, "white")
+		and "普通僵尸定身3秒，Boss定身1秒" in browser.description.text
 		and browser.art.texture is AtlasTexture and browser.art.texture.atlas.resource_path.ends_with("corn_badges.png"),
 		"corn badge, definition ranks and full description")
 	await _capture(directory.path_join("developer-corn.png"))
@@ -154,12 +162,15 @@ func _run() -> void:
 	await process_frame
 
 	var seed: int = view.run.rng.state
-	_click(_button(view.panel, "放置僵尸").get_global_rect().get_center())
+	_click(_button(view.panel, "布置僵尸").get_global_rect().get_center())
 	await process_frame
 	browser = view.modal.get_node("DeveloperBrowser")
 	_expect(view.run.rng.state == seed, "opening preview does not consume the campaign RNG")
-	_expect(browser.shown.size() == 17 and browser.shown.all(func(tile) -> bool: return tile.entry.art != null),
-		"all old choices and the existing backup dancer have artwork")
+	var roster: Array = catalog.tuning.DEVELOPER_ZOMBIE_CHOICES.map(func(choice: Array) -> String: return choice[0])
+	roster.append("backup_dancer")
+	_expect(roster.size() >= 18 and "wild_dog" in roster and browser.shown.map(func(tile) -> String: return tile.entry.id) == roster
+		and browser.shown.all(func(tile) -> bool: return tile.entry.art != null and tile.art.texture == tile.entry.get("thumbnail", tile.entry.art)),
+		"every configured zombie plus the backup dancer has a matching preview in order")
 	_filter(browser, 1, "")
 	_expect(browser.shown.size() == 3, "ordinary group contains common, cone and bucket")
 	var normal: Button = browser.shown[0]
@@ -196,7 +207,7 @@ func _run() -> void:
 		_expect(not browser.boss_inset.visible and browser.art.get_rect() == browser.ZOMBIE_PORTRAIT and browser.art.position.y >= 102, "returning to ordinary entries restores the original layout")
 	_filter(browser, 0, "")
 	await process_frame
-	_click(browser.shown[2].get_global_rect().get_center())
+	_click(browser.shown[roster.find("buckethead")].get_global_rect().get_center())
 	_expect(browser.selected.entry.id == "buckethead" and "生命  800" in browser.description.text, "zombie detail matches the live level")
 	browser.quantity.value = 3
 	await _capture(directory.path_join("developer-zombies.png"))
@@ -204,7 +215,8 @@ func _run() -> void:
 	await process_frame
 	var view_battle = view.battle_view
 	view_battle.set_physics_process(false)
-	_click(view_battle.projection.point(Vector2(697, 361)))
+	var target: Vector2 = view.battle.lawn.cell_rect(Vector2i(6, 2)).get_center()
+	_click(view_battle.get_global_transform_with_canvas() * view_battle.projection.point(target))
 	var placed: Array[MintZombie] = view.battle.zombies
 	_expect(placed.size() == 3 and placed.all(func(z: MintZombie) -> bool: return z.id == "buckethead" and z.row == 2),
 		"three enemies of the selected kind are placed on the chosen row")
@@ -218,10 +230,10 @@ func _run() -> void:
 	tracked.x = 500
 	view_battle.art.update_views(0.016)
 	var walker = view_battle.art.peeks[tracked.get_instance_id()].rig
-	var resting: Vector2 = walker.street.boots[0].position
+	var resting: Vector2 = walker.to_local(walker.street.puppet.sole_world(0))
 	tracked.x -= 10
 	view_battle.art.update_views(0.016)
-	_expect(walker.street.boots[0].position != resting, "travel advances the planted stride")
+	_expect(walker.to_local(walker.street.puppet.sole_world(0)) != resting, "travel advances the planted stride")
 	tracked.attacking = true
 	tracked.last_bite = world.now
 	view_battle.art.update_views(0.016)
@@ -229,10 +241,13 @@ func _run() -> void:
 	tracked.attacking = false
 	var armored := placed[0]
 	var original_body := armored.bounds(world.lawn)
+	var puppet: MintWalkerPuppetRig = view_battle.art.peeks[armored.get_instance_id()].rig.street.puppet
+	_expect(puppet.bucket_front.is_visible_in_tree() and puppet.bucket_back.is_visible_in_tree(), "placed bucket has a fitted rim")
 	armored.life *= 0.2
 	view_battle.art.update_views(0.016)
 	var helmet = view_battle.art.peeks[armored.get_instance_id()].rig.gear
-	_expect(helmet.texture == null and armored.bounds(world.lawn) == original_body, "bucket breaks without changing collision")
+	_expect(helmet.texture == null and not puppet.bucket_front.is_visible_in_tree() and not puppet.bucket_back.is_visible_in_tree()
+		and armored.bounds(world.lawn) == original_body, "bucket breaks without changing collision")
 	armored.life = armored.max_life
 	for row in [1, 2, 3]:
 		placed[row - 1].row = row
@@ -244,6 +259,7 @@ func _run() -> void:
 	view.battle_view._demo()
 	await create_timer(0.18).timeout
 	await _capture(directory.path_join("battle-walkers.png"))
+	await preload("res://tests/scene_cleanup.gd").finish(self, view)
 	if errors == 0: print("PASS: 默认商品、稳定顺序、搜索/分类、双击领取、空/禁用状态、僵尸预览与三只连放、步态与掉装")
 	quit(1 if errors else 0)
 
@@ -253,8 +269,8 @@ func _filter(browser, group: int, query: String) -> void:
 	browser.search.text_changed.emit(query)
 
 func _button(box: Node, label: String) -> Button:
-	for child in box.get_children():
-		if child is Button and child.text == label: return child
+	for child: Button in box.find_children("*", "Button", true, false):
+		if child.text == label: return child
 	return null
 
 func _click(at: Vector2, double := false, kind: MouseButton = MOUSE_BUTTON_LEFT) -> void:

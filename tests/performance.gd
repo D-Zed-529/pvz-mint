@@ -147,8 +147,8 @@ func _run() -> void:
 	times.sort()
 	model_ms.sort()
 	sprites_ms.sort()
-	print("STRESS: %d plants, %d zombies, up to %d projectiles, viewport %s; frame median %.2f ms, p95 %.2f ms; model %.2f ms, sprites %.2f ms median" % [
-		world.plants.size(), world.zombies.size(), peak, str(root.get_texture().get_size()),
+	print("STRESS: %d plants, %d zombies, up to %d projectiles, window %s; frame median %.2f ms, p95 %.2f ms; model %.2f ms, sprites %.2f ms median" % [
+		world.plants.size(), world.zombies.size(), peak, str(root.size),
 		times[89], times[170], model_ms[89], sprites_ms[89]])
 	await preload("scene_cleanup.gd").finish(self, view)
 	quit()
