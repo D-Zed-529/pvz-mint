@@ -175,8 +175,12 @@ static func paint(sprite: Sprite2D, view: Dictionary, motion: Vector4, split: bo
 	material.set_shader_parameter("crown_pose", roll)
 	material.set_shader_parameter("crown_flex", flex)
 	if pea_element != 0: material.set_shader_parameter("clock_s", clock_ms * 0.001)
-	material.set_shader_parameter("forked", split)
-	material.set_shader_parameter("flash", flash)
+	if view.get("pea_forked") != split:
+		material.set_shader_parameter("forked", split)
+		view["pea_forked"] = split
+	if view.get("pea_flash") != flash:
+		material.set_shader_parameter("flash", flash)
+		view["pea_flash"] = flash
 	if view.get("pea_limb") != limb:
 		material.set_shader_parameter("stem_limb", limb)
 		view["pea_limb"] = limb

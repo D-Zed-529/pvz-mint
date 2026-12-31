@@ -47,6 +47,12 @@ func _check() -> void:
 			var rig: MintWalkerVisual = stage.art.peeks[actor.get_instance_id()].rig
 			var body := rig.street
 			var puppet := body.puppet
+			if frame == 0:
+				if not puppet or body.face_art != puppet.head_sp or body.boots != [puppet.shoe_back_sp, puppet.shoe_front_sp]:
+					return _fail("street parts disconnected from puppet")
+				for sprite in body.find_children("*","Sprite2D",true,false):
+					if sprite != body.leaf and not puppet.is_ancestor_of(sprite):
+						return _fail("duplicate body sprites on a puppet")
 			var jaw := _jaw_pose(rig)
 			if jaw < 0:
 				return _fail("row %d did not draw its expected head/crown cel at %.1f ms" % [row, world.now])
@@ -97,12 +103,29 @@ func _check() -> void:
 	if bites != [1, 2, 1, 0, 0] or starts.size() != 2 or food[1].health != walkers[1].bite * 2.0:
 		return _fail("unexpected damage or interruption %s / %s" % [bites, starts])
 	if not _armor_cycle(world, stage, [walkers[0], walkers[1]]): return
+	if not _fallback(world.run): return _fail("fallback worker missing body or hand tool")
 	print("PASS: live hand, matching open/closed cel, helmet socket and shedding, consecutive bites, two shovel interruptions and replant")
 	await preload("res://tests/scene_cleanup.gd").finish(self, stage)
 	quit()
 
-# Return the visible pose rather than trusting the timing flag or the hidden
-# legacy jaw. A texture swap to the wrong armor column/row must still fail.
+# Exercise the alternate renderer without adding an unsupported actor to battle.
+func _fallback(run: MintRun) -> bool:
+	var actor := MintZombie.new("worker_newspaper", 1, run)
+	var walker := MintWalkerVisual.new()
+	root.add_child(walker)
+	walker.set_outfit(actor)
+	walker.animate(actor, 0.0, 100.0, false, null)
+	var body := walker.street
+	var valid := body.puppet == null and body.boots.size() == 2 and body.hands.size() == 2 \
+			and body.face_art.is_visible_in_tree() and walker.hand_item.get_parent() == body.hands[1]
+	if valid:
+		body.begin_fall()
+		body.fall(120.0)
+		valid = walker.hand_item.get_parent() == body
+	walker.queue_free()
+	return valid
+
+# Inspect the visible head and fitted armor as well as the animation clock.
 func _jaw_pose(rig: MintWalkerVisual) -> int:
 	var body := rig.street
 	var puppet := body.puppet

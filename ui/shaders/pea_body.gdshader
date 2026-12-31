@@ -38,17 +38,20 @@ void fragment() {
 	vec2 place = ((UV - tile.xy) / tile.zw - 0.5) * STEM_PAD + 0.5;
 	vec2 source = stem_source(place);
 	if (any(notEqual(disc_turn,vec4(0.0)))) { source = disc_source(source); }
-	vec2 inside = step(vec2(0.0), source) * step(source, vec2(1.0));
-	vec4 paint = texture(TEXTURE, tile.xy + clamp(source, vec2(0.0), vec2(1.0)) * tile.zw);
+	// Padding lets a moving limb leave the bind rectangle. Once mapped
+	// back, both the paint and elemental trim are empty beyond the crop.
+	if (any(lessThan(source, vec2(0.0))) || any(greaterThan(source, vec2(1.0)))) { discard; }
+	vec4 paint = texture(TEXTURE, tile.xy + source * tile.zw);
+	if (paint.a == 0.0 && pea_element == 0) { discard; }
 	vec3 pigment = leaf_grade > 0.0 ? lower_leaf_pigment(paint.rgb, source, leaf_grade) : paint.rgb;
 	pigment = plant_hardware_pigment(pigment, source, painted_details);
 	pigment = pea_element_pigment_at(pigment, pea_element, source);
 	if (melon) { pigment = seed_pigment(pigment); }
-	float opacity = paint.a * inside.x * inside.y;
-	vec4 body = vec4(pigment, opacity);
-	vec4 trim = pea_element_trim(source, pea_element, clock_s, opacity);
-	// Use the same occlusion as the seed portrait, even while the stem bends.
-	vec4 rendered = pea_element == 3 ? pea_composite(trim, body) : pea_composite(body, trim);
+	vec4 rendered = vec4(pigment, paint.a);
+	if (pea_element != 0) {
+		vec4 trim = pea_element_trim(source, pea_element, clock_s, paint.a);
+		rendered = pea_element == 3 ? pea_composite(trim, rendered) : pea_composite(rendered, trim);
+	}
 	COLOR = vec4(mix(rendered.rgb * ink.rgb, vec3(1.0), flash), rendered.a * ink.a);
 	COLOR.rgb = mix(COLOR.rgb, vec3(dot(COLOR.rgb, vec3(0.299, 0.587, 0.114))), immortal_gray);
 }

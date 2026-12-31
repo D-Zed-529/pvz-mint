@@ -132,7 +132,7 @@ func pose(rig, p: Dictionary) -> void:
 			stance[support] = rig.legs[support].ankle.x
 			stance[1-support] = -55.0 if stance[support] > 0.0 else 55.0
 		for i in 2:
-			var leg: Dictionary = rig.legs[i]
+			var leg = rig.legs[i]
 			leg.ankle = Vector2(leg.ankle).lerp(Vector2(stance[i],-leg.depth),hold)
 			leg.roll = lerpf(leg.roll,leg.level,hold)
 			rig._place_leg(i)

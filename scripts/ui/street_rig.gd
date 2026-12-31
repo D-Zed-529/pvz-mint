@@ -15,7 +15,6 @@ var ordinary: OrdinaryCels
 var family: Painted
 var puppet: PuppetRig
 var torso: Sprite2D
-const SLIM_TORSO := 0.91
 const SLIM_LIMBS := 0.92
 # Kept at default 1:1 for the original ordinary/street341 cels; painted walker masters stay on disk for later polish.
 const BODY_PROPORTION := Vector2.ONE
@@ -23,7 +22,10 @@ var visual_crown := ""
 var mouth_closed := false
 var suspended := 0.0
 var sway := 0.0
-const PARTS := preload("res://assets/combat/street_parts.png")
+static var PARTS: Texture2D:
+	get:
+		if PARTS == null: PARTS = load("res://assets/combat/street_parts.png")
+		return PARTS
 const FOOD := preload("res://assets/combat/walker_hand_bite.png")
 
 const MOUTH_OPEN := Rect2(34, 0, 392, 327)
@@ -32,7 +34,7 @@ const FINGERS := Vector2(-249, -18)
 const Meal := preload("res://scripts/ui/street_meal.gd")
 var meal := Meal.new()
 var spine := Node2D.new()
-var head := Node2D.new()
+var head: Node2D
 var face_art: Sprite2D
 var jaw: Sprite2D
 var neck: Sprite2D
@@ -107,6 +109,15 @@ func _piece(parent: Node2D, crop: Rect2, pivot: Vector2, size: float) -> Sprite2
 	return part
 
 func _ready() -> void:
+	add_child(spine)
+	leaf.texture = FOOD
+	leaf.region_enabled = true
+	leaf.region_rect = Rect2(776, 269, 43, 25)
+	add_child(leaf)
+
+# Only workers outside the puppet family need the original joint sprites.
+# Build them after the actor is known, before its first pose or tool bind.
+func _build_fallback() -> void:
 	for i in 2:
 		var leg := _piece(self, Rect2(39, 832, 340, 412), Vector2(278, 916), 1.0)
 		var shin := _piece(leg, Rect2(463, 838, 280, 391), Vector2(552, 919), 1.0)
@@ -115,18 +126,33 @@ func _ready() -> void:
 		thighs.append(leg)
 		shins.append(shin)
 		boots.append(shoe)
-	add_child(spine)
+	move_child(spine,-1)
 	_arm(true)
 	torso = _piece(spine, Rect2(853, 25, 391, 397), Vector2(1074, 372), 0.94)
+	head = Node2D.new()
 	spine.add_child(head)
 	neck = _piece(head, Rect2(226, 327, 95, 86), Vector2(268, 370), 1.0)
 	jaw = _piece(head, Rect2(114, 327, 112, 89), Vector2(220, 327), 1.0)
 	face_art = _piece(head, MOUTH_OPEN, Vector2(268, 370), 1.0)
 	_arm(false)
-	leaf.texture = FOOD
-	leaf.region_enabled = true
-	leaf.region_rect = Rect2(776, 269, 43, 25)
-	add_child(leaf)
+	move_child(leaf,-1)
+
+# Keep the existing inspection and portrait APIs tied to the live artwork.
+# The puppet owns these nodes, so only it may pose or dress them.
+func _bind_puppet_parts() -> void:
+	head = puppet.head_bone
+	torso = puppet.torso_sp
+	face_art = puppet.head_sp
+	thighs = [puppet.thigh_back_sp, puppet.thigh_front_sp]
+	shins = [puppet.shin_back_sp, puppet.shin_front_sp]
+	boots = [puppet.shoe_back_sp, puppet.shoe_front_sp]
+	upper = [puppet.uarm_far_sp, puppet.uarm_near_sp]
+	sleeves = [puppet.farm_far_sp, puppet.farm_near_sp]
+	hands = [puppet.hand_far_sp, puppet.hand_near_sp]
+	for limbs in [thighs, shins, boots, upper, sleeves, hands]:
+		pieces.append_array(limbs)
+	pieces.append(torso)
+	pieces.append(face_art)
 
 func _arm(far: bool) -> void:
 	var arm := _piece(spine, Rect2(122, 426, 206, 401), Vector2(225, 522), 1.0)
@@ -272,36 +298,17 @@ func pose(z: MintZombie, now: float, height: float, travel: float, hit: float, f
 		gait.start(z)
 		clean_body = Profiles.BODIES.has(z.id)
 		if clean_body:
-			# Slim the drawing, not the profile: grip and planting sockets stay anchored.
-			torso.scale.x *= SLIM_TORSO
 			visual_crown = Profiles.helmet_key(z)
-			# Keep the short collar lip in front of the neck seam in every pose.
-			spine.move_child(head, 1)
-			for part: Sprite2D in pieces:
-				part.texture = Finish.body()
-				part.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-			# Leave the knee as a joint, not a second cut-out. Tuck the ankle
-			# under the hem rather than drawing its square end over the fabric.
-			for i in 2:
-				thighs[i].texture = Finish.DENIM
-				shins[i].texture = null
-				shins[i].show_behind_parent = true
-			jaw.hide()
-			neck.hide()
-			Finish.paint(face_art, visual_crown, mouth_closed)
-		if clean_body:
-			# All ordinary and worker variants share the hand-painted skeleton.
 			spine.hide()
-			for leg in thighs: leg.hide()
 			puppet = PuppetRig.new()
 			puppet.set_variant(visual_crown, z.worker)
 			add_child(puppet)
+			_bind_puppet_parts()
 			# Draw the morsel on top of the eating palm, including a mirrored helper.
 			leaf.z_index = 8 if z.worker else 9
 			move_child(leaf, -1)
-		if z.id == "normal":
-			bare_hand_width = float(Profiles.BARE_FINISH.relaxed_hand)
-			for part in [face_art, jaw, neck]: part.modulate = Profiles.BARE_FINISH.skin
+		else:
+			_build_fallback()
 	if clean_body and not first:
 		var next_crown := Profiles.helmet_key(z)
 		if next_crown != visual_crown:
@@ -316,7 +323,7 @@ func pose(z: MintZombie, now: float, height: float, travel: float, hit: float, f
 	last_time = now
 	scale = BODY_PROPORTION * (height / 1000.0)
 	if now < z.freeze_until and not first:
-		_mount(hat, height, spine.transform * head.transform)
+		_mount(hat, height, Transform2D.IDENTITY if puppet != null else spine.transform * head.transform)
 		return
 
 	suspended = smoothstep(0.0, AIR.fade, falling) if falling > 0.0 else 0.0
@@ -332,15 +339,15 @@ func pose(z: MintZombie, now: float, height: float, travel: float, hit: float, f
 	var arm_weight := meal.reach
 	var carry := meal.lift
 	leaf.visible = meal.morsel > 0.0
-	leaf.modulate = Color(1.0, 0.60, 0.44) if target.y > -25.0 else Color.WHITE
-	leaf.rotation = -0.35 + 0.5 * carry
-	leaf.scale = Vector2.ONE * 1.7 * meal.morsel
+	if leaf.visible:
+		leaf.modulate = Color(1.0, 0.60, 0.44) if target.y > -25.0 else Color.WHITE
+		leaf.rotation = -0.35 + 0.5 * carry
+		leaf.scale = Vector2.ONE * 1.7 * meal.morsel
 	if puppet != null:
-		# The old body is hidden. Resolve the four IK chains only once and
-		# use those same bones for the morsel and the loose helmet.
+		# Use the solved chains for both the morsel and the loose helmet.
 		var feeding := finishing or (z.attacking and z.blocked != null and z.blocked.health > 0.0)
 		puppet.update_pose(gait, meal, hit, suspended, sway, lower_tool, feeding, dt)
-		leaf.position = puppet.morsel_rig_pos()
+		if leaf.visible: leaf.position = puppet.morsel_rig_pos()
 		_mount(hat, height, Transform2D.IDENTITY)
 		return
 	var chew := meal.chew

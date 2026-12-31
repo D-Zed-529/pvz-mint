@@ -59,6 +59,7 @@ const SKIN := {
 	"cherry_bomb":Color("#be2820"),"jalapeno":Color("#d63017"),"jalapeno_calm":Color("#2c96d9")
 }
 const ELEMENT := {"ice":Color("#428ac1"),"fire":Color("#c24c23"),"alloy":Color("#8b968e")}
+const LEAF := Color("#759627")
 
 static func tint(key: String, plant_id: String, element: String) -> Color:
-	return ELEMENT.get(element, SKIN.get(key,SKIN.get(plant_id,Color("#759627"))))
+	return ELEMENT.get(element, SKIN.get(key,SKIN.get(plant_id,LEAF)))

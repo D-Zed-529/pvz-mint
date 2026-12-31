@@ -88,6 +88,8 @@ func _run() -> void:
 	world.advance(0.01)
 	read(235)
 	check(actor(pea).mood == "kill" and actor(mouth).mood == "cheer","owner and available adjacent ally")
+	check(actor(pea).expression.eyes[0].visible and actor(pea).expression.brows[0].visible,
+		"kill wink and sparkle remain attached")
 	check(actor(flower).mood == "","recently startled ally stays out of the cheer")
 	var salute: float = actor(pea).mood_at
 	world.projectile_victory.emit(pea,walker)
@@ -121,6 +123,24 @@ func _run() -> void:
 			var face = actor(pea).get(slots[i])
 			check((face != null and face.visible) == (i < count),"head count "+key)
 		check(head == actor(pea).expression,"surviving head rebound")
+	# A plain volley uses the painted eyes, except for an independent
+	# blink. A real hit must wake every lid, including the rear pair.
+	pea.art = "peashooter_threepeater_gatling_split"
+	read(1200)
+	pea.last_shot = world.now
+	read(45)
+	var faces := [head,actor(pea).secondary,actor(pea).third_face,actor(pea).fourth_face]
+	check(head.recoil > 0.99 and faces[3].recoil == 0.0,"separate front and rear clocks")
+	for face in faces:
+		check(not face.brows[0].visible and not face.brows[1].visible,"no empty brow during recoil")
+		check(face.eyes[0].visible == (face.blink >= 0.035),"only draw blinking lids during recoil")
+	pea.damage(1.0,world.now,run)
+	read(45)
+	for face in faces:
+		check(face.eyes[0].visible and face.eyes[1].visible,"hit restored each pair of lids")
+	read(395)
+	for face in faces:
+		check(face.eyes[1].visible == (face.blink >= 0.035),"no stuck lid after recovery")
 	pea.art = "peashooter"
 	read(90)
 	check(not actor(pea).secondary.visible,"old rear face still visible")

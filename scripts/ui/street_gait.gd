@@ -25,8 +25,9 @@ func start(actor: MintZombie) -> void:
 # then extends into a soft landing. The loaded half stays exactly linear.
 static func flight(t: float) -> Vector3:
 	var pass_at := t * t * (3.0 - 2.0*t)
-	var flex := sin(PI * (t + 0.13 * sin(PI*t)))
-	return Vector3(pass_at - 0.055 * sin(TAU*t) * sin(PI*t),
+	var swing_height := sin(PI*t)
+	var flex := sin(PI * (t + 0.13 * swing_height))
+	return Vector3(pass_at - 0.055 * sin(TAU*t) * swing_height,
 		flex * (0.62 + 0.38 * flex), flex * (0.45 + 0.85 * cos(PI*t)))
 
 static func pace(previous: float, dt: float, per_ms: float) -> float:
@@ -49,14 +50,14 @@ func advance(dt: float, travel: float, stance: float) -> float:
 
 func sole(index: int, _braking: float) -> Vector3:
 	var cycle := fposmod(stride+0.5*index,1.0)
-	var lift := maxf(0.0,cycle*2.0-1.0)
-	var air := flight(lift)
-	var x := lerpf(-HALF_STEP,HALF_STEP,cycle*2.0) if cycle<0.5 else lerpf(HALF_STEP,-HALF_STEP,air.x)
+	if cycle < 0.5:
+		return Vector3(36.0 + lerpf(-HALF_STEP,HALF_STEP,cycle*2.0),0.0,0.0)
+	var air := flight(cycle*2.0-1.0)
+	var x := lerpf(HALF_STEP,-HALF_STEP,air.x)
 	var arc := air.y
 	var at := Vector2(36.0+x,-float(style.lift)*arc*(0.87 + 0.65*run))
 	# Never slide the loaded sole into a preset wide stance. Lower only the
 	# swinging shoe, then depart from this exact phase when the lane reopens.
-	if cycle >= 0.5:
-		at.y *= 1.0 - contact
-		at.x = lerpf(at.x, -42.0 if index==front else 114.0, contact * arc * arc)
+	at.y *= 1.0 - contact
+	at.x = lerpf(at.x, -42.0 if index==front else 114.0, contact * arc * arc)
 	return Vector3(at.x,at.y,(0.14 + 0.08*run)*air.z*(1.0-contact))

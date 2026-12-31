@@ -4,6 +4,8 @@ class_name MintWalkerPuppetRig
 ## normal, conehead (intact/damaged), buckethead (intact/damaged), and 3 miner helpers.
 ## Units: 1000 per standing height (origin at turf between boots), matching StreetRig.
 
+const Gait := preload("res://scripts/ui/street_gait.gd")
+const Meal := preload("res://scripts/ui/street_meal.gd")
 const SkinKit := preload("res://scripts/ui/painted_skin.gd")
 const BASE := "res://assets/combat/walker_puppet/"
 const TEX_HEAD_WALK := preload("res://assets/combat/walker_puppet/head_walk.png")
@@ -88,17 +90,17 @@ var rig_root := Skeleton2D.new()
 # Back leg (full denim pants)
 var leg_back := _joint("FarHip", HIP_REST + HIP_BACK_REL, THIGH_BACK_LEN, THIGH_BACK_REST_ANG)
 var thigh_back_sp: Sprite2D
-var knee_back := _joint("FarKnee", Vector2.from_angle(THIGH_BACK_REST_ANG) * THIGH_BACK_LEN, SHIN_BACK_LEN, SHIN_BACK_REST_ANG)
+var knee_back := _joint("FarKnee", _offset(THIGH_BACK_REST_ANG, THIGH_BACK_LEN), SHIN_BACK_LEN, SHIN_BACK_REST_ANG)
 var shin_back_sp: Sprite2D
-var ankle_back := _joint("FarAnkle", Vector2.from_angle(SHIN_BACK_REST_ANG) * SHIN_BACK_LEN, 61.0, PI / 2.0)
+var ankle_back := _joint("FarAnkle", _offset(SHIN_BACK_REST_ANG, SHIN_BACK_LEN), 61.0, PI / 2.0)
 var shoe_back_sp: Sprite2D
 
 # Front leg (torn denim shorts + exposed green knee/shin + bunched cuff)
 var leg_front := _joint("NearHip", HIP_REST + HIP_FRONT_REL, THIGH_FRONT_LEN, THIGH_FRONT_REST_ANG)
 var thigh_front_sp: Sprite2D
-var knee_front := _joint("NearKnee", Vector2.from_angle(THIGH_FRONT_REST_ANG) * THIGH_FRONT_LEN, SHIN_FRONT_LEN, SHIN_FRONT_REST_ANG)
+var knee_front := _joint("NearKnee", _offset(THIGH_FRONT_REST_ANG, THIGH_FRONT_LEN), SHIN_FRONT_LEN, SHIN_FRONT_REST_ANG)
 var shin_front_sp: Sprite2D
-var ankle_front := _joint("NearAnkle", Vector2.from_angle(SHIN_FRONT_REST_ANG) * SHIN_FRONT_LEN, 85.0, PI / 2.0)
+var ankle_front := _joint("NearAnkle", _offset(SHIN_FRONT_REST_ANG, SHIN_FRONT_LEN), 85.0, PI / 2.0)
 var shoe_front_sp: Sprite2D
 
 # Spine & Torso
@@ -113,17 +115,17 @@ var hat_sp: Sprite2D
 # Far arm (behind torso)
 var arm_far := _joint("FarShoulder", HIP_REST + SH_FAR_REL, UARM_FAR_LEN, UARM_FAR_REST_ANG)
 var uarm_far_sp: Sprite2D
-var elbow_far := _joint("FarElbow", Vector2.from_angle(UARM_FAR_REST_ANG) * UARM_FAR_LEN, FARM_FAR_LEN, FARM_FAR_REST_ANG)
+var elbow_far := _joint("FarElbow", _offset(UARM_FAR_REST_ANG, UARM_FAR_LEN), FARM_FAR_LEN, FARM_FAR_REST_ANG)
 var farm_far_sp: Sprite2D
-var wrist_far := _joint("FarWrist", Vector2.from_angle(FARM_FAR_REST_ANG) * FARM_FAR_LEN, 66.0, HAND_WALK_FAR_ANG)
+var wrist_far := _joint("FarWrist", _offset(FARM_FAR_REST_ANG, FARM_FAR_LEN), 66.0, HAND_WALK_FAR_ANG)
 var hand_far_sp: Sprite2D
 
 # Near arm (in front of torso) + optional sandwiched Miner Pickaxe
 var arm_near := _joint("NearShoulder", HIP_REST + SH_NEAR_REL, UARM_NEAR_LEN, UARM_NEAR_REST_ANG)
 var uarm_near_sp: Sprite2D
-var elbow_near := _joint("NearElbow", Vector2.from_angle(UARM_NEAR_REST_ANG) * UARM_NEAR_LEN, FARM_NEAR_LEN, FARM_NEAR_REST_ANG)
+var elbow_near := _joint("NearElbow", _offset(UARM_NEAR_REST_ANG, UARM_NEAR_LEN), FARM_NEAR_LEN, FARM_NEAR_REST_ANG)
 var farm_near_sp: Sprite2D
-var wrist_near := _joint("NearWrist", Vector2.from_angle(FARM_NEAR_REST_ANG) * FARM_NEAR_LEN, 70.0, HAND_WALK_NEAR_ANG)
+var wrist_near := _joint("NearWrist", _offset(FARM_NEAR_REST_ANG, FARM_NEAR_LEN), 70.0, HAND_WALK_NEAR_ANG)
 var hand_near_sp: Sprite2D
 var pick_sp := Sprite2D.new()
 var hand_grip_front_sp: Sprite2D
@@ -162,6 +164,9 @@ static func hat_texture(key: String) -> Texture2D:
 
 # Limbs are separate IK chains. The posed spine supplies their four sockets
 # in skeleton space so that neck sway never moves a planted shoe.
+static func _offset(angle: float, length: float) -> Vector2:
+	return Vector2(cos(angle), sin(angle)) * length
+
 static func _joint(label: String, origin: Vector2, length: float, angle: float) -> Bone2D:
 	var joint := Bone2D.new()
 	joint.name = label
@@ -343,6 +348,8 @@ func morsel_rig_pos() -> Vector2:
 func sole_world(side: int) -> Vector2:
 	return ankle_back.to_global(SOLE_BACK) if side == 0 else ankle_front.to_global(SOLE_FRONT)
 
+# Knee, ankle, elbow and wrist offsets stay at their bind positions through
+# travel, bites and falls. Only the first joint in each chain translates.
 func _pose_leg(hip_node: Node2D, knee_node: Node2D, ankle_node: Node2D,
 		hip_pos: Vector2, ankle_pos: Vector2, shoe_rot: float,
 		l1: float, r1: float, l2: float, r2: float) -> void:
@@ -351,9 +358,7 @@ func _pose_leg(hip_node: Node2D, knee_node: Node2D, ankle_node: Node2D,
 	var a2 := (ankle_pos - knee_pos).angle()
 	hip_node.position = hip_pos
 	hip_node.rotation = a1 - r1
-	knee_node.position = Vector2(cos(r1), sin(r1)) * l1
 	knee_node.rotation = (a2 - r2) - (a1 - r1)
-	ankle_node.position = Vector2(cos(r2), sin(r2)) * l2
 	ankle_node.rotation = shoe_rot - (a2 - r2)
 
 func _pose_arm(arm_node: Node2D, elbow_node: Node2D, wrist_node: Node2D,
@@ -364,9 +369,7 @@ func _pose_arm(arm_node: Node2D, elbow_node: Node2D, wrist_node: Node2D,
 	var a2 := (wr_pos - el_pos).angle()
 	arm_node.position = sh_pos
 	arm_node.rotation = a1 - r1
-	elbow_node.position = Vector2(cos(r1), sin(r1)) * l1
 	elbow_node.rotation = (a2 - r2) - (a1 - r1)
-	wrist_node.position = Vector2(cos(r2), sin(r2)) * l2
 	wrist_node.rotation = (hand_world_rot - hand_rest_ang) - (a2 - r2)
 
 func _set_hand_near_mode(eating_palm: bool, worker_grip: bool) -> void:
@@ -417,7 +420,7 @@ static func _hip_floor(hip: Vector2, ankle: Vector2, reach: float) -> float:
 	var dx := hip.x - ankle.x
 	return ankle.y - sqrt(maxf(0.0, reach * reach - dx * dx)) - hip.y
 
-func update_pose(gait, meal, hit: float, suspended: float, sway: float, lower_tool: float, biting: bool, dt: float) -> void:
+func update_pose(gait: Gait, meal: Meal, hit: float, suspended: float, sway: float, lower_tool: float, biting: bool, dt: float) -> void:
 	if fall_started: return
 	var g_stride: float = gait.stride
 	var g_contact: float = gait.contact
@@ -463,7 +466,6 @@ func update_pose(gait, meal, hit: float, suspended: float, sway: float, lower_to
 	var hip_front_pos := hip_pos + front_socket
 
 	# 2. Head nod & chewing squash/tilt
-	head_bone.position = NECK_REL
 	var head_rot: float = -torso_rot * 0.55 - 0.10 * lean + 0.08 * hit + 0.095 * chew - 0.065 * clench * reach
 	head_rot += sin(TAU * g_stride - 0.8) * 0.035 * (1.0 - g_contact)
 	head_bone.rotation = head_rot
@@ -481,7 +483,6 @@ func update_pose(gait, meal, hit: float, suspended: float, sway: float, lower_to
 	# 4. Arms & Hands (Smooth hanging walk -> Continuous arm raise -> Palm-facing-camera eating!)
 	var sh_near_pos := spine.transform * SH_NEAR_REL
 	var sh_far_pos := spine.transform * SH_FAR_REL
-	var mouth_master := (spine.transform * head_bone.transform) * LIP
 
 	# Rest hanging wrist positions with lazy opposite-phase zombie swing
 	var arm_sw: float = g_swing * 0.52 * (1.0 - reach)
@@ -494,8 +495,11 @@ func update_pose(gait, meal, hit: float, suspended: float, sway: float, lower_to
 
 	# The pick occupies a worker's near hand. Its free hand needs the full
 	# trip to the mouth, while the ordinary walker's far hand only steadies the bite.
-	var pickup: Vector2 = (meal.pickup / RIG_SCALE).clamp(Vector2(-290, -430), Vector2(-145, -210))
-	var bite := mouth_master + Vector2(-9.0, 5.0)
+	var pickup: Vector2
+	var bite: Vector2
+	if reach > 0.0:
+		pickup = (meal.pickup / RIG_SCALE).clamp(Vector2(-290, -430), Vector2(-145, -210))
+		bite = (spine.transform * head_bone.transform) * LIP + Vector2(-9.0, 5.0)
 	var far_lift := lift if is_worker else clampf(lift * 0.66 + 0.08 * pluck, 0.0, 1.0)
 	var far_is_eat := reach > 0.32
 	_set_hand_far_mode(far_is_eat)
@@ -504,9 +508,11 @@ func update_pose(gait, meal, hit: float, suspended: float, sway: float, lower_to
 	var far_angle := lerpf(HAND_WALK_FAR_ANG + arm_sw * 0.005,
 			3.05 + (1.0 if is_worker else 0.55) * far_lift, reach)
 	var far_rest := HAND_EAT_GRAB_ANG if far_is_eat else HAND_WALK_FAR_ANG
-	var far_grip := pickup.lerp(bite, far_lift) + Vector2(-28, -8) * sin(far_lift * PI)
-	var far_target := far_grip - GRAB.rotated(far_angle - HAND_EAT_GRAB_ANG)
-	var wr_far := idle_wrist_far.lerp(far_target, reach)
+	var wr_far := idle_wrist_far
+	if reach > 0.0:
+		var far_grip := pickup.lerp(bite, far_lift) + Vector2(-28, -8) * sin(far_lift * PI)
+		var far_target := far_grip - GRAB.rotated(far_angle - HAND_EAT_GRAB_ANG)
+		wr_far = idle_wrist_far.lerp(far_target, reach)
 	_pose_arm(arm_far, elbow_far, wrist_far, sh_far_pos, wr_far, far_angle,
 		UARM_FAR_LEN, UARM_FAR_REST_ANG, FARM_FAR_LEN, FARM_FAR_REST_ANG, far_rest)
 
@@ -529,9 +535,11 @@ func update_pose(gait, meal, hit: float, suspended: float, sway: float, lower_to
 				lerpf(-2.95, -2.28, lift) + 0.10 * chew, hand_turn)
 		# Follow the palm, not the wrist, on an arc with a little clearance
 		# at the lips. The rotation affects the grip before the IK solve.
-		var grasp := pickup.lerp(bite, lift) + Vector2(-31, -15) * sin(lift * PI)
-		var target := grasp - PALM.rotated(near_angle - HAND_EAT_PALM_ANG)
-		var wr_near := idle_wrist_near.lerp(target, reach)
+		var wr_near := idle_wrist_near
+		if reach > 0.0:
+			var grasp := pickup.lerp(bite, lift) + Vector2(-31, -15) * sin(lift * PI)
+			var target := grasp - PALM.rotated(near_angle - HAND_EAT_PALM_ANG)
+			wr_near = idle_wrist_near.lerp(target, reach)
 		_pose_arm(arm_near, elbow_near, wrist_near, sh_near_pos, wr_near, near_angle,
 			UARM_NEAR_LEN, UARM_NEAR_REST_ANG, FARM_NEAR_LEN, FARM_NEAR_REST_ANG, near_rest)
 

@@ -125,7 +125,10 @@ func _flutter(age: float) -> float:
 func pose_leaves(p: MintPlant, view: Dictionary, now: float, amount := 1.0) -> void:
 	if not LEAF_BIND.has(p.id): return
 	var binding: Vector4 = LEAF_BIND.get(p.art, LEAF_BIND[p.id])
-	if binding != leaf_bind: _bind_leaves(binding)
+	var paint: ShaderMaterial = view.pea_body
+	if binding != leaf_bind:
+		_bind_leaves(binding)
+		paint.set_shader_parameter("leaf_bind", leaf_bind)
 	var phase := MintPeaMotion.phase_at(p, MintPeaMotion.profile(p), now - 105.0)
 	var shot := now - maxf(p.last_shot,p.last_rear)
 	var struck := now - float(view.get("body_struck", -INF))
@@ -147,8 +150,6 @@ func pose_leaves(p: MintPlant, view: Dictionary, now: float, amount := 1.0) -> v
 	var l := leaf_left.transform.x
 	var r := leaf_right.transform.x
 	leaf_axes = Vector4(l.x - 1.0, l.y, r.x - 1.0, r.y)
-	var paint: ShaderMaterial = view.pea_body
-	paint.set_shader_parameter("leaf_bind", leaf_bind)
 	paint.set_shader_parameter("leaf_axes", leaf_axes)
 	var rim: Sprite2D = view.get("mint_rim")
 	if rim and rim.visible:

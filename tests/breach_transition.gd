@@ -50,6 +50,7 @@ func _test() -> void:
 		var end := arrival.size()-1
 		if arrival[end-1]-arrival[end]>5.0 or arrival[end-2]-arrival[end-1]>8.0 or arrival[end-3]-arrival[end-2]>10.0:
 			return _stop("last stride still snaps in the approach tween")
+	await preload("res://tests/scene_cleanup.gd").finish(self, stage)
 	print("PASS: 360 continuous shared-rig poses, same sill masks, four original threshold beats and real frozen-battle loss")
 	quit()
 
@@ -74,12 +75,12 @@ func _manual_door(run: MintRun) -> bool:
 		else:
 			scene._enter((i-200)/159.0)
 			stamps[actor.threshold_pose]=true
-		if actor.figure.visible or actor.porch_street.street!=live or not live.clean_body or live.face_art.texture!=live.Finish.INK:
+		if actor.figure.visible or actor.porch_street.street!=live or not live.clean_body or live.puppet == null or live.face_art.texture!=live.puppet.TEX_HEAD_WALK:
 			_stop("the normal intruder switched to an older image");return false
 		if actor.handheld!=null or walker.hand_item.visible or walker.hand_item.texture!=null:
 			_stop("the plain zombie picked up a miner's tool");return false
-		var sole_a:=actor.to_local(live.boots[0].global_position)
-		var sole_b:=actor.to_local(live.boots[1].global_position)
+		var sole_a:=actor.to_local(live.puppet.sole_world(0))
+		var sole_b:=actor.to_local(live.puppet.sole_world(1))
 		var shoe:=sole_a if sole_a.y>=sole_b.y else sole_b
 		var foot_error:= maxf(absf(shoe.y),absf(shoe.x-actor.contact.position.x))
 		max_foot_error=maxf(max_foot_error,foot_error)
@@ -89,7 +90,7 @@ func _manual_door(run: MintRun) -> bool:
 		if i>0: max_crown_step=maxf(max_crown_step,crown.distance_to(last_crown))
 		last_crown=crown
 		if scene.foreground.visible:
-			var point:=scene.shot.to_local(live.boots[0].global_position)
+			var point:=scene.shot.to_local(live.puppet.sole_world(0))
 			for p: Polygon2D in scene.foreground.get_children():
 				if p.texture!=MintBreachView.PORCH or p.uv.size()!=p.polygon.size():
 					_stop("door crop changed");return false

@@ -149,18 +149,19 @@ func animate(actor: MintZombie, now: float, height: float, freeze: bool, flash: 
 			move_child(street, 0)
 		street.show()
 		figure.hide()
-		hand_item.visible = tool_pose
 		gear.visible = not active_gear.is_empty() and not pedestrian
 		street.pose(actor, now, height, travel * stretch, hit, finishing_bite, gear, target, tool_blend, pre_bite, falling)
 		if tool_pose:
 			street.fit_worker_tool(hand_item)
-			if street.family != null or street.puppet != null: hand_item.hide()
+		hand_item.visible = tool_pose and street.family == null and street.puppet == null
 		pose_index = 3 if biting else floori(street.stride * 4.0) % 4
 		modulate = Color("#b2cdef") if freeze else Color.WHITE
 		if street.material != flash:
 			street.material = flash
-			for part in street.pieces: part.material = flash
-			if street.puppet != null: street.puppet.material = flash
+			if street.puppet != null:
+				street.puppet.material = flash
+			else:
+				for part in street.pieces: part.material = flash
 		hand_item.material = flash
 		gear.material = _impact_light(street.crown.glint, hit) if gear.visible and hit > 0.0 else null
 		return

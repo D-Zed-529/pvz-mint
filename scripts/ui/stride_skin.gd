@@ -18,13 +18,41 @@ var key: String
 var joints: Array[Bone2D]
 var pieces: Array[Polygon2D]
 var pattern: Dictionary
-var legs: Array[Dictionary]
+var legs: Array[Leg]
 var support := -1
 var run := 0.0
 var phase := 0.0
 var half_step := 0.0
 var forward := -1.0
 var fit := 1.0
+
+# Bind once in rig space, including the tiny rounding differences introduced
+# by parenting the joints. The hammer may retarget the same ankles mid-step.
+class Leg:
+	var length: float
+	var depth: float
+	var level: float
+	var max_reach_squared: float
+	var hip: Vector2
+	var upper: Vector2
+	var lower: Vector2
+	var upper_length: float
+	var lower_length: float
+	var ankle: Vector2
+	var roll: float
+
+	func _init(span: float, thickness: float, angle: float) -> void:
+		length = span
+		depth = thickness
+		level = angle
+		max_reach_squared = pow(span*0.99,2)
+
+	func bind(thigh: Bone2D, shin: Bone2D, shoe: Bone2D) -> void:
+		hip = thigh.rest.origin
+		upper = shin.rest.origin
+		lower = shoe.rest.origin
+		upper_length = upper.length()
+		lower_length = lower.length()
 
 func release() -> void:
 	if visible:
@@ -58,7 +86,7 @@ func bind(sprite: Sprite2D, costume: String, span: float) -> void:
 		specs.append([label+"Thigh",0,pivot,pivot+top])
 		specs.append([label+"Shin",joint,pivot+top,pivot+top+bottom])
 		specs.append([label+"Boot",joint+1,pivot+top+bottom,pivot+top+bottom+Vector2(30*forward,part.depth)])
-		legs.append({"length":top.length()+bottom.length(), "depth":part.depth, "level":part.level})
+		legs.append(Leg.new(top.length()+bottom.length(),part.depth,part.level))
 	half_step = legs[0].length * (0.42 if count == 4 else 0.38)
 	for arm: Array in pattern.get("arms",[]):
 		specs.append(["Arm"+str(specs.size()),1,arm[0],arm[0]+Vector2.DOWN*80])
@@ -75,6 +103,7 @@ func bind(sprite: Sprite2D, costume: String, span: float) -> void:
 		var part: Dictionary = pattern.leg if i < 2 else pattern.rear
 		var cloth: Texture2D = pattern.get("leg_texture",pattern.texture)
 		var n := 3+i*3
+		legs[i].bind(joints[n],joints[n+1],joints[n+2])
 		if pattern.has("lining"):
 			_cut(n,part.hip,pattern.lining,cloth,i%2==0)
 			pieces.back().polygon = PackedVector2Array([Vector2(-40,-5),Vector2(24,-10),
@@ -161,7 +190,7 @@ func _pose(distance: float, dt: float) -> void:
 		var u := fposmod(cycle*2,1.0)
 		var flight := Gait.flight(u) if cycle >= 0.5 else Vector3.ZERO
 		var offset := forward*half_step * ((2*flight.x-1.0) if cycle>=0.5 else (1.0-2*u))
-		var hip := joints[3+i*3].rest.origin
+		var hip := leg.hip
 		var ankle := Vector2(offset, -leg.depth - reach*0.25*flight.y*power)
 		if legs.size()==4: ankle.x += hip.x + (10 if rear else -10)
 		leg.ankle = ankle
@@ -169,7 +198,7 @@ func _pose(distance: float, dt: float) -> void:
 		# Sink the pelvis to respect reach instead of pulling a foot off
 		# the lawn or stretching the two bones at long strides.
 		var dx := ankle.x - hip.x - sway
-		height = minf(height,sqrt(maxf(0.0,pow(leg.length*0.99,2)-dx*dx)) - ankle.y + hip.y)
+		height = minf(height,sqrt(maxf(0.0,leg.max_reach_squared-dx*dx)) - ankle.y + hip.y)
 	torso.position = Vector2(sway,-height)
 	var lean := (0.042*swing + forward*0.046*run)*power
 	joints[1].rotation = lean
@@ -185,15 +214,16 @@ func _place_leg(i: int) -> void:
 	var thigh := joints[3+i*3]
 	var shin := joints[4+i*3]
 	var shoe := joints[5+i*3]
-	var hip := joints[0].transform * thigh.rest.origin
-	var ankle: Vector2 = legs[i].ankle
+	var leg := legs[i]
+	var hip := joints[0].transform * leg.hip
+	var ankle := leg.ankle
 	var bend := forward if key=="wild_dog" and i<2 else -forward
-	var knee := SkinKit.solve_joint(hip,ankle,shin.rest.origin.length(),shoe.rest.origin.length(),bend)
-	var upper := shin.rest.origin.angle_to(knee-hip)
-	var lower := shoe.rest.origin.angle_to(ankle-knee)
+	var knee := SkinKit.solve_joint(hip,ankle,leg.upper_length,leg.lower_length,bend)
+	var upper := leg.upper.angle_to(knee-hip)
+	var lower := leg.lower.angle_to(ankle-knee)
 	thigh.rotation = upper
 	shin.rotation = lower - upper
-	shoe.rotation = legs[i].roll - lower
+	shoe.rotation = leg.roll - lower
 
 
 # Winged actors never plant a foot. Retain the original wingbeat cels,

@@ -43,15 +43,19 @@ void fragment() {
 		// Luminous warm-chartreuse fireflies drifting gently around courtyard borders
 		float firefly_core = 0.0;
 		float firefly_halo = 0.0;
-		for (int i = 0; i < 10; i++) {
-			float fi = float(i);
-			float rx = fract(0.08 + hash21(vec2(fi, 3.1)) * 0.84 + sin(t * (0.20 + fi * 0.025) + fi * 2.1) * 0.045);
-			float band = (i % 2 == 0) ? (0.14 + hash21(vec2(fi, 7.7)) * 0.14) : (0.76 + hash21(vec2(fi, 9.3)) * 0.18);
-			float ry = band + cos(t * (0.28 + fi * 0.035) + fi * 1.7) * 0.028;
-			float d = length((uv - vec2(rx, ry)) * vec2(1.77, 1.0));
-			float pulse = 0.35 + 0.65 * pow(0.5 + 0.5 * sin(t * (1.3 + fi * 0.28) + fi * 2.3), 2.0);
-			firefly_halo += smoothstep(0.032, 0.004, d) * pulse * 0.52;
-			firefly_core += smoothstep(0.009, 0.001, d) * pulse * 0.95;
+		// Even/odd lights stay in opposite bands. Bounds include vertical
+		// drift (0.028) and the entire halo (0.032).
+		if ((uv.y > 0.08 && uv.y < 0.34) || (uv.y > 0.70 && uv.y < 1.0)) {
+			for (int i = (uv.y < 0.5 ? 0 : 1); i < 10; i += 2) {
+				float fi = float(i);
+				float rx = fract(0.08 + hash21(vec2(fi, 3.1)) * 0.84 + sin(t * (0.20 + fi * 0.025) + fi * 2.1) * 0.045);
+				float band = (i % 2 == 0) ? (0.14 + hash21(vec2(fi, 7.7)) * 0.14) : (0.76 + hash21(vec2(fi, 9.3)) * 0.18);
+				float ry = band + cos(t * (0.28 + fi * 0.035) + fi * 1.7) * 0.028;
+				float d = length((uv - vec2(rx, ry)) * vec2(1.77, 1.0));
+				float pulse = 0.35 + 0.65 * pow(0.5 + 0.5 * sin(t * (1.3 + fi * 0.28) + fi * 2.3), 2.0);
+				firefly_halo += smoothstep(0.032, 0.004, d) * pulse * 0.52;
+				firefly_core += smoothstep(0.009, 0.001, d) * pulse * 0.95;
+			}
 		}
 		col = mix(night_wash, moon_tint, moon_glow * 0.55);
 		float glow = clamp(firefly_halo + firefly_core, 0.0, 1.0);
@@ -73,12 +77,15 @@ void fragment() {
 		// Endless Midnight: Deep storm vignette + faint silver stars near top edge
 		vec3 midnight = vec3(0.045, 0.07, 0.19);
 		float glint = 0.0;
-		for (int i = 0; i < 6; i++) {
-			float fi = float(i);
-			vec2 sp = vec2(0.12 + hash21(vec2(fi, 5.4)) * 0.76, 0.12 + hash21(vec2(fi, 11.2)) * 0.15);
-			float d = length((uv - sp) * vec2(1.77, 1.0));
-			float tw = 0.4 + 0.6 * pow(0.5 + 0.5 * sin(t * (1.8 + fi * 0.4) + fi * 3.1), 3.0);
-			glint += smoothstep(0.010, 0.001, d) * tw * 0.55;
+		// Star centers lie in [0.12, 0.27], with a radius of 0.01.
+		if (uv.y > 0.11 && uv.y < 0.28) {
+			for (int i = 0; i < 6; i++) {
+				float fi = float(i);
+				vec2 sp = vec2(0.12 + hash21(vec2(fi, 5.4)) * 0.76, 0.12 + hash21(vec2(fi, 11.2)) * 0.15);
+				float d = length((uv - sp) * vec2(1.77, 1.0));
+				float tw = 0.4 + 0.6 * pow(0.5 + 0.5 * sin(t * (1.8 + fi * 0.4) + fi * 3.1), 3.0);
+				glint += smoothstep(0.010, 0.001, d) * tw * 0.55;
+			}
 		}
 		col = mix(midnight, vec3(0.76, 0.86, 1.0), clamp(glint, 0.0, 1.0));
 		alpha = clamp(0.10 + vignette * 0.16 + glint * 0.55, 0.0, 0.52);
