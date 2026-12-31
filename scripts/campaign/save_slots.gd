@@ -16,7 +16,11 @@ func read(slot: int) -> Dictionary:
 
 static func read_path(source: String) -> Dictionary:
 	if not FileAccess.file_exists(source): return {}
-	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(source))
+	# The title now inspects all slots on entry. A damaged file is a normal
+	# unreadable slot, including when the JSON stops halfway through a write.
+	var parser := JSON.new()
+	if parser.parse(FileAccess.get_file_as_string(source)) != OK: return {}
+	var data: Variant = parser.data
 	return MintCatalog.normalize_json_numbers(data) if data is Dictionary else {}
 
 func summary(slot: int) -> Dictionary:

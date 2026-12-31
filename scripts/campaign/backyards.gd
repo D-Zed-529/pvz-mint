@@ -26,7 +26,7 @@ func _blank(index: int) -> Dictionary:
 	return {"schema": SCHEMA, "name": NAMES[index - 1], "growth": {"points": 0, "unlocks": {}},
 		"history": {"highest_level": 0, "clears": 0}, "campaign": {}}
 
-func load_yard(index: int) -> Dictionary:
+func load_yard(index: int, persist_refund := true) -> Dictionary:
 	if index < 1 or index > COUNT: return {}
 	var dst := yard_path(index)
 	if FileAccess.file_exists(dst):
@@ -40,7 +40,7 @@ func load_yard(index: int) -> Dictionary:
 		if not bank is int or not peak is int or not wins is int or bank < 0 or peak < 0 or wins < 0:
 			return {}
 		if not record.campaign.is_empty() and not checkpoint_ok(record.campaign): return {}
-		if _refund_retired_wisdom(record):
+		if _refund_retired_wisdom(record) and persist_refund:
 			# Persist the refund and deletion in a single atomic yard write. If disk
 			# access fails, future reads of the unchanged record compute the same
 			# refund, rather than stacking it; the next successful save commits it.
@@ -179,8 +179,8 @@ func unlock_first_wisdom_leaf(index: int) -> Error:
 	return _persist(index, yard)
 
 
-func describe(index: int) -> Dictionary:
-	var yard := load_yard(index)
+func describe(index: int, persist_refund := true) -> Dictionary:
+	var yard := load_yard(index, persist_refund)
 	if yard.is_empty(): return {"name": NAMES[index - 1], "unreadable": true}
 	var snapshot: Dictionary = yard.campaign
 	return {"name": yard.name, "unreadable": false, "points": yard.growth.points, "first_wisdom_leaf": first_leaf_is_unlocked(yard),

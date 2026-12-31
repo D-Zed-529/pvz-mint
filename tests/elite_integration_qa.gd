@@ -28,15 +28,12 @@ func _wait_for(check: Callable, frames := 260) -> bool:
 	return false
 
 func _enter(index: int, resume: bool) -> Node:
-	var title := current_scene
-	var entry := "Stack/Continue" if resume else "Stack/Play"
-	title.get_node(entry).pressed.emit()
 	var game := current_scene
-	_stage(game).get_node("Yard%d" % index).pressed.emit()
+	_stage(game).find_child("Yard%d" % index,true,false).pressed.emit()
 	if resume:
-		_stage(game).get_node("ResumeCampaign").pressed.emit()
+		_stage(game).find_child("ResumeCampaign",true,false).pressed.emit()
 	else:
-		_stage(game).get_node("NewCampaign").pressed.emit()
+		_stage(game).find_child("NewCampaign",true,false).pressed.emit()
 		_stage(game).get_node("Bottom/Fill").pressed.emit()
 		_stage(game).get_node("Bottom/Start").pressed.emit()
 	return game
@@ -208,7 +205,7 @@ func _run() -> void:
 	for floor: int in ELITES:
 		if not _must(game.run.level == floor, "expected elite floor %d" % floor): return
 		var id: Variant = game.battle.get("elite_id")
-		if not _must(id in ["chaos", "dog_pack", "overcast", "fate", "migration"] and id not in drawn, "duplicated/unknown elite at floor %d: %s" % [floor, id]): return
+		if not _must(id in preload("res://scripts/campaign/elite_levels.gd").POOL and id not in drawn, "duplicated/unknown elite at floor %d: %s" % [floor, id]): return
 		drawn.append(id)
 		game = await _reopen(game, 2)
 		if not _must(game.battle.get("elite_id") == id, "elite selection changed before intro confirmation"): return
@@ -291,4 +288,5 @@ func _run() -> void:
 		game.run.catalog.passives = catalog_backup.duplicate(true)
 		print("PASS: alternative purple offers=", 3 if yard == 1 else 1)
 	print("PASS: staged 1-30 run, native coin hover handlers, reload, no duplicate grants, 0/1/2/3/7 purple candidates, ordinary and boss flow intact")
+	await preload("res://tests/scene_cleanup.gd").finish(self,current_scene)
 	quit()

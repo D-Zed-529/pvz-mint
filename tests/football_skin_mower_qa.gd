@@ -16,10 +16,9 @@ func exercise() -> void:
 	change_scene_to_file("res://scenes/title.tscn")
 	await process_frame
 	await process_frame
-	current_scene.get_node("Stack/Play").pressed.emit()
 	var stage = current_scene
-	stage.get_node("Stage").get_child(0).get_node("Yard2").pressed.emit()
-	stage.get_node("Stage").get_child(0).get_node("NewCampaign").pressed.emit()
+	stage.get_node("Stage").get_child(0).find_child("Yard2",true,false).pressed.emit()
+	stage.get_node("Stage").get_child(0).find_child("NewCampaign",true,false).pressed.emit()
 	stage.get_node("Stage").get_child(0).get_node("Bottom/Fill").pressed.emit()
 	stage.get_node("Stage").get_child(0).get_node("Bottom/Start").pressed.emit()
 	var world: MintBattle = stage.battle

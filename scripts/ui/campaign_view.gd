@@ -11,6 +11,9 @@ const ELITE_INTRO := preload("res://scripts/ui/elite_intro.gd")
 const ELITE_COINS := preload("res://scripts/ui/elite_coins.gd")
 const LAWN_ART := preload("res://assets/combat/lawn_close_view.tres")
 
+const Backyard := preload("res://scripts/ui/backyard_stage.gd")
+var courtyard: Backyard
+var closing := false
 var entry_mode := "new"
 var storage := MintBackyards.new()
 var run: MintRun
@@ -147,158 +150,138 @@ func _button(content: Node, label: String, callback: Callable, minimum: Vector2 
 	content.add_child(button)
 	return button
 
-func _yard_backdrop(view: Control) -> Array:
-	var mural := TextureRect.new()
-	mural.texture = MintBackyardTitle.mural()
-	mural.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	mural.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	mural.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	view.add_child(mural)
-	mural.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var shade := _shade(view, 0.64)
-	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return [mural, shade]
-
-func _attach_widescreen_center(view: Control, skip: Array) -> void:
-	var state := {"ox": 0.0}
-	var sync := func() -> void:
-		var vp := view.size.x if view.size.x > 0.0 else view.get_viewport_rect().size.x
-		var ox := floorf(maxf(0.0, (vp - 1000.0) * 0.5))
-		var dx: float = ox - float(state.ox)
-		if is_zero_approx(dx): return
-		state.ox = ox
-		for child in view.get_children():
-			if child in skip: continue
-			if child is Control: (child as Control).position.x += dx
-			elif child is Node2D: (child as Node2D).position.x += dx
-	view.resized.connect(sync)
-	sync.call()
-
-func _yard_text(parent: Control, node_name: String, region: Rect2, text_value: String, points: int,
-		tint: Color, aligned: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT, carved := false) -> Label:
-	var label := MintBattleMaterials.label(parent, region, points, tint, aligned)
-	label.name = node_name
-	if carved: MintGardenText.carve(label, points)
-	else: MintGardenText.copy(label, points, tint)
-	label.text = text_value
-	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	return label
-
-func _yard_wood(parent: Control, region: Rect2) -> TextureRect:
-	var wood := MintBattleMaterials.picture(parent, preload("res://assets/ui/backyard_plaque.svg"), region)
-	wood.stretch_mode = TextureRect.STRETCH_SCALE
-	return wood
-
-func _yard_button(parent: Control, node_name: String, region: Rect2, title: String, cb: Callable, primary: bool = false) -> Button:
-	var button := _button(parent, title, cb, Vector2.ZERO)
-	button.name = node_name
-	button.position = region.position
-	button.size = region.size
-	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	if primary: MintGardenFinish.primary(button)
-	else: MintGardenFinish.secondary(button)
-	MintGardenFinish.focus_ring(button)
-	return button
-
-func _yard_heading(view: Control, heading: String, sub: String) -> void:
-	_yard_text(view, "Eyebrow", Rect2(50, 35, 580, 27), "薄 荷 版    /    庭 院 日 志", 15, Color("#ecd3a4"))
-	_yard_text(view, "Heading", Rect2(50, 68, 900, 68), heading, 45, Color("#fff0cb"), HORIZONTAL_ALIGNMENT_LEFT)
-	_yard_text(view, "Subtitle", Rect2(53, 139, 894, 33), sub, 16, Color("#e7ddbe"))
-
 func _show_yards() -> void:
-	_close_overlay()
-	var view := _screen()
-	_switch(view, "yards")
-	var bg := _yard_backdrop(view)
-	_yard_heading(view, "选择你的后院", "三座独立的院子。每座院子有自己的成长点与战役进度。")
-	var portraits: Array[Texture2D] = [preload("res://assets/plants/sunflower.png"),
-		preload("res://assets/plants/peashooter.png"), preload("res://assets/plants/starfruit.png")]
-	for number in range(1, MintBackyards.COUNT + 1):
-		var data := storage.describe(number)
-		var x := 49 + (number - 1) * 305
-		var card := Button.new()
-		card.name = "Yard%d" % number
-		card.position = Vector2(x, 190)
-		card.size = Vector2(292, 292)
-		card.tooltip_text = data.name + "的后院"
-		card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		var no_fill := StyleBoxEmpty.new()
-		for state in ["normal", "hover", "pressed", "disabled", "focus"]:
-			card.add_theme_stylebox_override(state, no_fill)
-		view.add_child(card)
-		var wood := _yard_wood(card, Rect2(Vector2.ZERO, card.size))
-		var warm := Color("#fff2c9")
-		_yard_text(card, "Index", Rect2(42, 30, 208, 23), "后 院   /   %02d" % number, 13, Color("#efca8e"), HORIZONTAL_ALIGNMENT_CENTER)
-		var yard_name := _yard_text(card, "Name", Rect2(29, 54, 234, 39), data.name + "的后院", 21, warm, HORIZONTAL_ALIGNMENT_CENTER, true)
-		var face := yard_name.get_theme_font("font")
-		for point in range(21, 13, -1):
-			yard_name.add_theme_font_size_override("font_size", point)
-			if face.get_string_size(yard_name.text, HORIZONTAL_ALIGNMENT_LEFT, -1, point).x <= 230: break
-		var medallion := MintBattleMaterials.picture(card, portraits[number - 1], Rect2(93, 96, 106, 73))
-		medallion.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		var state := "新院子 · 待开垦"
-		if data.unreadable: state = "存档无法读取"
-		elif data.active: state = "第 %02d 关 · %s" % [data.level, "商店" if data.phase == "shop" else "战斗"]
-		elif data.clears > 0: state = "已通关 · %d 次" % data.clears
-		elif data.highest > 0: state = "暂无进行中的战役"
-		_yard_text(card, "State", Rect2(29, 174, 234, 27), state, 18, warm, HORIZONTAL_ALIGNMENT_CENTER)
-		_yard_text(card, "Points", Rect2(29, 205, 234, 25),
-			"原文件未改动" if data.unreadable else "局外成长点   %d" % data.points, 15, Color("#e4cd9c"), HORIZONTAL_ALIGNMENT_CENTER)
-		_yard_text(card, "Action", Rect2(32, 235, 228, 23), "进入后院  ›", 16, Color("#e2e49c"), HORIZONTAL_ALIGNMENT_CENTER)
-		MintGardenFinish.focus_ring(card)
-		var light_on := func() -> void: wood.modulate = Color(1.16, 1.09, 0.98)
-		var light_off := func() -> void:
-			if not card.has_focus() and not card.is_hovered(): wood.modulate = Color.WHITE
-		card.mouse_entered.connect(light_on)
-		card.focus_entered.connect(light_on)
-		card.mouse_exited.connect(light_off)
-		card.focus_exited.connect(light_off)
-		card.pressed.connect(func() -> void:
-			MintAudio.play_sfx("ui_select")
-			_show_yard(number))
-	_yard_button(view, "Back", Rect2(52, 516, 152, 43), "返回主界面", _go_title)
-	_yard_button(view, "Import", Rect2(793, 516, 153, 43), "导入旧存档", _pick_import_slot)
-	notice = _yard_text(view, "Notice", Rect2(218, 509, 567, 54), "", 15, Color("#ebddb5"), HORIZONTAL_ALIGNMENT_CENTER)
-	preload("res://scripts/ui/yard_finish.gd").bind_yards(view)
-	_attach_widescreen_center(view, bg)
+	_present_yard(0)
 
 func _show_yard(number: int) -> void:
-	_close_overlay()
 	slot = number
+	_present_yard(number)
+
+func _present_yard(number: int) -> void:
+	_close_overlay()
+	var next := "yards" if number == 0 else "yard"
+	if mode not in ["yard", "yards"]:
+		courtyard = Backyard.new()
+		courtyard.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		courtyard.entered.connect(_show_yard)
+		courtyard.returned.connect(_show_yards)
+		courtyard.settings.connect(_settings)
+		courtyard.quit.connect(_close_game.bind(true))
+		courtyard.import_requested.connect(_pick_import_slot)
+		courtyard.adventure.connect(func(active: bool) -> void:
+			if active: _resume_yard()
+			else: _open_seed())
+		courtyard.rename_requested.connect(_rename_yard)
+		courtyard.growth.connect(_show_growth)
+		courtyard.almanac.connect(_open_yard_almanac)
+		courtyard.tools.connect(_yard_tools)
+		_switch(courtyard, next)
+	mode = next
+	notice = courtyard.notice
+	courtyard.present(storage, number)
+
+func _yard_tools() -> void:
 	var info := storage.describe(slot)
-	var view := _screen()
-	_switch(view, "yard")
-	var bg := _yard_backdrop(view)
-	_yard_heading(view, info.name + "的后院", "后院档位  %02d  ·  战役与后院成长独立保存" % slot)
-	_yard_wood(view, Rect2(42, 182, 456, 307))
-	_yard_wood(view, Rect2(505, 182, 455, 307))
-	_yard_text(view, "GrowthHeading", Rect2(117, 218, 304, 37), "后院成长", 25, Color("#fff1cb"), HORIZONTAL_ALIGNMENT_LEFT, true)
-	_yard_text(view, "RunHeading", Rect2(580, 218, 304, 37), "本轮战役", 25, Color("#fff1cb"), HORIZONTAL_ALIGNMENT_LEFT, true)
-	_yard_button(view, "Back", Rect2(52, 516, 152, 43), "返回三个后院", _show_yards)
-	_yard_button(view, "Almanac", Rect2(793, 516, 153, 43), "庭院图鉴", _open_yard_almanac)
-	notice = _yard_text(view, "Notice", Rect2(227, 508, 550, 56), "", 15, Color("#f9dfb5"))
-	if info.unreadable:
-		_yard_text(view, "Unreadable", Rect2(101, 274, 346, 54), "无法读取此后院。原文件保留，未覆盖。", 16, Color("#fbd8b0"))
-		preload("res://scripts/ui/yard_finish.gd").bind_yard(view)
-		_attach_widescreen_center(view, bg)
-		return
-	_yard_text(view, "Points", Rect2(117, 261, 320, 60), "%d  肥料" % info.points, 34, Color("#f3eba1"))
-	_yard_button(view, "OpenGrowth", Rect2(115, 322, 215, 44), "查看智慧树  ›", _show_growth, true)
-	_yard_text(view, "GrowthNote", Rect2(344, 326, 105, 31), "后院天赋", 14, Color("#e5d3aa"))
-	var best := "尚未进入战役" if info.highest == 0 else "最远第 %d 关   ·   通关 %d 次" % [info.highest, info.clears]
-	_yard_text(view, "History", Rect2(117, 368, 320, 32), best, 17, Color("#eaddb8"))
-	_yard_button(view, "Rename", Rect2(115, 399, 196, 44), "给后院改名", _rename_yard)
+	if info.unreadable: return
+	_open_overlay("后院工具箱", 320)
+	_label(panel, "最远到达第 %d 关   ·   通关 %d 次" % [info.highest, info.clears] if info.highest else "尚未进入战役")
 	if info.active:
-		_yard_text(view, "Progress", Rect2(580, 261, 319, 46), "第 %02d 关  ·  %s" % [info.level, "商店" if info.phase == "shop" else "战斗"], 25, Color("#fff0c6"))
-		_yard_text(view, "SaveState", Rect2(580, 307, 319, 29), "兼容旧战役档，原文件保留" if info.legacy else "战役进度已保存", 15, Color("#e6d4a9"))
-		_yard_button(view, "ResumeCampaign", Rect2(578, 348, 224, 45), "继续上次战役", _resume_yard, true)
-		_yard_button(view, "AbandonCampaign", Rect2(578, 399, 224, 44), "放弃这一轮…", _ask_abandon)
+		_label(panel, "兼容旧战役档，原文件保留" if info.legacy else "第 %02d 关   ·   进度已保存" % info.level)
+		var abandon := _button(panel, "放弃这一轮…", _ask_abandon)
+		abandon.name = "AbandonCampaign"
+		abandon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	else:
-		_yard_text(view, "Progress", Rect2(580, 265, 320, 42), "暂无进行中的战役", 20, Color("#fff0c8"))
-		_yard_text(view, "SaveState", Rect2(580, 313, 320, 31), "开新战役不会重置成长或通关记录", 15, Color("#e6d4a9"))
-		_yard_button(view, "NewCampaign", Rect2(578, 366, 226, 49), "开始新战役", _open_seed, true)
-	preload("res://scripts/ui/yard_finish.gd").bind_yard(view)
-	_attach_widescreen_center(view, bg)
+		_label(panel, "开新战役不会重置成长或通关记录")
+	var done := _button(panel, "收起", _close_overlay)
+	done.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	done.grab_focus()
+
+func _settings() -> void:
+	_open_overlay("游戏设置", 348)
+	modal.name = "TitleAudioModal"
+	var vbox := panel
+	var knob := MintPausePage._brass_knob(false)
+	var knob_hi := MintPausePage._brass_knob(true)
+	for entry: Array in [["音乐", true], ["音效", false]]:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 12)
+		row.alignment = BoxContainer.ALIGNMENT_CENTER
+		vbox.add_child(row)
+		var is_music: bool = entry[1]
+		var mute_btn := Button.new()
+		mute_btn.text = String(entry[0])
+		mute_btn.custom_minimum_size = Vector2(74, 30)
+		mute_btn.tooltip_text = "点击静音或恢复" + String(entry[0])
+		mute_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		mute_btn.add_theme_font_size_override("font_size", 14)
+		mute_btn.add_theme_color_override("font_outline_color", Color("#1e1a12"))
+		mute_btn.add_theme_constant_override("outline_size", 1)
+		row.add_child(mute_btn)
+		var slider := HSlider.new()
+		slider.min_value = 0.0
+		slider.max_value = 100.0
+		slider.step = 1.0
+		slider.custom_minimum_size = Vector2(198, 22)
+		slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		slider.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		MintPausePage._style_audio_slider(slider, knob, knob_hi)
+		var val_lbl := Label.new()
+		val_lbl.custom_minimum_size = Vector2(52, 24)
+		val_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		val_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		MintGardenText.copy(val_lbl, 14, Color("#e9cd8b"))
+		var refresh := func() -> void:
+			var muted := MintAudio.is_music_muted() if is_music else MintAudio.is_sfx_muted()
+			var vol := MintAudio.get_music_volume() if is_music else MintAudio.get_sfx_volume()
+			slider.set_value_no_signal(roundf(vol * 100.0))
+			val_lbl.text = "静音" if muted else "%d%%" % roundi(vol * 100.0)
+			val_lbl.add_theme_color_override("font_color", Color("#b4ba9c") if muted else Color("#e9cd8b"))
+			slider.modulate = Color(0.68, 0.66, 0.58, 0.72) if muted else Color.WHITE
+			MintPausePage._style_mute_pill(mute_btn, muted)
+		slider.value_changed.connect(func(v: float) -> void:
+			if is_music: MintAudio.apply_music_volume(v / 100.0, false)
+			else: MintAudio.apply_sfx_volume(v / 100.0, false)
+			refresh.call())
+		slider.drag_ended.connect(func(_changed: bool) -> void:
+			if is_music: MintAudio.apply_music_volume(slider.value / 100.0, true)
+			else:
+				MintAudio.apply_sfx_volume(slider.value / 100.0, true)
+				MintAudio.play_sfx("ui_click")
+			refresh.call())
+		mute_btn.pressed.connect(func() -> void:
+			if is_music: MintAudio.flip_music_mute()
+			else: MintAudio.flip_sfx_mute()
+			MintAudio.play_sfx("ui_click")
+			refresh.call())
+		row.add_child(slider)
+		row.add_child(val_lbl)
+		refresh.call()
+	var display := _button(panel, "切换全屏   F11", _toggle_fullscreen)
+	display.name = "Display"
+	display.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var close_btn := Button.new()
+	close_btn.text = "完成"
+	close_btn.custom_minimum_size = Vector2(148, 38)
+	close_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	close_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	MintGardenFinish.primary(close_btn)
+	MintGardenFinish.focus_ring(close_btn)
+	close_btn.pressed.connect(_close_overlay)
+	vbox.add_child(close_btn)
+	close_btn.grab_focus()
+
+func _close_game(with_cue: bool) -> void:
+	if closing: return
+	closing = true
+	process_mode = Node.PROCESS_MODE_DISABLED
+	var tree := get_tree()
+	if with_cue: MintAudio.play_sfx("ui_back")
+	MintAudio.stop_bgm(0.08)
+	MintAudio.stop_ambient(0.08)
+	await tree.create_timer(0.10, true, false, true).timeout
+	await MintAudio.release_players(tree)
+	tree.quit()
 
 func _show_growth() -> void:
 	_close_overlay()
@@ -771,6 +754,7 @@ func _open_reward(gold: bool, elite: bool = false) -> void:
 		return
 	var view: MintRewardView = REWARD_STAGE.instantiate()
 	view.state = reward
+	view.flight_layer = $Dissolve
 	if elite:
 		_persist_elite_reward()
 		view.selection_changed.connect(_persist_elite_reward)
@@ -1344,7 +1328,12 @@ func _input(event: InputEvent) -> void:
 						_close_overlay()
 				else:
 					_close_overlay()
-			elif mode in ["slots", "yards"]:
+			elif mode == "end":
+				var result := $Stage.get_child(0) as MintBattleReport
+				if result.page >= 0: result.close_book()
+				elif not result.record_error: _report_retry()
+			elif mode == "yards": _close_game(false)
+			elif mode == "slots":
 				get_viewport().set_input_as_handled()
 				_go_title()
 				return
@@ -1355,9 +1344,10 @@ func _input(event: InputEvent) -> void:
 			else: return
 		KEY_F11: _toggle_fullscreen()
 		KEY_R:
-			if mode != "end": return
+			if mode != "end" or modal != null: return
 			var report := $Stage.get_child(0) as MintBattleReport
-			if report.record_error: report.persist_requested.emit()
+			if report.page >= 0: report.close_book()
+			elif report.record_error: report.persist_requested.emit()
 			else: _report_retry()
 		KEY_P, KEY_SPACE:
 			if pause_menu_visible and (event.keycode == KEY_P or mode == "game"): _close_overlay()

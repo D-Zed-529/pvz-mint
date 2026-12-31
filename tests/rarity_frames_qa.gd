@@ -11,10 +11,11 @@ func _settle() -> void:
 
 func _range(rack: Node, ids: Array, model: MintRun) -> void:
 	for i in ids.size():
-		var card := rack.get_child(i) as TextureRect
+		var face := rack.get_child(i).get_node("Paint") as Control
+		var card := face.get_child(0) as TextureRect
 		var tier := MintRarityFrame.texture(model.passives[ids[i]])
 		_expect(card.texture == tier, "victory/defeat reuses the frame for " + ids[i])
-		_expect(Rect2(Vector2.ZERO, card.size).grow(-6).encloses((card.get_child(0) as Control).get_rect()), "report artwork inside its frame")
+		_expect(Rect2(Vector2.ZERO, card.size).grow(-6).encloses((face.get_child(1) as Control).get_rect()), "report artwork inside its frame")
 
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
@@ -27,8 +28,6 @@ func _run() -> void:
 	root.mode = Window.MODE_WINDOWED
 	root.size = Vector2i(800, 480) if args.has("small") else Vector2i(1200, 720)
 	if change_scene_to_file("res://scenes/title.tscn") != OK: quit(2); return
-	await _settle()
-	_click(current_scene.get_node("Stack/Continue"))
 	await _settle()
 	var campaign = current_scene
 	_click(_find("Yard1"))
@@ -112,7 +111,7 @@ func _run() -> void:
 	reward._draw_cards(false)
 	await _settle()
 	for i in GRADES.size():
-		_expect(reward.cards[i].surface.texture == MintRarityFrame.texture(GRADES[i]), "reward uses mother frame")
+		_expect(reward.cards[i].surface.texture.region == MintCard.Packet.BORDERS[GRADES[i]], "reward uses matching illustrated frame")
 	await _shot("reward-four-rarities")
 	_click(reward.cards[3])
 	await _settle()
@@ -128,7 +127,11 @@ func _run() -> void:
 			await _settle()
 		campaign._end(victory)
 		await _settle()
-		var rack := _find("Badges").get_child(0)
+		_click(_find("OpenReport"))
+		await _settle()
+		_click(_find("Page1"))
+		await _settle()
+		var rack := _find("Badges")
 		_range(rack, run.passive_ids_by_quality(), run)
 		await _shot("clear-badges" if victory else "loss-badges")
 	if not errors: print("PASS: four grades shared by items/abilities, bag/HUD/reward/reports, gameplay purchase & lock and .33 layout")

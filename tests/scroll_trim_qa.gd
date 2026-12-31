@@ -107,8 +107,6 @@ func _run() -> void:
 	root.size = Vector2i(800, 480) if args.has("small") else Vector2i(1200, 720)
 	if change_scene_to_file("res://scenes/title.tscn") != OK: quit(2); return
 	await _frames()
-	_click(current_scene.get_node("Stack/Continue"))
-	await _frames()
 	_click(_find("Yard1"))
 	await _frames()
 	var campaign = current_scene

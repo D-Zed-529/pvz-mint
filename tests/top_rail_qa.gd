@@ -23,7 +23,6 @@ func _case(box: Vector2i, yard: int) -> void:
 		_expect(false, "title scene")
 		return
 	await _frames(40)
-	_click(current_scene.get_node("Stack/Continue"))
 	await _frames(40)
 	for button in ["Yard%d" % yard, "NewCampaign", "Fill", "Start"]:
 		var control := _find(button)

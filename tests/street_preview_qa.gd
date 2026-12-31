@@ -12,8 +12,6 @@ func _run() -> void:
 	root.size = Vector2i(800,480) if args.has("small") else Vector2i(1200,720)
 	if change_scene_to_file("res://scenes/title.tscn") != OK: quit(2); return
 	await _settle()
-	_click(current_scene.get_node("Stack/Continue"))
-	await _settle()
 	var campaign = current_scene
 	for label in ["Yard1","NewCampaign","Fill","Start"]:
 		if _find(label) == null:

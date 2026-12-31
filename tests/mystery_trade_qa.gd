@@ -16,13 +16,12 @@ func _stage(game: Node) -> Node:
 	return game.get_node("Stage").get_child(0)
 
 func _enter(resume: bool) -> Node:
-	current_scene.get_node("Stack/Continue" if resume else "Stack/Play").pressed.emit()
 	var game := current_scene
-	_stage(game).get_node("Yard2").pressed.emit()
+	_stage(game).find_child("Yard2",true,false).pressed.emit()
 	if resume:
-		_stage(game).get_node("ResumeCampaign").pressed.emit()
+		_stage(game).find_child("ResumeCampaign",true,false).pressed.emit()
 	else:
-		_stage(game).get_node("NewCampaign").pressed.emit()
+		_stage(game).find_child("NewCampaign",true,false).pressed.emit()
 		_stage(game).get_node("Bottom/Fill").pressed.emit()
 		_stage(game).get_node("Bottom/Start").pressed.emit()
 	return game

@@ -30,7 +30,6 @@ func _run() -> void:
 	root.size = Vector2i(800,480) if args.has("small") else Vector2i(1200,720)
 	if change_scene_to_file("res://scenes/title.tscn")!=OK: return _fail("title")
 	await _frames(5)
-	_click(current_scene.get_node("Stack/Play"))
 	await _frames(6)
 	game = current_scene
 	if game.mode!="slots" or game.storage.directory!=storage.directory: return _fail("slots")
@@ -113,7 +112,6 @@ func _run() -> void:
 	var disk := storage.read(2)
 	if disk!=before: return _fail("stored fields differ from pre-save shop")
 	var signature := FileAccess.get_sha256(storage.path(2))
-	_click(current_scene.get_node("Stack/Continue"))
 	await _frames(6)
 	game = current_scene
 	if game.mode!="slots" or game.entry_mode!="continue" or not _button(game,"档位 1").disabled or _button(game,"档位 2").disabled: return _fail("mixed slots")

@@ -11,10 +11,15 @@ const CARD := preload("res://scenes/components/garden_card.tscn")
 var state: MintReward
 var cards: Array[MintCard] = []
 var preview_index := -1
+var departing := false
+var flight_layer: CanvasLayer
+var origin := Vector2.ZERO
 
 func _ready() -> void:
 	if state == null: state = MintReward.new(MintRun.new(Library.catalog), false)
 	Greenhouse.dress($Furniture,false)
+	resized.connect(_center_stage)
+	_center_stage()
 	$Heading.text = "精英谢礼" if state.elite else ("金色能力" if state.gold else "庭院的谢礼")
 	Greenhouse.ambient($Heading,32,Color("#e9caff") if state.elite else Greenhouse.CREAM,3)
 	Greenhouse.ambient($Line,15,Greenhouse.MINT_LIGHT,2)
@@ -29,10 +34,18 @@ func _ready() -> void:
 	_reset_description()
 	$Actions/Confirm.pressed.connect(_claim)
 	$Actions/Skip.pressed.connect(func() -> void:
+		if departing: return
+		departing = true
 		MintAudio.play_sfx("ui_back")
 		advanced.emit())
 	$Actions/Refresh.pressed.connect(_refresh)
-	_draw_cards(state.gold or state.elite)
+	_draw_cards()
+
+func _center_stage() -> void:
+	var offset := ((size - Vector2(1000,600)) * 0.5).round()
+	for node in [$Furniture,$Heading,$Line,$Cards,$Description,$DetailTitle,$Actions]:
+		node.position += offset - origin
+	origin = offset
 
 func _paint_display_contacts() -> void:
 	# A few soft overlapping cels per card on the wood, not a full-screen backboard.
@@ -44,7 +57,7 @@ func _paint_display_contacts() -> void:
 			$Cards.draw_circle(Vector2.ZERO, 1.0, Color(0.11,0.07,0.043,0.15 + 0.035 * band), true, -1.0, true)
 	$Cards.draw_set_transform(Vector2.ZERO)
 
-func _draw_cards(motion: bool) -> void:
+func _draw_cards(animate := true) -> void:
 	preview_index = -1
 	for card in cards:
 		$Cards.remove_child(card)
@@ -61,19 +74,37 @@ func _draw_cards(motion: bool) -> void:
 		card.custom_minimum_size = Vector2(120 if packed else 126, 191)
 		card.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		$Cards.add_child(card)
+		card.packet = MintCard.Packet.new()
+		card.packet.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		card.surface.add_child(card.packet)
 		cards.append(card)
 		card.configure(offer.id, offer.rarity, MintMaterials.emblem("passive", offer.id), data.name, MintGardenFinish.RANK[offer.rarity])
 		card.pressed.connect(_toggle.bind(index))
 		card.pointed.connect(_preview.bind(index))
 		card.mouse_exited.connect(_leave_preview.bind(index))
 		card.focus_exited.connect(_leave_preview.bind(index))
-		if motion:
-			card.modulate.a = 0.0
-			var enter := card.create_tween()
-			var delay := index * (0.065 if offer.rarity == "gold" else 0.025)
-			enter.tween_property(card, "modulate:a", 1.0, 0.32).set_delay(delay)
-			card.gesture.arrive(card.surface, delay)
+		var shadow := TextureRect.new()
+		shadow.texture = card.surface.texture
+		shadow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		shadow.modulate = Color(0.12,0.05,0.02,0.55)
+		card.add_child(shadow)
+		card.move_child(shadow,0)
+		shadow.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		shadow.position = Vector2(3,6)
 	_state_changed()
+	if not animate: return
+	for index in cards.size():
+		var card := cards[index]
+		card.surface.modulate.a = 0.0
+		card.surface.scale = Vector2(0.08,0.82)
+		card.surface.rotation = -0.1
+		var delay := index * 0.045
+		var enter := card.create_tween()
+		enter.tween_property(card.surface,"modulate:a",1.0,0.16).set_delay(delay)
+		card.gesture.arrive(card.surface, delay)
+		card.gesture.motion.tween_property(card.surface,"scale",Vector2.ONE,0.36).set_delay(delay)
+		card.gesture.motion.tween_property(card.surface,"rotation",0.0,0.33).set_delay(delay)
 
 func _preview(_card: MintCard, index: int) -> void:
 	preview_index = index
@@ -122,6 +153,7 @@ func _gold_summary() -> void:
 		_description(state.offers.front())
 
 func _toggle(index: int) -> void:
+	if departing: return
 	MintAudio.play_sfx("ui_select")
 	state.toggle(index)
 	_state_changed()
@@ -145,15 +177,49 @@ func _state_changed() -> void:
 	$Actions/Refresh.visible = state.refreshes > 0
 	$Actions/Refresh.text = "↻ 刷新 (剩 %d 次)" % state.refreshes
 
+func _loose_face(card: MintCard, host: Node, at: Vector2) -> TextureRect:
+	# The original face uses full-rect anchors relative to its Button.
+	# In a transition layer those anchors would cover the entire viewport.
+	var face := card.surface.duplicate(0) as TextureRect
+	host.add_child(face)
+	face.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	face.size = card.size
+	face.position = at + card.surface.position
+	face.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
+	return face
+
 func _refresh() -> void:
-	if state.reload():
-		MintAudio.play_sfx("shop_reroll")
-		_reset_description()
-		_draw_cards(true)
-		selection_changed.emit()
+	if departing or not state.reload(): return
+	MintAudio.play_sfx("shop_reroll")
+	# Retire the old faces without retaining any input or focus on the previous roll.
+	for card in cards:
+		var leaf := _loose_face(card,self,$Cards.position + card.position)
+		var motion := leaf.create_tween().set_parallel().set_trans(Tween.TRANS_QUAD)
+		motion.tween_property(leaf,"position:y",leaf.position.y-74.0,0.23)
+		motion.tween_property(leaf,"rotation",0.24,0.23)
+		motion.tween_property(leaf,"modulate:a",0.0,0.22)
+		motion.chain().tween_callback(leaf.queue_free)
+	_reset_description()
+	_draw_cards()
+	selection_changed.emit()
 
 func _claim() -> void:
-	if state.claim():
-		MintAudio.play_sfx("shop_buy")
-		advanced.emit()
-
+	if departing or state.chosen.is_empty(): return
+	var selected := state.chosen.duplicate()
+	if not state.claim(): return
+	# Grant and checkpoint advance synchronously. Only the painted faces
+	# survive the switch, with no button, input, campaign or callback attached.
+	departing = true
+	if flight_layer:
+		for index in selected:
+			var card := cards[index]
+			var leaf := _loose_face(card,flight_layer,card.global_position)
+			leaf.modulate.a = 1.0
+			var flight := leaf.create_tween().set_parallel().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			flight.tween_property(leaf,"position:y",leaf.position.y - 128.0,0.34)
+			flight.tween_property(leaf,"rotation",-0.21,0.34)
+			flight.tween_property(leaf,"scale",Vector2.ONE * 0.44,0.34)
+			flight.tween_property(leaf,"modulate:a",0.0,0.26).set_delay(0.08)
+			flight.chain().tween_callback(leaf.queue_free)
+	MintAudio.play_sfx("shop_buy")
+	advanced.emit()

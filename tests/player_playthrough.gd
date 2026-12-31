@@ -17,12 +17,13 @@ func _run() -> void:
 	root.add_child(title)
 	current_scene = title
 	await process_frame
-	_click(title.get_node("Stack/Play").get_global_rect().get_center())
 	await process_frame
 	var campaign = current_scene
-	var slot := _button(campaign.get_node("Stage"), "档位 1")
+	var slot := campaign.find_child("Yard1",true,false) as Button
 	if slot == null: _fail("new campaign did not show an empty first slot"); return
 	_click(slot.get_global_rect().get_center())
+	await process_frame
+	_click(campaign.find_child("NewCampaign",true,false).get_global_rect().get_center())
 	await process_frame
 	var seeds = campaign.get_node("Stage").get_child(0)
 	_click(seeds.get_node("Bottom/Fill").get_global_rect().get_center())
@@ -35,6 +36,7 @@ func _run() -> void:
 	var reward = campaign.get_node("Stage").get_child(0)
 	_click(reward.cards[0].get_global_rect().get_center())
 	_click(reward.get_node("Actions/Confirm").get_global_rect().get_center())
+	await create_timer(0.32).timeout
 	await process_frame
 	if campaign.mode != "game" or campaign.run.level != 2: _fail("claim should start battle 2"); return
 	if not await _fight(campaign, false): return
@@ -60,13 +62,14 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 	title = current_scene
-	if title == null or not title.has_node("Stack/Continue"): _fail("save and quit did not return to title"); return
-	_click(title.get_node("Stack/Continue").get_global_rect().get_center())
+	if title == null or title.mode != "yards": _fail("save and quit did not return to title"); return
 	await process_frame
 	campaign = current_scene
-	slot = _button(campaign.get_node("Stage"), "档位 1")
+	slot = campaign.find_child("Yard1",true,false) as Button
 	if slot == null or slot.disabled: _fail("temporary save can no longer be continued"); return
 	_click(slot.get_global_rect().get_center())
+	await process_frame
+	_click(campaign.find_child("ResumeCampaign",true,false).get_global_rect().get_center())
 	await process_frame
 	if campaign.mode != "shop" or campaign.run.level != 2 or campaign.run.coins != balance:
 		_fail("resume did not restore the purchased shop and its balance")

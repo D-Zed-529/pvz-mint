@@ -49,7 +49,6 @@ func _fixture() -> bool:
 
 func _continue_slot() -> bool:
 	if not _isolated() or current_scene.scene_file_path!="res://scenes/title.tscn": return false
-	_click(current_scene.get_node("Stack/Continue"))
 	await _frames(5)
 	game = current_scene
 	if game.entry_mode!="continue" or game.storage.directory!=storage.directory: return false

@@ -169,11 +169,10 @@ func refund_profiles() -> void:
 func live_tree() -> void:
 	change_scene_to_file("res://scenes/title.tscn")
 	for i in 5: await process_frame
-	current_scene.get_node("Stack/Play").pressed.emit()
 	var game:=current_scene
 	var stage:=game.get_node("Stage")
-	stage.get_child(0).get_node("Yard2").pressed.emit()
-	stage.get_child(0).get_node("OpenGrowth").pressed.emit()
+	stage.get_child(0).find_child("Yard2",true,false).pressed.emit()
+	stage.get_child(0).find_child("OpenGrowth",true,false).pressed.emit()
 	for i in 10: await process_frame
 	var tree=stage.get_child(0)
 	ck(game.mode=="growth" and tree.points==9 and tree.leaf_count==32 and tree.leaf_nodes.size()==32 and tree.mature_contours.size()==32,"real title/yard/Wisdom entry reflects refund and 32 nodes")

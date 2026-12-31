@@ -82,8 +82,6 @@ func _run() -> void:
 	root.size=Vector2i(800,480) if args.has("small") else Vector2i(1200,720)
 	if change_scene_to_file("res://scenes/title.tscn")!=OK: return _fail("title")
 	await _frames()
-	click(current_scene.get_node("Stack/Continue"))
-	await _frames()
 	click(find("Yard1"))
 	await _frames()
 	var campaign: Variant=current_scene
@@ -254,67 +252,42 @@ func _run() -> void:
 					if campaign.run.passives.size() == 18: break
 			campaign._battle_ended(false)
 			await _frames()
+		earned += campaign.get_node("Stage").get_child(0).unlocked_achievements.size()
 		if campaign.mode != "end" or find("HarvestGain").text != "+%d 袋肥料" % earned: return _fail("terminal receipt %s" % loss)
 		if storage.describe(1).points != start_points + earned or storage.describe(1).active: return _fail("terminal bank %s" % loss)
-		if find("HarvestContinue") != null or find("GardenBackdrop").texture.resource_path != "res://assets/ui/growth/blue_hour_garden.png": return _fail("single report over blue hour garden")
-		if find("Report").get_rect().end.y > 580 or find("Retry").get_global_rect().end.y > 586 or find("Back").get_global_rect().end.x > 980:
+		var result: Variant = campaign.get_node("Stage").get_child(0)
+		if find("HarvestContinue") != null or result.book.visible or result.sky.texture.resource_path != "res://assets/ui/homestead/yard.png":
+			return _fail("outcome first, details closed")
+		if find("Retry").get_global_rect().end.y > 586 or find("Back").get_global_rect().end.x > 980:
 			return _fail("report bounds")
+		click(find("OpenReport"))
+		await _frames()
+		click(find("Page1"))
+		await _frames()
 		if loss == 20:
 			var visible_ids: Array = []
-			for card in find("Badges").get_child(0).get_children(): visible_ids.append(card.get_meta("passive_id"))
+			for card in find("Badges").get_children(): visible_ids.append(card.get_meta("passive_id"))
 			if visible_ids != ["supermarket", "boss_hunter", "thorn_nut", "supersonic_pea", "potato_chain", "prepared_bag", "auto_collect_sun", "trade_genius"]:
 				return _fail("end report rarity order")
-		if loss == 13:
-			var strip := find("Badges") as ScrollContainer
-			var prev := find("BadgePrevious") as Button
-			var next := find("BadgeNext") as Button
-			if strip == null or prev == null or next == null or not prev.disabled or next.disabled: return _fail("badge paging start")
-			var rack := strip.get_child(0) as HBoxContainer
-			if rack.get_child_count() != 18: return _fail("stress badge count")
-			if prev.icon == null or next.icon == null or prev.icon == next.icon or not next.text.is_empty() or not prev.text.is_empty():
-				return _fail("wood pager art")
-			if prev.size.x < 48 or next.size.x < 48: return _fail("wood arrow hit box")
-			await shot("report-wood-arrows")
-			for page in range(5):
-				if next.disabled: break
-				click(next)
+			if find("BadgeNext") != null: return _fail("unneeded badge paging")
+		if loss in [13,0]:
+			var ids := []
+			for group in 2:
+				var rack := find("Badges")
+				if find("BadgePrevious").disabled != (group == 0) or find("BadgeNext").disabled != (group == 1):
+					return _fail("pager limits")
+				if rack.get_child_count() != (12 if group == 0 else (6 if loss == 13 else 1)):
+					return _fail("incomplete badge group")
+				for card in rack.get_children():
+					if not rack.get_global_rect().grow(1).encloses(card.get_global_rect()): return _fail("clipped badge")
+					ids.append(card.get_meta("passive_id"))
+				await shot("run-%d-group-%d" % [loss,group])
+				click(find("BadgeNext" if group == 0 else "BadgePrevious"))
 				await _frames()
-				var visible := 0
-				for card: Control in rack.get_children():
-					var bounds := card.get_global_rect()
-					if strip.get_global_rect().intersects(bounds):
-						if not strip.get_global_rect().grow(1).encloses(bounds): return _fail("sliver of badge after paging")
-						visible += 1
-				if visible != 6: return _fail("full six-card opening")
-				if page == 0: await shot("report-middle")
-			if not next.disabled or prev.disabled or strip.scroll_horizontal <= 0: return _fail("badge paging end")
-			var final_icon := rack.get_child(17) as Control
-			if final_icon.get_global_rect().end.x > strip.get_global_rect().end.x + 1: return _fail("last badge clipped")
-			await shot("run-last-badges")
-			for page in range(5):
-				if prev.disabled: break
-				click(prev)
-				await _frames()
-			if not prev.disabled or next.disabled or strip.scroll_horizontal != 0: return _fail("badge paging returns")
-		if loss == 20 and find("BadgeNext") != null: return _fail("badge paging shown with no overflow")
-		if loss == 0:
-			var forward := find("BadgeNext") as Button
-			var back := find("BadgePrevious") as Button
-			if forward == null or back == null or not back.disabled or forward.disabled: return _fail("clear pager start")
-			await shot("report-clear-first")
-			for i in 4:
-				if forward.disabled: break
-				click(forward)
-				await _frames()
-			var area := find("Badges") as ScrollContainer
-			if not forward.disabled or not area.get_global_rect().grow(1).encloses(area.get_child(0).get_child(-1).get_global_rect()):
-				return _fail("clear pager last card")
-			await shot("report-clear-last")
-			for i in 4:
-				if back.disabled: break
-				click(back)
-				await _frames()
-			if not back.disabled or area.scroll_horizontal != 0: return _fail("clear pager return")
+			if not find("BadgePrevious").disabled or ids != campaign.run.passive_ids_by_quality():
+				return _fail("all badges reachable in quality order")
+		click(find("CloseBook"))
+		await _frames()
 		if loss == 10:
 			await shot("run-empty")
 			var failed: Variant = campaign.get_node("Stage").get_child(0)

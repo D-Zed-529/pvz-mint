@@ -10,13 +10,14 @@ func _run() -> void:
 	folder = args[0]
 	root.mode = Window.MODE_WINDOWED
 	root.size = Vector2i(800, 480) if args.has("small") else Vector2i(1200, 720)
-	var storage := MintSaveSlots.new(OS.get_environment("TEMP").path_join("pvz-confirm-" + str(OS.get_process_id())))
+	var dir := OS.get_environment("TEMP").path_join("pvz-confirm-" + str(OS.get_process_id()))
+	var storage := MintBackyards.new(dir,dir.path_join("backyards"))
 	var saved_run := MintRun.new(MintCatalog.from_baseline(), 63)
 	saved_run.level = 8
 	saved_run.coins = 137
 	if storage.write(1, MintCheckpoint.pack(MintBattle.new(saved_run))) != OK:
 		return _fail("isolated fixture save")
-	var damaged := FileAccess.open(storage.path(3), FileAccess.WRITE)
+	var damaged := FileAccess.open(storage.yard_path(3), FileAccess.WRITE)
 	if damaged == null: return _fail("unreadable isolated slot")
 	damaged.store_string("{}")
 	damaged.close()
@@ -92,6 +93,7 @@ func _run() -> void:
 		return _fail("dissolve clears its image and never delays the battle")
 	if not await _capture("transition-game-done"): return _fail("finished transition")
 	campaign._pause()
+	await create_timer(0.32).timeout
 	_click(_button(campaign.modal, "不保存，返回标题"))
 	await create_timer(0.21).timeout
 	if not await _capture("quit-dialog"): return _fail("shared quit dialogue")
@@ -111,6 +113,7 @@ func _run() -> void:
 	if not await _capture("transition-reward-mid"): return _fail("middle reward frame")
 	await create_timer(0.32).timeout
 	if glass.visible or not await _capture("transition-reward-done"): return _fail("settled reward page")
+	await preload("res://tests/scene_cleanup.gd").finish(self,campaign)
 	print("PASS: mixed new/continue slots, both confirmations, existing save preserved, seed/battle/reward reveals")
 	quit()
 

@@ -26,10 +26,9 @@ func _run() -> void:
 	root.size = Vector2i(1200, 720)
 	change_scene_to_file("res://scenes/title.tscn")
 	await _frames(6)
-	current_scene.get_node("Stack/Play").pressed.emit()
 	var game: Variant = current_scene
-	_stage(game).get_node("Yard2").pressed.emit()
-	_stage(game).get_node("NewCampaign").pressed.emit()
+	_stage(game).find_child("Yard2",true,false).pressed.emit()
+	_stage(game).find_child("NewCampaign",true,false).pressed.emit()
 	_stage(game).get_node("Bottom/Fill").pressed.emit()
 	_stage(game).get_node("Bottom/Start").pressed.emit()
 	await _frames(5)

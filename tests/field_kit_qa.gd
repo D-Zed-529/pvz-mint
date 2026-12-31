@@ -50,8 +50,6 @@ func _case(compact: bool, yard: int) -> void:
 	root.size = Vector2i(800,480) if compact else Vector2i(1200,720)
 	if change_scene_to_file("res://scenes/title.tscn") != OK: quit(2); return
 	await _settle()
-	_click(current_scene.get_node("Stack/Continue"))
-	await _settle()
 	var game = current_scene
 	for button in ["Yard%d" % yard,"NewCampaign","Fill","Start"]:
 		if _find(button) == null:

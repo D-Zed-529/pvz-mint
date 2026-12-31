@@ -12,11 +12,10 @@ func _run() -> void:
 	change_scene_to_file("res://scenes/title.tscn")
 	await process_frame
 	await process_frame
-	current_scene.get_node("Stack/Play").pressed.emit()
 	var game = current_scene
 	var stage: Node = game.get_node("Stage")
-	stage.get_child(0).get_node("Yard2").pressed.emit()
-	stage.get_child(0).get_node("NewCampaign").pressed.emit()
+	stage.get_child(0).find_child("Yard2",true,false).pressed.emit()
+	stage.get_child(0).find_child("NewCampaign",true,false).pressed.emit()
 	stage.get_child(0).get_node("Bottom/Fill").pressed.emit()
 	stage.get_child(0).get_node("Bottom/Start").pressed.emit()
 	if game.mode != "game": return _fail("title to actual battle")

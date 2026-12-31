@@ -19,10 +19,9 @@ func _run() -> void:
 	change_scene_to_file("res://scenes/title.tscn")
 	await process_frame
 	await process_frame
-	current_scene.get_node("Stack/Play").pressed.emit()
 	var game := current_scene
-	game.get_node("Stage").get_child(0).get_node("Yard2").pressed.emit()
-	game.get_node("Stage").get_child(0).get_node("NewCampaign").pressed.emit()
+	game.get_node("Stage").get_child(0).find_child("Yard2",true,false).pressed.emit()
+	game.get_node("Stage").get_child(0).find_child("NewCampaign",true,false).pressed.emit()
 	game.get_node("Stage").get_child(0).get_node("Bottom/Fill").pressed.emit()
 	game.get_node("Stage").get_child(0).get_node("Bottom/Start").pressed.emit()
 	game.run.level = 29

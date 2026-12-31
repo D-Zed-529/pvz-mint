@@ -21,10 +21,9 @@ func _run() -> void:
 	change_scene_to_file("res://scenes/title.tscn")
 	await process_frame
 	await process_frame
-	current_scene.get_node("Stack/Play").pressed.emit()
 	var game := current_scene
-	_stage(game).get_node("Yard2").pressed.emit()
-	_stage(game).get_node("NewCampaign").pressed.emit()
+	_stage(game).find_child("Yard2",true,false).pressed.emit()
+	_stage(game).find_child("NewCampaign",true,false).pressed.emit()
 	_stage(game).get_node("Bottom/Fill").pressed.emit()
 	_stage(game).get_node("Bottom/Start").pressed.emit()
 	if game.mode != "game":
@@ -77,10 +76,9 @@ func _run() -> void:
 	await process_frame
 	if int(storage.read(2).get("settlement", {}).get("credited", 0)) <= 50:
 		return _fail("partial credit missing from saved checkpoint")
-	current_scene.get_node("Stack/Continue").pressed.emit()
 	game = current_scene
-	_stage(game).get_node("Yard2").pressed.emit()
-	_stage(game).get_node("ResumeCampaign").pressed.emit()
+	_stage(game).find_child("Yard2",true,false).pressed.emit()
+	_stage(game).find_child("ResumeCampaign",true,false).pressed.emit()
 	if not await _await_shop(game) or game.run.coins != 167:
 		return _fail("restored settlement double-credited or lost coins")
 	print("PASS: all sun tiers, limited sun, isolated mid-animation save/resume")

@@ -88,10 +88,9 @@ func _run() -> void:
 	change_scene_to_file("res://scenes/title.tscn")
 	await process_frame
 	await process_frame
-	current_scene.get_node("Stack/Play").pressed.emit()
 	var game := current_scene
-	stage(game).get_node("Yard2").pressed.emit()
-	stage(game).get_node("NewCampaign").pressed.emit()
+	stage(game).find_child("Yard2",true,false).pressed.emit()
+	stage(game).find_child("NewCampaign",true,false).pressed.emit()
 	stage(game).get_node("Bottom/Fill").pressed.emit()
 	stage(game).get_node("Bottom/Start").pressed.emit()
 	if game.mode != "game":
@@ -118,10 +117,9 @@ func _run() -> void:
 			await process_frame
 			var save := MintBackyards.new().read(2)
 			check(int(save.get("settlement",{}).get("collector",0)) == 200,"save preserves qualified pending collector before sun consumption")
-			current_scene.get_node("Stack/Continue").pressed.emit()
 			game = current_scene
-			stage(game).get_node("Yard2").pressed.emit()
-			stage(game).get_node("ResumeCampaign").pressed.emit()
+			stage(game).find_child("Yard2",true,false).pressed.emit()
+			stage(game).find_child("ResumeCampaign",true,false).pressed.emit()
 		check(await await_test(func() -> bool: return game.mode == "shop") and game.run.coins == expected, "live collector settlement expected %d from %d" % [expected,sun])
 	if failures == 0:
 		print("PASS: elite picks, free goods and refresh upgrades, finance and live collector threshold/continuation")

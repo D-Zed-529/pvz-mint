@@ -25,7 +25,6 @@ func _case(box: Vector2i, yard: int, film: bool) -> void:
 	root.size = box
 	if change_scene_to_file("res://scenes/title.tscn") != OK: _expect(false, "title"); return
 	await _frames(35)
-	_click(current_scene.get_node("Stack/Continue"))
 	await _frames(27)
 	for name in ["Yard%d" % yard, "NewCampaign", "Fill", "Start"]:
 		var button := _find(name)

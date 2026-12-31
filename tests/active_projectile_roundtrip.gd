@@ -16,11 +16,10 @@ func _run() -> void:
 	if not ok(base.get_base_dir() == temp and base.get_file().begins_with("MintNewGear-") and data == base.path_join("PVZ Mint Godot"), "isolated save path"): return
 	change_scene_to_file("res://scenes/title.tscn")
 	for i in 5: await process_frame
-	current_scene.get_node("Stack/Play").pressed.emit()
 	var game := current_scene
 	var stage := game.get_node("Stage")
-	stage.get_child(0).get_node("Yard2").pressed.emit()
-	stage.get_child(0).get_node("NewCampaign").pressed.emit()
+	stage.get_child(0).find_child("Yard2",true,false).pressed.emit()
+	stage.get_child(0).find_child("NewCampaign",true,false).pressed.emit()
 	var table := stage.get_child(0)
 	table.get_node("Bottom/Fill").pressed.emit()
 	table._remove(0)

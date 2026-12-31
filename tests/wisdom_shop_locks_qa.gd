@@ -97,7 +97,6 @@ func _run() -> void:
 	root.size = Vector2i(1200, 720) if not OS.get_cmdline_user_args().has("small") else Vector2i(800, 480)
 	change_scene_to_file("res://scenes/title.tscn")
 	await _frames()
-	current_scene.get_node("Stack/Play").pressed.emit()
 	game = current_scene
 	_find("Yard2").pressed.emit()
 	_find("OpenGrowth").pressed.emit()
@@ -180,8 +179,7 @@ func _run() -> void:
 		if button.text == "保存并退出":
 			button.pressed.emit()
 			break
-	if not await _until(func() -> bool: return current_scene != null and current_scene.scene_file_path.ends_with("title.tscn")): return _fail("native save and return to title")
-	current_scene.get_node("Stack/Continue").pressed.emit()
+	if not await _until(func() -> bool: return current_scene != null and current_scene.scene_file_path.ends_with("title.tscn") and current_scene.mode == "yards"): return _fail("native save and return to title")
 	game = current_scene
 	_find("Yard2").pressed.emit()
 	_find("ResumeCampaign").pressed.emit()

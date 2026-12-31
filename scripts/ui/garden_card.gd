@@ -39,7 +39,9 @@ var market_listing := false
 var banner_space := 0.0
 var pocket_count := 0
 var reward_listing := false
+const Packet := preload("res://scripts/ui/reward_packet.gd")
 var reward_glow: Panel
+var packet: Packet
 var order_number := -1
 var inset := false
 var paper_shadow: TextureRect
@@ -167,15 +169,16 @@ func _layout_nameplate() -> void:
 		point -= 1
 	caption.add_theme_font_size_override("font_size", point)
 	var name_line := size.y * (0.585 if market_listing else 0.643)
+	if packet: name_line = size.y * 0.677
 	caption.position = Vector2((size.x - width) * 0.5, name_line)
 	caption.size = Vector2(width, 17.0 if market_listing else maxf(17.0, size.y * 0.108))
 	# A narrower shop window leaves a clean pocket for the landed lock mark.
 	var art_width := size.x * (0.59 if market_listing else 0.71)
-	var art_y := size.y * 0.153
+	var art_y := size.y * (0.19 if packet else 0.153)
 	if banner_space > 0.0 and not (locked or sold):
 		art_y = maxf(art_y, banner_space + 1.0)
 	portrait.position = Vector2((size.x - art_width) * 0.5, art_y)
-	portrait.size = Vector2(art_width, maxf(1.0, name_line - art_y - 3.0))
+	portrait.size = Vector2(art_width, maxf(1.0, name_line - art_y - (10.0 if packet else 3.0)))
 	if not coin_line:
 		footer.position = Vector2(size.x * 0.12, caption.get_rect().end.y + 2.0)
 		footer.size = Vector2(size.x * 0.76, maxf(17.0, size.y * 0.095))
@@ -200,7 +203,10 @@ func configure(key: String, rarity: String, image: Texture2D, title: String, lin
 	portrait.material = PlantPigment.badge_finish(image, leaf_lift, side_glint)
 	caption.text = title
 	footer.text = line
-	surface.texture = MintBattleMaterials.art("packet") if inset and visual == "seed" else frame_texture(visual)
+	if packet:
+		surface.texture = Packet.frame(visual)
+	else:
+		surface.texture = MintBattleMaterials.art("packet") if inset and visual == "seed" else frame_texture(visual)
 	_layout_contents()
 
 func style() -> void:
@@ -258,7 +264,10 @@ func style() -> void:
 	elif held: tint = Color(0.84, 0.80, 0.7)
 	elif selected: tint = Color(1.03, 1.09, 0.93) if inset else Color(1.08, 1.06, 0.98)
 	elif over: tint = Color(1.15, 1.12, 1.01)
-	if reward_listing:
+	if packet:
+		packet.size = size
+		packet.choose(selected and not disabled and not sold)
+	elif reward_listing:
 		if reward_glow == null:
 			reward_glow = Panel.new()
 			reward_glow.mouse_filter = Control.MOUSE_FILTER_IGNORE

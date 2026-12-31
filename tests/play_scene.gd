@@ -43,39 +43,36 @@ func _title(path: String) -> void:
 	root.add_child(view)
 	current_scene = view
 	await process_frame
-	var play: Button = view.get_node("Stack/Play")
-	var resume: Button = view.get_node("Stack/Continue")
-	var display: Button = view.get_node("Stack/Display")
-	var started_full := root.mode == Window.MODE_FULLSCREEN
-	var expected_initial := ("窗口模式" if started_full else "全屏模式") + "   F11"
-	if play.get_rect().end.x >= 480 or play.size.x <= resume.size.x or display.text != expected_initial:
-		printerr("FAIL: title action hierarchy or window caption")
+	if view.mode != "yards" or view.courtyard.signs.size() != 3:
+		printerr("FAIL: expected three visible save signs")
 		quit(1)
 		return
 	await RenderingServer.frame_post_draw
 	var saved := root.get_texture().get_image().save_png(path)
-	_click(display.get_global_rect().get_center())
+	var started_full := root.mode == Window.MODE_FULLSCREEN
+	_click(view.find_child("Settings",true,false).get_global_rect().get_center())
 	await process_frame
-	var toggled_full := not started_full
-	if (root.mode == Window.MODE_FULLSCREEN) != toggled_full or display.text != (("窗口模式" if toggled_full else "全屏模式") + "   F11"):
+	_click(view.find_child("Display",true,false).get_global_rect().get_center())
+	await process_frame
+	if (root.mode == Window.MODE_FULLSCREEN) == started_full:
 		printerr("FAIL: display button does not switch display mode")
 		quit(1)
 		return
 	_press(KEY_F11)
 	await process_frame
-	if (root.mode == Window.MODE_FULLSCREEN) != started_full or display.text != expected_initial:
+	if (root.mode == Window.MODE_FULLSCREEN) != started_full:
 		printerr("FAIL: F11 does not return to previous display mode")
 		quit(1)
 		return
-	_click(play.get_global_rect().get_center())
+	_press(KEY_ESCAPE)
 	await process_frame
+	_click(view.find_child("Yard1",true,false).get_global_rect().get_center())
 	await process_frame
-	var campaign = current_scene
-	if campaign == null or campaign.mode != "yards" or campaign.entry_mode != "yards":
-		printerr("FAIL: title Start button did not reach the yards picker (mode=%s entry=%s)" % [campaign.mode if campaign else "null", campaign.entry_mode if campaign else "null"])
+	if current_scene != view or view.mode != "yard" or view.slot != 1:
+		printerr("FAIL: entering slot must keep the same courtyard")
 		quit(1)
 		return
-	print("PASS: 开始战役进入选档，显示按钮与 F11 正常切换")
+	print("PASS: 三块门牌、进入后院、显示按钮与 F11 正常切换")
 	quit(saved)
 
 func _battle(path: String) -> void:
@@ -587,10 +584,10 @@ func _loss(path: String, rich := true, intruder_id := "normal", many_badges := f
 		quit(1)
 		return
 	var end = view.get_node("Stage").get_child(0)
-	var floor_section: Control = end.get_node("Report/FloorSummary")
-	var run_section: Control = end.get_node("Report/RunSummary")
-	var floor_stats: GridContainer = floor_section.get_node("Metrics")
-	var run_stats: GridContainer = run_section.get_node("Metrics")
+	if end.book.visible or end.retry.disabled:
+		printerr("FAIL: summary should start closed with an active retry")
+		quit(1)
+		return
 	if report_args.has("report-stages"):
 		await create_timer(0.115).timeout
 		await RenderingServer.frame_post_draw
@@ -599,8 +596,8 @@ func _loss(path: String, rich := true, intruder_id := "normal", many_badges := f
 			quit(saved)
 			return
 		if report_args.has("staggered"):
-			var heading: Control = end.get_node("Report/Heading")
-			if heading.modulate.a < 0.45 or run_section.modulate.a > 0.05 or end.retry.disabled:
+			var heading: Control = end.find_child("Heading",true,false)
+			if heading.modulate.a < 0.45 or end.book.visible or end.retry.disabled:
 				printerr("FAIL: loss heading first, run summary later, retry remains enabled")
 				quit(1)
 				return
@@ -619,101 +616,54 @@ func _loss(path: String, rich := true, intruder_id := "normal", many_badges := f
 		if saved != OK:
 			quit(saved)
 			return
-		if report_args.has("staggered") and floor_section.modulate.a <= run_section.modulate.a + 0.15:
-			printerr("FAIL: the floor and run summaries must enter separately")
-			quit(1)
-			return
 	await create_timer(0.65).timeout
+	_click(end.open_button.get_global_rect().get_center())
+	await create_timer(0.25).timeout
+	var floor_stats: GridContainer = end.report.get_node("FloorSummary/Metrics")
+	var run_stats: GridContainer = end.report.get_node("RunSummary/Metrics")
 	var floor_text: Array = floor_stats.get_children().map(func(metric: Node) -> String: return metric.get_node("Value").text)
 	var run_text: Array = run_stats.get_children().map(func(metric: Node) -> String: return metric.get_node("Value").text)
 	var expected_floor := ["1:27", "31", "18", "1725"] if rich else ["0:00", "0", "0", "0"]
 	var expected_run := ["63", "13" if many_badges else "4"] if rich else ["0", "0"]
-	if floor_text != expected_floor or run_text != expected_run or end.get_node("Report").get_rect().end.y > 580.0 or not end.retry.visible or end.retry.size.x <= end.back.size.x:
+	if floor_text != expected_floor or run_text != expected_run or not end.book.visible or end.page != 0 or not end.retry.visible or end.retry.size.x <= end.back.size.x:
 		printerr("FAIL: separated battle report values, layout or primary action: ", floor_text, " / ", run_text)
 		quit(1)
 		return
 	await RenderingServer.frame_post_draw
 	saved = root.get_texture().get_image().save_png(path)
-	if not rich and report_args.has("keyboard-report"):
+	end.turn_page(1)
+	await create_timer(0.24).timeout
+	if not rich:
 		var empty := end.report.get_node("EmptyBadges") as Label
 		if empty.get_theme_font_size("font_size") < 17 or not empty.visible or end.report.has_node("Badges"):
 			printerr("FAIL: zero-badge report shows the readable empty status")
 			quit(1)
 			return
-		end.retry.grab_focus()
-		if not end.retry.has_focus():
-			quit(1)
-			return
-		var tab := InputEventKey.new()
-		tab.keycode = KEY_TAB
-		tab.pressed = true
-		root.push_input(tab, true)
-		await RenderingServer.frame_post_draw
-		if not end.back.has_focus() or root.get_texture().get_image().save_png(path.get_basename() + "-focus.png") != OK:
-			printerr("FAIL: keyboard advances from retry to back")
-			quit(1)
-			return
-	if report_args.has("hunter-badges") or report_args.has("garden-badges"):
-		var rack := end.get_node("Report/Badges").get_child(0) as HBoxContainer
-		var materials = load("res://scripts/ui/materials.gd")
-		var ids := ["auto_collect_sun", "potato_chain"] if report_args.has("garden-badges") else ["boss_hunter", "supersonic_pea"]
-		var atlas_name := "garden_chain_badges.png" if report_args.has("garden-badges") else "kinetic_hunter_badges.png"
-		for i in 2:
-			var badge_id: String = ids[i]
-			var badge := rack.get_child(i) as TextureRect
-			var icon := badge.get_child(0).texture as AtlasTexture
-			if icon == null or icon.atlas.resource_path.get_file() != atlas_name or icon != materials.emblem("passive", badge_id):
-				printerr("FAIL: small socket uses the revised badge")
-				quit(1)
-				return
+	if report_args.has("hunter-badges") or report_args.has("garden-badges") or many_badges:
+		var rack := end.report.get_node("Badges") as Control
+		for badge in rack.get_children():
+			var badge_id: String = badge.get_meta("passive_id")
+			var icon: Texture2D = badge.get_node("Paint").get_child(1).texture
 			badge.mouse_entered.emit()
-			await RenderingServer.frame_post_draw
-			if end.badge_tip.icon.texture != icon or end.badge_tip.heading.text != battle.run.catalog.passives[badge_id].name or root.get_texture().get_image().save_png(path.get_basename() + "-" + badge_id + ".png") != OK:
+			await process_frame
+			if end.badge_tip.icon.texture != icon or end.badge_tip.heading.text != battle.run.catalog.passives[badge_id].name:
 				printerr("FAIL: small badge and its disclosure share the same emblem")
 				quit(1)
 				return
 			badge.mouse_exited.emit()
 	if many_badges:
-		var rail: ScrollContainer = end.get_node("Report/Badges")
-		var bar := rail.get_h_scroll_bar()
-		var bounds := bar.get_global_rect()
-		if report_args.has("report-sockets"):
-			var first := rail.get_child(0).get_child(0) as TextureRect
-			var frame := first.texture
-			var first_id: String = battle.run.passive_ids_by_quality()[0]
-			if frame != MintRarityFrame.texture(battle.run.passives[first_id]):
-				printerr("FAIL: report badges use the shared rarity template")
-				quit(1)
-				return
-			first.mouse_entered.emit()
-			await RenderingServer.frame_post_draw
-			var tip: MintShopTooltip = end.badge_tip
-			var beside: bool = tip.get_global_rect().end.x < end.report.get_global_rect().position.x
-			if not beside or not tip.visible or tip.heading.text != battle.run.catalog.passives[first_id].name or tip.icon.texture != first.get_child(0).texture:
-				printerr("FAIL: the report's badge disclosure matches its entry")
-				quit(1)
-				return
-			if root.get_texture().get_image().save_png(path.get_basename() + "-badge-tip.png") != OK:
-				quit(1)
-				return
-		if not bar.visible or bounds.size.y <= 0.0:
-			printerr("FAIL: the full badge row has no usable scrollbar")
-			quit(1)
-			return
-		_click(bounds.end - Vector2(3.0, bounds.size.y * 0.5))
+		_click(end.report.get_node("BadgeNext").get_global_rect().get_center())
 		await process_frame
-		if rail.scroll_horizontal <= 0:
-			printerr("FAIL: scrolling did not move the badge row")
+		if end.offset != 12 or end.badge_tip.visible or end.report.get_node("Badges").get_child_count() != 1:
+			printerr("FAIL: final passive must remain accessible with no stale tooltip")
 			quit(1)
 			return
-		if report_args.has("report-sockets") and end.badge_tip.visible:
-			printerr("FAIL: scrolling dismisses an old badge disclosure")
-			quit(1)
-			return
-		await RenderingServer.frame_post_draw
-		if root.get_texture().get_image().save_png(path.get_basename() + "-scrolled.png") != OK:
-			quit(1)
-			return
+	end.close_book()
+	end.retry.grab_focus()
+	if not end.retry.has_focus():
+		printerr("FAIL: focus not restored after closing the book")
+		quit(1)
+		return
 	if report_args.has("back-title"):
 		_click(end.back.get_global_rect().get_center())
 		await process_frame
@@ -886,6 +836,7 @@ func _gold(path: String) -> void:
 		return
 	_click(view.cards[1].get_global_rect().get_center())
 	_click(confirm.get_global_rect().get_center())
+	await create_timer(0.30).timeout
 	if run.passives.get(view.state.offers[1].id) != "gold" or run.passives.size() != 1:
 		printerr("FAIL: claim the selected gold badge once")
 		quit(1)

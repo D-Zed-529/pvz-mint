@@ -68,7 +68,6 @@ func _run() -> void:
 		quit(2)
 		return
 	await _ready_frames()
-	_click(current_scene.get_node("Stack/Continue"))
 	await _ready_frames()
 	var campaign: Variant = current_scene
 	_click(_find("Import"))

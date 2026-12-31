@@ -35,7 +35,6 @@ func _run() -> void:
 	root.add_child(tick)
 	if change_scene_to_file("res://scenes/title.tscn") != OK: quit(2); return
 	await _frames(25)
-	_click(current_scene.get_node("Stack/Continue"))
 	await _frames(25)
 	for label in ["Yard1","NewCampaign","Fill","Start"]:
 		var ctrl := _find(label)

@@ -17,12 +17,11 @@ func _run() -> void:
 	change_scene_to_file("res://scenes/title.tscn")
 	await process_frame
 	await process_frame
-	current_scene.get_node("Stack/Play").pressed.emit()
 	var game := current_scene
 	if game.mode != "yards": return _fail("yards")
-	_stage(game).get_node("Yard2").pressed.emit()
+	_stage(game).find_child("Yard2",true,false).pressed.emit()
 	if game.mode != "yard": return _fail("yard 2 page")
-	_stage(game).get_node("NewCampaign").pressed.emit()
+	_stage(game).find_child("NewCampaign",true,false).pressed.emit()
 	if game.mode != "seeds": return _fail("seed bench")
 	_stage(game).get_node("Bottom/Fill").pressed.emit()
 	_stage(game).get_node("Bottom/Start").pressed.emit()
@@ -52,10 +51,9 @@ func _run() -> void:
 	await process_frame
 	var saved: Dictionary = storage.read(2)
 	if saved != before: return _fail("saved expanded shop state")
-	current_scene.get_node("Stack/Continue").pressed.emit()
 	game = current_scene
-	_stage(game).get_node("Yard2").pressed.emit()
-	_stage(game).get_node("ResumeCampaign").pressed.emit()
+	_stage(game).find_child("Yard2",true,false).pressed.emit()
+	_stage(game).find_child("ResumeCampaign",true,false).pressed.emit()
 	if game.mode != "shop": return _fail("reopened expanded shop")
 	shop = game.shop_view
 	if shop.market_cards.items.size() != 7 or shop.market_cards.passives.size() != 7: return _fail("reopened slots")

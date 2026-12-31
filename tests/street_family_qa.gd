@@ -26,7 +26,6 @@ func _run() -> void:
 	root.size = box
 	if change_scene_to_file("res://scenes/title.tscn") != OK: quit(2); return
 	await _frames(35)
-	_click(current_scene.get_node("Stack/Continue"))
 	await _frames(27)
 	for name in ["Yard1","NewCampaign","Fill","Start"]:
 		var widget := _find(name)
