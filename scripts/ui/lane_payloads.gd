@@ -1,6 +1,8 @@
 extends Node2D
 class_name MintLanePayloads
 
+const PlantFace := preload("res://scripts/ui/plant_expression.gd")
+
 const ATLAS := preload("res://assets/combat/lane_payloads.png")
 const VARIANTS := preload("res://assets/combat/lane_payload_variants.png")
 # Approved original stylized loop, 8 columns by 3 rows. Each frame tiles horizontally.
@@ -67,7 +69,10 @@ func _piece(texture: Texture2D, region: Rect2) -> AtlasTexture:
 func sweep(cell: Vector2i, rows: Array[int], cold: bool, at: float) -> void:
 	var source := projection.lawn.cell_rect(cell).get_center()
 	var body: Texture2D = get_node("/root/Library").plant_art("jalapeno_calm" if cold else "jalapeno")
-	sweeps.append({"at": at, "x": projection.point(source).x, "row": cell.y, "rows": rows, "cold": cold, "body": body})
+	var pepper := PlantFace.release(impact_layer,"jalapeno_calm" if cold else "jalapeno",body)
+	var cue := {"at": at, "x": projection.point(source).x, "row": cell.y, "rows": rows, "cold": cold, "body": body, "pepper":pepper}
+	sweeps.append(cue)
+	_pepper_face(cue,0.0)
 	sync(at)
 	queue_redraw()
 	impact_layer.queue_redraw()
@@ -87,6 +92,8 @@ func sync(time: float) -> void:
 	if live_fire or fire_was_live or not sweeps.is_empty() or not meteors.is_empty(): queue_redraw()
 	if not meteors.is_empty() or not sweeps.is_empty(): impact_layer.queue_redraw()
 	fire_was_live = live_fire
+	for cue in sweeps:
+		if cue.has("pepper"): _pepper_face(cue,(clock-float(cue.at))/ROW_MS)
 	while not sweeps.is_empty() and clock - sweeps.front().at >= ROW_MS: sweeps.pop_front()
 	while not meteors.is_empty() and clock - meteors.front().at >= METEOR_MS: meteors.pop_front()
 
@@ -221,8 +228,13 @@ func _impact_ring(at: Vector2, age: float) -> void:
 		draw_multiline(points, Color(0.64, 0.34, 0.19, alpha * 0.44), 7.0, true)
 		draw_multiline(points, Color(1.0, 0.82, 0.47, alpha * 0.80), 2.5, true)
 
-func _pepper_burst(cue: Dictionary, phase: float) -> void:
-	if phase >= 0.43: return
+func _pepper_face(cue: Dictionary, phase: float) -> void:
+	var sprite: Sprite2D = cue.pepper
+	if phase >= 0.31:
+		sprite.hide()
+		sprite.queue_free()
+		cue.erase("pepper")
+		return
 	var foot := Vector2(cue.x, _row_ground(cue.row).y + 6.0)
 	var land := smoothstep(0.0, 0.094, phase)
 	var spring := smoothstep(0.094, 0.216, phase)
@@ -231,8 +243,15 @@ func _pepper_burst(cue: Dictionary, phase: float) -> void:
 	var height := minf(82.0 - 16.0 * land + 28.0 * spring, foot.y - 84.0) * (1.0 - release * 0.62)
 	var tint := 1.0 - smoothstep(0.24, 0.31, phase)
 	var pivot := foot - Vector2(0, minf(14.0 * (1.0 - land), maxf(0.0, foot.y - height - 82.0)))
-	_stamp(impact_layer, body, pivot, height * body.get_width() / body.get_height(), Vector2(0.5, 1.0),
-		tint, false, -0.16 * land + 0.29 * spring)
+	sprite.position = pivot
+	sprite.rotation = -0.16 * land + 0.29 * spring
+	sprite.scale = Vector2.ONE * height / body.get_height()
+	sprite.modulate.a = tint
+	PlantFace.squeeze(sprite,land*(1.0-spring))
+
+func _pepper_burst(cue: Dictionary, phase: float) -> void:
+	if phase >= 0.43: return
+	var foot := Vector2(cue.x, _row_ground(cue.row).y + 6.0)
 	var burst := smoothstep(0.09, 0.29, phase)
 	var fade := 1.0 - smoothstep(0.25, 0.43, phase)
 	var edge := projection.area(projection.lawn.rect)

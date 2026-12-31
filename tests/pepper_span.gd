@@ -15,6 +15,7 @@ func _test() -> void:
 	for cold in [false,true]:
 		await _pass(cold,args.has("center"))
 		if failed: return
+	await preload("res://tests/scene_cleanup.gd").finish(self)
 	print("PASS: paid edge/center fire and ice, row contacts, clock hold, expiry and disposal")
 	quit()
 
@@ -45,7 +46,8 @@ func _pass(cold: bool,middle: bool) -> void:
 	var layer: MintLanePayloads = stage.art.lane_payloads
 	var element := "ice" if cold else "fire"
 	var hits := []
-	world.pepper_sweep.connect(func(cell,rows,frost): hits.append([cell,rows.duplicate(),frost,world.now]))
+	var ref: WeakRef = weakref(world)
+	world.pepper_sweep.connect(func(cell,rows,frost): hits.append([cell,rows.duplicate(),frost,ref.get_ref().now]))
 	var initial := run.coins
 	var at := 0.0
 	var onset := []

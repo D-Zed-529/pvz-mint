@@ -158,13 +158,13 @@ func _chomp(folder: String, mode: String, before: bool, world: MintBattle, view)
 		var drift := [0.0]
 		var active: Dictionary = view.art.peeks[p.get_instance_id()]
 		var inspect := func() -> void:
-			var jaw: Sprite2D = active.sprite
-			for step in [0, 4, 1]:
-				if jaw.texture != MintPlantCombatArt.chomp_pose(step): continue
-				if poses.is_empty() or poses.back() != step: poses.append(step)
-				var anchor: Vector2 = MintPlantCombatArt.ROOTS[step]
-				var point := jaw.to_global(anchor - jaw.texture.get_size() * 0.5)
-				drift[0] = maxf(drift[0], point.distance_to(active.node.global_position))
+			var rig = active.double_chomper_rig
+			var head: Dictionary = rig.heads[0]
+			var opening: float = head.lower.rotation
+			var step := 0 if opening > -0.08 else (1 if opening < -0.58 else 4)
+			if poses.is_empty() or poses.back() != step: poses.append(step)
+			drift[0] = maxf(drift[0], rig.root_bone.global_position.distance_to(active.node.global_position))
+			drift[0] = maxf(drift[0], head.upper.global_position.distance_to(head.lower.global_position))
 		if ordered:
 			var layer: Node2D = view.art.plant_strikes.pressure_layer
 			var giant: Node2D = view.art.peeks[boss.get_instance_id()].node
@@ -228,7 +228,8 @@ func _chomp(folder: String, mode: String, before: bool, world: MintBattle, view)
 		if ordered:
 			RenderingServer.frame_post_draw.disconnect(inspect)
 			print("JAW motion ", poses, " root drift ", drift[0])
-			if poses != [0, 4, 1, 4] or drift[0] > 0.1: return _fail("open, half-close, closed, half-open without root slide")
+			var opened := poses.find(0)
+			if opened < 0 or poses.slice(opened, opened + 4) != [0,4,1,4] or drift[0] > 0.1: return _fail("open, half-close, closed, half-open without root slide")
 	else:
 		if p.state != "digesting" or target.life != 0.0 or boss.life != boss_hp or adjacent.life != adjacent.max_life:
 			return _fail("nearest normal prey only, boss remains immune to a swallow")
@@ -238,9 +239,9 @@ func _chomp(folder: String, mode: String, before: bool, world: MintBattle, view)
 			await create_timer(0.078).timeout
 			if not await _capture(folder, "chomp-close"): return _fail("record the jaw closure while the giant stays in front")
 			if OS.get_cmdline_user_args().has("jaw-inbetween"):
-				var jaw: Sprite2D = view.art.peeks[p.get_instance_id()].sprite
-				if jaw.texture != MintPlantCombatArt.chomp_pose(4) or view.art.peeks[boss.get_instance_id()].node.z_index <= view.art.peeks[p.get_instance_id()].node.z_index:
-					return _fail("a real bite uses the painted jaw transition behind the giant")
+				var jaw: Dictionary = view.art.peeks[p.get_instance_id()].double_chomper_rig.heads[0]
+				if jaw.lower.rotation <= -0.69 or jaw.lower.rotation >= 0.24 or jaw.upper.global_position != jaw.lower.global_position or view.art.peeks[boss.get_instance_id()].node.z_index <= view.art.peeks[p.get_instance_id()].node.z_index:
+					return _fail("a real bite uses a hinged jaw transition behind the giant")
 		await create_timer(0.35).timeout
 		if not await _capture(folder, "chomp-digest"): return _fail("digest screenshot")
 		var restored: MintBattle = MintCheckpoint.restore(world.run.catalog, MintCheckpoint.pack(world)).battle

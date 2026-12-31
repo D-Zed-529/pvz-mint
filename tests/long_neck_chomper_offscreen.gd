@@ -59,12 +59,13 @@ func _run()->void:
 	var plant:=await _scenario(false,false,false)
 	if not await _capture("00-single-idle.png"):return _fail("idle image")
 	var record: Dictionary=battle.art.peeks[plant.get_instance_id()]
-	if record.has("double_chomper_rig") and record.double_chomper_rig.visible:return _fail("ordinary idle not preserved")
+	var resting=record.get("double_chomper_rig")
+	if resting==null or not resting.visible or resting.heads[0].extended[0].visible:return _fail("ordinary resting neck")
 	world.advance(.001)
 	battle.art.update_views(.016)
 	var anchor:Vector2=record.node.position
 	var rig=record.get("double_chomper_rig")
-	if rig==null or rig.skeleton.get_bone_count()!=5 or rig.parts.size()!=4:return _fail("real single long-neck skeleton")
+	if rig!=resting or rig.skeleton.get_bone_count()!=7 or rig.parts.size()!=5:return _fail("real single long-neck skeleton")
 	for frame in range(1,27):
 		world.advance(1.0/60.0)
 		battle.art.update_views(1.0/60.0)
@@ -73,7 +74,7 @@ func _run()->void:
 			if not await _capture("single-%02d-%dms.png"%[frame,roundi(frame*1000.0/60.0)]):return _fail("single continuous frame")
 		if frame==8 and (rig.heads[0].head.position.x<75.0 or not rig.heads[0].extended[0].visible):return _fail("real neck extension missing")
 		if frame==14 and (rig.heads[0].head.position.x<240.0 or front_hits.size()<2 or front_hits.size()>3):return _fail("outbound head reaches far zone")
-		if frame==26 and (not plant.front_chomp_sweep.is_empty() or front_hits.size()!=3 or rig.visible):return _fail("no return hits and normal single appears")
+		if frame==26 and (not plant.front_chomp_sweep.is_empty() or front_hits.size()!=3 or not rig.visible or rig.heads[0].extended[0].visible or rig.heads[0].head.scale.y<1.08):return _fail("no return hits and normal single appears")
 	if world.zombies_defeated!=3:return _fail("exact three swallowed")
 	plant=await _scenario(true,false,false)
 	if not await _capture("dual-00-idle.png"):return _fail("dual idle")
@@ -82,7 +83,7 @@ func _run()->void:
 	record=battle.art.peeks[plant.get_instance_id()]
 	rig=record.double_chomper_rig
 	anchor=record.node.position
-	if rig.skeleton.get_bone_count()!=9:return _fail("actual dual skeleton")
+	if rig.skeleton.get_bone_count()!=11:return _fail("actual dual skeleton")
 	for frame in range(1,27):
 		world.advance(1.0/60.0)
 		battle.art.update_views(1.0/60.0)

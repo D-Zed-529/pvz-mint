@@ -192,5 +192,6 @@ func _test() -> void:
 	_expect(view.art.plant_lifecycle.active.is_empty() and grey.immortality_used and wall.immortality_used,"light expires, permanent silver remains")
 	view.queue_free()
 	await process_frame
+	await preload("res://tests/scene_cleanup.gd").finish(self)
 	if failures==0: print("PASS plant_immortality: tiers, health cap, paid planting, original exclusions, shovel, death effects, checkpoint/old save, conditional HP, writer, actual material and light")
 	quit(failures)

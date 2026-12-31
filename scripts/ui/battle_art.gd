@@ -36,6 +36,8 @@ const HAMMER_RECOVER_MS := 308.0
 const Elements := preload("res://scripts/ui/element_signals.gd")
 const StemRig := preload("res://scripts/ui/plant_stem_rig.gd")
 const PlantSpring := preload("res://scripts/ui/plant_spring.gd")
+const PlantFace := preload("res://scripts/ui/plant_expression.gd")
+const Reactions := preload("res://scripts/ui/plant_reactions.gd")
 const DoubleChomper := preload("res://scripts/ui/double_chomper_rig.gd")
 const PlantPigment := preload("res://scripts/ui/plant_pigment.gd")
 const BracedFall := preload("res://scripts/ui/braced_fall.gd")
@@ -48,6 +50,7 @@ const DEFEAT_END_MS := 530.0
 const HIT_PEAK_MS := 35.0
 const HIT_RETURN_MS := 90.0
 const HIT_TILT := deg_to_rad(2.5)
+const PlantTransition := preload("res://scripts/ui/plant_transition.gd")
 const BLOOM_PREP_MS := 190.0
 const BLOOM_OPEN_MS := 340.0
 const MOWER_ATLAS := preload("res://assets/combat/mower_pvz_refresh.png")
@@ -71,6 +74,7 @@ var seed_limits := PackedFloat32Array()
 var model: MintBattle
 var projection: MintLawnProjection
 var peeks: Dictionary = {}
+var reactions := Reactions.new()
 var current: Dictionary = {}
 var textures: Dictionary = {}
 var flash_materials: Dictionary = {}
@@ -185,6 +189,7 @@ var coin_pops: Array[Dictionary] = []
 
 func connect_model(battle: MintBattle, camera: MintLawnProjection) -> void:
 	model = battle
+	reactions.bind(model,peeks)
 	projection = camera
 	writer_effects.world = battle
 	writer_effects.projection = camera
@@ -356,12 +361,16 @@ func update_views(delta: float) -> void:
 		if not paper_debris[index].sync(model.now):
 			paper_debris[index].queue_free()
 			paper_debris.remove_at(index)
+	reactions.scan()
 	var crowns: Array[Rect2] = []
 	for p: MintPlant in model.plants.values():
 		var base := Vector2(p.bounds.get_center().x, p.bounds.end.y + 3)
 		var portrait := _plant_look(p)
+		if p.id == "coffee_shroom":
+			portrait = PlantTransition.shroom(peeks.get(p.get_instance_id(),{}),p,model.now)
 		var p_size := plant_extent(p.id, portrait)
 		var view := _view_for(p, PLANTS + portrait, p_size, true)
+		var gesture := reactions.sample(p,view)
 		var node: Node2D = view.node
 		var sprite: Sprite2D = view.sprite
 		var stem := MintPeaMotion.profile(p)
@@ -387,6 +396,7 @@ func update_views(delta: float) -> void:
 		var fit_tex := base_tex if spitting else sprite.texture
 		sprite.scale = Vector2.ONE * minf(p_size.x / fit_tex.get_width(), p_size.y / fit_tex.get_height())
 		if p.id == "watermelon": sprite.scale *= MELON_BODY_SCALE
+		if p.id == "coffee_shroom": PlantTransition.shroom_size(view,sprite)
 		var since := maxf(0.0, model.now - p.born)
 		var settle := maxf(0.0, 1.0 - since / 230.0)
 		sprite.scale *= Vector2(1 + sin(settle * TAU) * 0.09 * settle, 1 - sin(settle * TAU) * 0.13 * settle)
@@ -420,6 +430,9 @@ func update_views(delta: float) -> void:
 		if spring != Vector3.ZERO:
 			sprite.scale *= Vector2(1.0+spring.x,1.0+spring.y)
 			sway += spring.z
+		if not rooted_stem and p.id != "chomper":
+			sway += gesture.x
+			sprite.scale *= Vector2(1.0-gesture.y*0.44,1.0+gesture.y)
 		sprite.rotation = sway
 		sprite.position = Vector2(0.0, -sprite.texture.get_height() * sprite.scale.y * 0.5)
 		# Rotate about the soil contact, not the image center. Bloom and bite
@@ -442,8 +455,9 @@ func update_views(delta: float) -> void:
 				jump = _squash_return(base, p_size, node, sprite, float(view.squash_landed_x), (from_landing - 105.0) / 300.0)
 		elif p.id == "chomper":
 			var dual := portrait == "chomper_double"
-			var stretching := not p.front_chomp_sweep.is_empty() or not p.rear_chomp_sweep.is_empty()
-			if (dual or stretching) and DoubleChomper.available():
+			# Keep the same jaw joints and leaf root through idle, sweeps,
+			# chewing and recovery. Swapping to a full portrait moved the hinge.
+			if DoubleChomper.available():
 				if not view.has("double_chomper_rig") or view.get("chomper_rig_dual",false)!=dual:
 					if view.has("double_chomper_rig"):
 						view.double_chomper_rig.queue_free()
@@ -459,9 +473,7 @@ func update_views(delta: float) -> void:
 			else:
 				if view.has("double_chomper_rig"): view.double_chomper_rig.hide()
 				sprite.show()
-				if view.get("long_chomp_active",false): chomp_cues.erase(p.get_instance_id())
 				_chomper_pose(p, sprite, p_size)
-			view["long_chomp_active"] = stretching
 		elif p.id == "sunflower":
 			rooted_stem = not _sunflower_pose(p, view, p_size) and rooted_stem
 		elif p.id == "cherry_bomb" and p.state == "second_blast":
@@ -491,6 +503,7 @@ func update_views(delta: float) -> void:
 			elif "fire_pea" in p.bonus_passives: color_kind = "fire"
 			elif "ice_pea" in p.bonus_passives: color_kind = "ice"
 		var split_stem := bool(stem.get("forked",false)) or (p.id == "peashooter" and portrait.ends_with("_split"))
+		var amount := 1.0
 		var stem_rig: StemRig = view.get("stem_rig")
 		if stem_rig != null: stem_rig.active = rooted_stem
 		if rooted_stem:
@@ -500,10 +513,12 @@ func update_views(delta: float) -> void:
 				view["stem_rig"] = stem_rig
 			var motion := MintPeaMotion.sample(p, stem, view, model.now, float(model.t.HIT_FLASH_DURATION))
 			var nod := MintPeaMotion.nod(p, stem, motion, model.now)
+			nod += gesture.x
+			motion.w += gesture.x*0.24
+			motion.z -= gesture.y*0.38
 			var flex := MintPeaMotion.follow(p, stem, view, model.now)
 			# Hand off to the authored wind-up / open bloom without moving
 			# the leaf pivot or adding a second throw on top of the atlas.
-			var amount := 1.0
 			if p.id == "watermelon" and p.last_shot >= 0.0:
 				var age := model.now - p.last_shot
 				amount = 1.0 - smoothstep(0.0, 65.0, age) + smoothstep(230.0, 444.0, age)
@@ -538,6 +553,7 @@ func update_views(delta: float) -> void:
 			if sprite.material != finish: sprite.material = finish
 		if p.immortality_used: _revival_finish(sprite, view)
 		if view.has("double_chomper_rig") and view.double_chomper_rig.visible:
+			view.double_chomper_rig.response(view.get("mood",""),view.get("feeling",0.0),view.get("attention",Vector2.ZERO))
 			view.double_chomper_rig.update_pose(p, model.now, float(model.t.CHOMPER_SWALLOW_DURATION), sprite.material, float(model.t.HIT_FLASH_DURATION), jump, projection.stretch.x)
 		view.meter.visible = (p.health < p.max_health or p.shield > 0.0) and p.state != "second_blast"
 		view.meter.value = clampf(p.health / p.max_health, 0.0, 1.0)
@@ -553,6 +569,8 @@ func update_views(delta: float) -> void:
 				_mint_rim(view, "double_rim_%d" % part_index, dual.parts[part_index], protected_for if dual.visible else 0.0, Vector4.ZERO, false, Vector4.ZERO, p.immortality_used)
 		if view.overlay != null:
 			_mint_rim(view, "mint_shell_rim", view.overlay, protected_for if (p.has_pumpkin_shell and p.shield > 0.0) else 0.0, Vector4.ZERO, false, Vector4.ZERO, p.immortality_used)
+		if rooted_stem: stem_rig.pose_leaves(p,view,model.now,amount)
+		PlantFace.sync(model,p,view,portrait,color_kind)
 		plant_launch.follow(p, portrait, sprite, stem_rig)
 	plant_launch.end_frame()
 	_sync_tombstones()
@@ -775,20 +793,24 @@ func _sunflower_pose(p: MintPlant, view: Dictionary, extent: Vector2) -> bool:
 		return false
 	if p.ready_at > float(view.get("sun_deadline", p.ready_at)):
 		view["sun_bloom_at"] = model.now
+		reactions.neighbors(p.cell,"bloom")
 	view["sun_deadline"] = p.ready_at
 	var age := model.now - float(view.get("sun_bloom_at", -INF))
+	var twin := p.art == "sunflower_twin"
+	var left := p.ready_at - model.now
 	if age < BLOOM_OPEN_MS:
-		var spring := sin(clampf(age / BLOOM_OPEN_MS, 0.0, 1.0) * PI)
-		_set_flower_cel(sprite, p.art == "sunflower_twin", 1, extent)
-		sprite.scale *= Vector2(1.0 + spring * 0.025, 1.0 + spring * 0.035)
-		sprite.rotation = -0.05 * (1.0 - smoothstep(0.0, BLOOM_OPEN_MS, age))
-	elif p.ready_at - model.now <= BLOOM_PREP_MS:
-		var dip := 1.0 - clampf((p.ready_at - model.now) / BLOOM_PREP_MS, 0.0, 1.0)
-		_set_flower_cel(sprite, p.art == "sunflower_twin", 0, extent)
-		sprite.scale.y *= 1.0 - dip * 0.04
-		sprite.rotation = 0.035 * dip
+		_set_flower_cel(sprite, twin, 1, extent)
+		PlantTransition.flower(sprite,twin,age/BLOOM_OPEN_MS,true)
+	elif left <= BLOOM_PREP_MS:
+		_set_flower_cel(sprite, twin, 0, extent)
+		PlantTransition.flower(sprite,twin,1.0-left/BLOOM_PREP_MS,false)
 	else:
 		sprite.offset = Vector2.ZERO
+		if not twin:
+			var distance := minf(left-BLOOM_PREP_MS,age-BLOOM_OPEN_MS)
+			var bend := -0.125 * (1.0-smoothstep(0.0,166.0,distance))
+			sprite.rotation += bend
+			sprite.position = sprite.position.rotated(bend)
 		return false
 	return true
 
@@ -838,6 +860,7 @@ func _retire_plant(p: MintPlant, kind: String, side: int) -> void:
 	plant_lifecycle.play(kind, p, model.now, side)
 	var view: Dictionary = peeks.get(p.get_instance_id(), {})
 	if view.is_empty(): return
+	PlantFace.hide_all(view)
 	view["retire_kind"] = kind
 	view["retire_side"] = side
 	view["retire_at"] = model.now
@@ -1062,9 +1085,9 @@ func _squash_flight(p: MintPlant, base: Vector2, extent: Vector2, node: Node2D, 
 	var pose := 0 if age < 0.12 else (4 if age < 0.27 else (1 if age < 0.51 else (5 if age < 0.73 else 2)))
 	node.position = projection.point(Vector2(lerpf(base.x, p.attack_x, smoothstep(0.0, 1.0, flight)), base.y))
 	var height := minf(54.0, maxf(0.0, node.position.y - 85.0 - extent.y))
-	var jump := sin(pow(flight, 0.82) * PI) * height
+	var jump := 4.0 * flight * (1.0-flight) * height
 	var brace := -facing * sin(clampf(age / 0.22, 0.0, 1.0) * PI) * 5.0
-	_squash_pose(sprite, extent, pose, facing, jump, facing * sin(flight * TAU) * 0.09, brace)
+	_squash_pose(sprite, PlantTransition.squash(extent,age,false), pose, facing, jump, facing * sin(flight * TAU) * 0.09, brace)
 	return jump
 
 func _squash_return(base: Vector2, extent: Vector2, node: Node2D, sprite: Sprite2D, landing_x: float, phase: float) -> float:
@@ -1073,13 +1096,13 @@ func _squash_return(base: Vector2, extent: Vector2, node: Node2D, sprite: Sprite
 	var height := minf(32.0, maxf(0.0, node.position.y - 85.0 - extent.y))
 	var jump := sin(phase * PI) * height
 	var pose := 4 if phase < 0.18 else (5 if phase < 0.78 else 0)
-	_squash_pose(sprite, extent, pose, facing, jump, facing * sin(phase * TAU) * 0.07, 0.0)
+	_squash_pose(sprite, PlantTransition.squash(extent,phase,true), pose, facing, jump, facing * sin(phase * TAU) * 0.07, 0.0)
 	return jump
 
 func _squash_pose(sprite: Sprite2D, extent: Vector2, pose: int, facing: float, lift: float, tilt: float, brace: float) -> void:
 	sprite.texture = MintPlantStrikes.squash_pose(pose)
 	var span := sprite.texture.get_size()
-	sprite.scale = Vector2.ONE * minf((extent.x + 4.0) / span.x, extent.y / span.y)
+	sprite.scale = extent / span
 	sprite.flip_h = facing < 0.0
 	sprite.position = Vector2(brace, -span.y * sprite.scale.y * 0.5 - lift)
 	sprite.rotation = tilt
@@ -1101,7 +1124,10 @@ func _mine_rise(view: Dictionary, sprite: Sprite2D, remaining: float, glow: floa
 		stretch = 0.10 * blink - 0.08 * sin(PI * spring) + 0.31 * spring
 	else:
 		_flash(sprite, glow)
-		stretch = 0.12 * sin(PI * smoothstep(0.0, 175.0, -remaining)) - 0.04 * sin(PI * smoothstep(175.0, 315.0, -remaining))
+		# Match the last buried silhouette before the button springs up.
+		stretch = -0.087 * (1.0-smoothstep(0.0,83.0,-remaining))
+		stretch += 0.12 * sin(PI * smoothstep(0.0, 175.0, -remaining)) - 0.04 * sin(PI * smoothstep(175.0, 315.0, -remaining))
+		sprite.scale.x *= 1.0-0.085*(1.0-smoothstep(0.0,119.0,-remaining))
 	sprite.scale *= Vector2(1.0 - stretch * 0.22, 1.0 + stretch)
 	sprite.position = Vector2(0.0, -sprite.texture.get_height() * sprite.scale.y * 0.5)
 	sprite.rotation = 0.0

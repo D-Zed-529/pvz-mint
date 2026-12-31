@@ -35,7 +35,7 @@ func _run()->void:
 	var v:Dictionary=battle.art.peeks[p.get_instance_id()]
 	var duel=v.get("double_chomper_rig")
 	if duel==null or not duel is Node2D:return _fail("field must use skeletal figure")
-	if duel.skeleton.get_bone_count()!=9 or duel.parts.size()!=7 or v.sprite.visible:return _fail("actual separate rigid parts and 9 bones required")
+	if duel.skeleton.get_bone_count()!=11 or duel.parts.size()!=8 or v.sprite.visible:return _fail("actual separate rigid parts and 11 bones required")
 	if duel.heads[0].upper==duel.heads[1].upper or duel.heads[0].lower==duel.heads[1].lower:return _fail("mouth joints shared")
 	if _source(battle.cards.chomper.figure.texture)!=PORTRAIT:return _fail("actual seed card portrait")
 	battle._select("chomper")
@@ -77,7 +77,7 @@ func _run()->void:
 		if piece.material==null or piece.material.get_shader_parameter("immortal_gray")!=1.0:return _fail("whole rig gray on revival: "+piece.name)
 	if battle.art.peeks[ordinary.get_instance_id()].sprite.material!=null:return _fail("neighbor must keep color")
 	if not await _capture("06-revived-gray.png"):return _fail("gray image")
-	print("PASS native field, actual 9 bones/7 cutouts, independent rear/front bite/chew and belly, real card/drag/badge, whole rig grayscale")
+	print("PASS native field, actual 11 bones/8 cutouts, independent rear/front bite/chew and belly, real card/drag/badge, whole rig grayscale")
 	await preload("res://tests/scene_cleanup.gd").finish(self, panel)
 	quit()
 

@@ -1,5 +1,5 @@
 extends Node2D
-## A rooted rigid-part skeleton: one leaf root, two independent neck/head/jaw
+## A rooted rigid-part skeleton: two leaf fans, one or two neck/head/jaw
 ## chains. The left head uses the same right-facing paint under a mirrored
 ## neck bone, never a duplicated full plant picture.
 const FOLDER := "res://assets/combat/double_chomper_"
@@ -9,13 +9,16 @@ static var cutouts: Dictionary = {}
 var body_hit := {}
 var skeleton: Skeleton2D
 var root_bone: Bone2D
-var leaf: Sprite2D
+var leaves: Array[Bone2D] = []
+var mood := ""
+var feeling := 0.0
+var attention := Vector2.ZERO
 var heads: Array[Dictionary] = []
 var parts: Array[Sprite2D] = []
 
 static func available() -> bool:
 	for kind: String in NAMES:
-		if not ResourceLoader.exists(FOLDER + kind + ".png"): return false
+		if not cutouts.has(kind) and not ResourceLoader.exists(FOLDER + kind + ".png"): return false
 	return true
 
 static func art(kind: String) -> Texture2D:
@@ -40,14 +43,25 @@ func build(extent: Vector2, dual := true) -> void:
 	skeleton.name = "DoubleChomperSkeleton"
 	add_child(skeleton)
 	root_bone = _bone(skeleton, "SharedRoot", Vector2.ZERO, 10.0)
-	var leaf_texture := art("root")
-	leaf = _part(root_bone, "root", anchor("root","foot"), 59.0 / leaf_texture.get_width())
-	leaf.z_index = 3
+	# Split at the midrib. Both leaf fans share the whole vertical seam,
+	# so the tips can spring independently without opening a crack.
+	var blade := art("root")
+	var half := blade.get_width() * 0.5
+	for i in 2:
+		var fan := _bone(root_bone,"LeftLeaves" if i == 0 else "RightLeaves",Vector2.ZERO,29.5)
+		leaves.append(fan)
+		var region := AtlasTexture.new()
+		region.atlas = blade
+		region.region = Rect2(half*i,0,half,blade.get_height())
+		region.filter_clip = true
+		var leaf := _part(fan,"root",anchor("root","foot")-region.region.position,59.0/blade.get_width())
+		leaf.texture = region
+		leaf.z_index = 3
 	for i in (2 if dual else 1):
 		var facing := 1.0 if i==0 else -1.0
 		var side := "Front" if i==0 else "Rear"
-		var length := 37.0 if i == 0 else 34.0
-		var neck := _bone(root_bone, side+"Neck", Vector2(5.0*facing,-9.0), length)
+		var length := 37.0 if dual and i == 0 else 34.0
+		var neck := _bone(root_bone, side+"Neck", Vector2(5.0*facing if dual else -17.0,-9.0), length)
 		# Preserve one painted neck per head, reflected at its own rooted pivot.
 		var neck_delta := anchor("neck","top") - anchor("neck","foot")
 		neck.set_bone_angle(neck_delta.angle())
@@ -59,14 +73,16 @@ func build(extent: Vector2, dual := true) -> void:
 		var hinge := _bone(neck,side+"Head",neck_delta * neck_fit, 22.0)
 		var upper := _bone(hinge,side+"UpperJaw",Vector2.ZERO, 23.0)
 		var lower := _bone(hinge,side+"LowerJaw",Vector2.ZERO, 24.0)
-		var head_fit := (43.0 if i==0 else 39.5) / maxf(float(art("upper").get_width()),1.0) if dual else 55.0 / maxf(float(art("upper").get_width()),1.0)
-		var jaw_fit := head_fit
-		_part(lower,"lower",anchor("lower","hinge"),jaw_fit)
+		var head_fit := (43.0 if i==0 else 39.5) / maxf(float(art("upper").get_width()),1.0) if dual else 59.0 / maxf(float(art("upper").get_width()),1.0)
+		var throat := Polygon2D.new()
+		throat.name = "Throat"
+		hinge.add_child(throat)
+		_part(lower,"lower",anchor("lower","hinge"),head_fit)
 		_part(upper,"upper",anchor("upper","hinge"),head_fit)
 		lower.z_index = 1
 		upper.z_index = 2
 		heads.append({"neck":neck,"head":hinge,"upper":upper,"lower":lower,"facing":facing,"foot":neck.position,
-			"rest_head":hinge.position,"neck_paint":neck_paint,"extended":extended,"mouth_tip":head_fit*365.0})
+			"rest_head":hinge.position,"throat":throat,"neck_paint":neck_paint,"extended":extended,"mouth_tip":head_fit*365.0})
 	# The skin is attached as distinct rigid sprite sections, not one composite.
 
 # A long neck is a continuous curved stem between the actual grounded neck
@@ -139,6 +155,25 @@ func _part(parent: Node2D, kind: String, pivot: Vector2, fit: float) -> Sprite2D
 	parts.append(sprite)
 	return sprite
 
+func response(manner: String, strength: float, toward: Vector2) -> void:
+	mood = manner
+	feeling = strength
+	attention = toward
+
+# An eyeless plant acts with a soft jaw, a recoil of the neck and a
+# delayed rustle. The two mouths look towards a neighbour in turn.
+func _gesture(clock: float, facing: float) -> Vector3:
+	var weight := feeling * clampf(0.8 + attention.x * facing * 0.4,0.4,1.0)
+	if weight <= 0.0: return Vector3.ZERO
+	var wag := sin(clock*0.006)
+	match mood:
+		"hello","bloom","cheer": return Vector3(0.08 + 0.03*wag,0.09*wag,0.06)*weight
+		"kill","blast": return Vector3(-0.09 + 0.04*wag,0.18+0.09*wag,0.12)*weight
+		"threat": return Vector3(0.16,0.39,0.09)*weight
+		"bite","hammer": return Vector3(-0.20,0.36,-0.12)*weight
+		"lost","dug": return Vector3(0.20,-0.46,-0.10)*weight
+	return Vector3.ZERO
+
 func update_pose(plant: MintPlant, now: float, swallow_time: float, surface: Material, flash_time: float, jump: float, proj_scale_x := 1.0) -> void:
 	position.y = -jump
 	for sprite in parts:
@@ -147,6 +182,13 @@ func update_pose(plant: MintPlant, now: float, swallow_time: float, surface: Mat
 	# absorbed the hit that triggered the flash.
 	var since := PlantSpring.body_age(plant, body_hit, now, flash_time)
 	var hurt := 0.133 * MintPeaMotion.impact(since, {"settle":310.0})
+	var last_snap := maxf(plant.front_chomp_bite_at,plant.rear_chomp_bite_at)
+	var release := MintPeaMotion.impact(now-last_snap-90.0,{"settle":305.0}) if last_snap >= 0.0 else 0.0
+	for i in 2:
+		var side := -1.0 if i == 0 else 1.0
+		var phase := now + plant.cell.x*100.0 + plant.cell.y*74.0 - i*92.0
+		var lift := 0.046*sin(phase*0.004) + _gesture(phase, side).z + 0.16*release - hurt
+		leaves[i].transform = Transform2D(Vector2(1.0,-side*lift), Vector2.DOWN, Vector2.ZERO)
 	for i in heads.size():
 		var rear := i == 1
 		var h: Dictionary = heads[i]
@@ -160,6 +202,12 @@ func update_pose(plant: MintPlant, now: float, swallow_time: float, surface: Mat
 		var breath := clock * (0.00324 if rear else 0.00353)
 		var idle := 0.80 + 0.075 * sin(breath - 0.67)
 		var drive := 0.055 * sin(breath) + 0.014 * sin(2.0*breath + 0.31)
+		var gesture := _gesture(clock,h.facing)
+		var engaged := not sweep.is_empty() or age < 245.0
+		if engaged: gesture *= 1.0 - smoothstep(0.0,62.0,age)
+		elif age < 410.0: gesture *= smoothstep(245.0,410.0,age)
+		drive += gesture.x
+		idle += gesture.y
 		var opening := idle
 		var belly := 0.0
 		if state == "digesting" or state == "swallowing":
@@ -196,11 +244,23 @@ func update_pose(plant: MintPlant, now: float, swallow_time: float, surface: Mat
 		lower.rotation = lerpf(-0.69, -0.04, opening)
 		if not sweep.is_empty():
 			_sweep_pose(h, plant, sweep, now, proj_scale_x, hurt, drive)
-		var extended: bool = head.position.x > h.rest_head.x + 1.5
-		h.neck_paint.visible = not extended
-		if extended: _curve_stem(h, head.position, plant.immortality_used, hurt)
-		else:
-			for line: Line2D in h.extended: line.hide()
+		# Fill only the back of the oral cavity. Both ends follow the
+		# actual hinges, even when the neck is turning around at full reach.
+		var throat: Polygon2D = h.throat
+		throat.color = Color("#434343") if plant.immortality_used else Color("#4b102a")
+		var tip: float = h.mouth_tip
+		throat.polygon = PackedVector2Array([Vector2(-tip*0.11,-tip*0.12),
+			Vector2(tip*0.52,-tip*0.56).rotated(upper.rotation),
+			Vector2(tip*0.42,-tip*0.28).rotated(upper.rotation),
+			Vector2(tip*0.58,tip*0.22).rotated(lower.rotation),Vector2.ZERO])
+		# Blend the painted S-curve into the moving neck at both ends.
+		# The extended stem always terminates at the same head hinge.
+		var stretch := smoothstep(0.0,15.0,head.position.x - h.rest_head.x)
+		h.neck_paint.modulate.a = 1.0 - stretch
+		if stretch > 0.0: _curve_stem(h, head.position, plant.immortality_used, hurt)
+		for line: Line2D in h.extended:
+			line.modulate.a = stretch
+			line.visible = stretch > 0.0
 
 func _sweep_pose(h: Dictionary, plant: MintPlant, sweep: Dictionary, now: float, proj_scale_x: float, hurt: float, drive: float) -> void:
 	var elapsed := now - float(sweep.start)
@@ -219,9 +279,9 @@ func _sweep_pose(h: Dictionary, plant: MintPlant, sweep: Dictionary, now: float,
 	# and settle back to the current idle/digest pose at either endpoint.
 	var distance := absf(float(sweep.mouth_x) - plant.bounds.get_center().x) * proj_scale_x / maxf(scale.x, 0.01)
 	var rest: Vector2 = h.rest_head
-	var reach := maxf(rest.x, distance - float(h.mouth_tip) - absf(float(h.foot.x)))
+	var reach := maxf(rest.x, distance - float(h.mouth_tip) - h.facing*float(h.foot.x))
 	neck.transform = Transform2D(facing * (drive - hurt) * (1.0 - carry), Vector2(facing, 1.0), 0.0, h.foot)
-	head.position.x = reach
+	head.position.x = lerpf(rest.x,reach,carry)
 	head.rotation = lerpf(head.rotation, lerpf(-0.03, 0.02, close), carry)
 	var fullness := smoothstep(turn, turn + 100.0, elapsed) if ate else 0.0
 	head.scale = Vector2.ONE.lerp(head.scale, fullness)

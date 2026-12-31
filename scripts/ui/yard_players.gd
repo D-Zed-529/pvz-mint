@@ -1,5 +1,4 @@
 extends Node2D
-const Face := preload("res://scripts/ui/yard_face.gd")
 ## A disposable rehearsal. No campaign, audio, checkpoint, or input handlers.
 ## The idle clock drives poses only. A sketch runs the real targeting, rig and projectile code.
 const PARTS := ["sunflower", "chomper", "peashooter", "corn_thrower", "watermelon", "sunflower"]
@@ -93,7 +92,6 @@ func _process(delta: float) -> void:
 	else:
 		_idle()
 	cast.update_views(delta)
-	Face.sync(cast)
 	if playing >= 0:
 		for visitor in model.zombies:
 			var view: Dictionary = cast.peeks.get(visitor.get_instance_id(),{})

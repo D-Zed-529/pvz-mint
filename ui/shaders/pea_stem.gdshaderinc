@@ -7,6 +7,10 @@ uniform vec4 crown_pose = vec4(0.0);
 uniform vec4 crown_flex = vec4(0.0);
 // Optional left limb: anchor.xy, rotation in radians, and reach in normalized atlas space.
 uniform vec4 stem_limb = vec4(0.0);
+// Leaf fan hinge, top edge and travel. Each blade has a rotation (first
+// column minus identity) relative to its own root-bound rest transform.
+uniform vec4 leaf_bind = vec4(0.0);
+uniform vec4 leaf_axes = vec4(0.0);
 const vec2 STEM_PAD = vec2(1.40, 1.58);
 
 vec2 stem_shift(vec2 p) {
@@ -28,7 +32,19 @@ vec2 stem_shift(vec2 p) {
 		local += vec2(crown_pose.x * head.x - (crown_pose.y + crown_flex.z) * head.y,
 			crown_pose.y * head.x + (crown_pose.x + crown_flex.w) * head.y) * root / aspect;
 	}
-	return vec2((mix(bend.y, bend.x, forward) + bend.w) * root, (bend.z + mix(crown_flex.y, crown_flex.x, forward)) * root) + local;
+	vec2 shift = vec2((mix(bend.y, bend.x, forward) + bend.w) * root, (bend.z + mix(crown_flex.y, crown_flex.x, forward)) * root) + local;
+	if (leaf_bind.w > 0.0 && p.y > leaf_bind.z) {
+		vec2 delta = p - leaf_bind.xy;
+		float weight = smoothstep(leaf_bind.z, leaf_bind.z + 0.10, p.y) * smoothstep(0.04, 0.29, abs(delta.x));
+		// Pin the grounded inner leaf edges while the outer tips flex.
+		float tip = smoothstep(0.325, 0.415, abs(p.x - 0.5));
+		weight *= max(tip, 1.0 - smoothstep(0.78, 0.90, p.y));
+		vec2 axis = delta.x < 0.0 ? leaf_axes.xy : leaf_axes.zw;
+		vec2 arm = delta * aspect;
+		vec2 moved = vec2(axis.x * arm.x - axis.y * arm.y, axis.y * arm.x + axis.x * arm.y);
+		shift = mix(shift, moved / aspect, weight);
+	}
+	return shift;
 }
 
 vec2 stem_source(vec2 point) {

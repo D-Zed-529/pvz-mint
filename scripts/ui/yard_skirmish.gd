@@ -1,5 +1,4 @@
 extends Node2D
-const Face := preload("res://scripts/ui/yard_face.gd")
 ## A looping two-lane encounter for the gate. This is never the player's run.
 ## Only the encounter director supplies enemies, buffs and timing. The battle
 ## model still owns shots, lane targeting, bites, elemental hits and deaths.
@@ -125,7 +124,6 @@ func _process(delta: float) -> void:
 
 func _sync(delta: float) -> void:
 	cast.update_views(delta)
-	Face.sync(cast)
 	if model.now - upgrade_time < 1100.0: queue_redraw()
 	for shot in model.projectiles:
 		if shot.type not in ["corn","watermelon"] and cast.peeks.has(shot.get_instance_id()):

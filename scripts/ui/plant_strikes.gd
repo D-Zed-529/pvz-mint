@@ -1,6 +1,8 @@
 extends Node2D
 class_name MintPlantStrikes
 
+const PlantFace := preload("res://scripts/ui/plant_expression.gd")
+
 @onready var armed_mine: Texture2D = get_node("/root/Library").plant_art("potato_mine")
 
 const SQUASH := preload("res://assets/combat/squash_motion.png")
@@ -89,6 +91,9 @@ func play(kind: String, world_at: Vector2, areas: Array[Rect2], at: float, durat
 	var event := {"style": style, "at": at, "duration": duration, "ground": projection.point(world_at),
 		"tiles": tiles.values(), "edges": edges, "all": all_lawn, "echo": echo, "left": left, "nut": kind == "nut_blast"}
 	if style == 2: event["mine_tips"] = _mine_tips(tiles)
+	if style == 1 and not echo and not all_lawn:
+		event.fruit = PlantFace.release(self,"cherry_bomb",Library.plant_art("cherry_bomb"))
+		_cherry_face(event,0.0)
 	active.append(event)
 	clock = at
 	queue_redraw()
@@ -114,6 +119,7 @@ func sync(time: float) -> void:
 	clock = time
 	for index in range(active.size() - 1, -1, -1):
 		var event := active[index]
+		if event.has("fruit"): _cherry_face(event,_age(event))
 		if clock - event.at >= event.duration: active.remove_at(index)
 	if not pressure.is_empty(): pressure_layer.queue_redraw()
 	for index in range(pressure.size() - 1, -1, -1):
@@ -356,13 +362,26 @@ func _cherry_footprint(event: Dictionary, time: float) -> void:
 		var region := ECHO_ASH if event.echo else ECHO_RIM
 		_field_stamp(floor_layer, CHERRY_AFTERSHOCK, region, foot, width, 0.78, tile, opacity * 0.89)
 
+# The seed has already done its damage. Its two faces clamp shut at
+# slightly different times, then disappear into the existing flash.
+func _cherry_face(event: Dictionary, time: float) -> void:
+	var sprite: Sprite2D = event.fruit
+	if time >= 0.25:
+		sprite.hide()
+		sprite.queue_free()
+		event.erase("fruit")
+		return
+	var swell := smoothstep(0.0,0.17,time)
+	var at: Vector2 = event.ground
+	var tex := sprite.texture.get_size()
+	var fit := minf(lerpf(68,91,swell)/tex.x,maxf(1.0,at.y-83.0)/(0.98*tex.y))
+	sprite.position = at+Vector2(0,0.02*tex.y*fit)
+	sprite.scale = Vector2.ONE*fit
+	sprite.modulate.a = 1.0-smoothstep(0.14,0.25,time)
+	PlantFace.squeeze(sprite,swell)
+
 func _local_cherry(at: Vector2, time: float) -> void:
 	var field := projection.area(projection.lawn.rect).grow(-1.0)
-	# Damage is immediate. Show the paired fruit for the first beat of the impact.
-	var swell := smoothstep(0.0, 0.17, time)
-	if time < 0.25:
-		_stamp(Library.plant_art("cherry_bomb"), at, lerpf(68.0, 91.0, swell), 0.98,
-			1.0 - smoothstep(0.14, 0.25, time), false, 83.0)
 	var core := smoothstep(0.10, 0.21, time) * (1.0 - smoothstep(0.32, 0.71, time))
 	var opening := smoothstep(0.10, 0.48, time)
 	var ground_fade := smoothstep(0.12, 0.32, time) * (1.0 - smoothstep(0.47, 0.96, time))

@@ -14,6 +14,7 @@ func _run() -> void:
 	root.size = Vector2i(800, 480) if compact else Vector2i(1200, 720)
 	if not await _produce(false): return
 	if not await _produce(true): return
+	await preload("res://tests/scene_cleanup.gd").finish(self)
 	print("PASS: ordinary and twin bloom, original schedule and pickup geometry, matched pause, clear restored waiting suns and painted exit")
 	quit()
 
@@ -79,9 +80,14 @@ func _produce(twin: bool) -> bool:
 	view = _battle(restored)
 	await process_frame
 	await process_frame
+	# Waiting pickups in the crown must remain visible above it. Falling
+	# pickups use the opposite layer, tested at the release point above.
+	for drop: MintSun in restored.suns:
+		var pickup: Node2D = view.art.peeks[drop.get_instance_id()].node
+		if drop.state != "waiting" or pickup.position != view.projection.point(drop.position) \
+				or pickup.z_index <= view.art.actors.z_index:
+			return _fail("restored waiting sun stays visible at its pickup position")
 	var first: MintSun = restored.suns[0]
-	if view.art.peeks[first.get_instance_id()].node.z_index >= 10:
-		return _fail("wait-state layering comes back without a save-format field")
 	var outside := first.position - Vector2(float(model.t.SUN_RADIUS) + 1.0, 0)
 	restored.advance(0, outside)
 	if first.state != "waiting": return _fail("outside the old pointer target does not collect")

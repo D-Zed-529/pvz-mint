@@ -186,6 +186,7 @@ func _run() -> void:
 	_expect(peeks[key].sprite.texture==armed and peeks[key].node==node, "actual mine resurfaces with original art")
 	view.queue_free()
 	await process_frame
+	await preload("res://tests/scene_cleanup.gd").finish(self)
 	if failures == 0:
 		print("PASS potato_regrowth: base vs passive, 4 fertilizer tiers, 2 hidden-mine modes, chain/high-risk, bite/shovel, checkpoint, actual art lifecycle")
 	quit(failures)

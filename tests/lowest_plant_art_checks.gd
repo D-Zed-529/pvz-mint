@@ -94,7 +94,12 @@ func _run() -> void:
 		return _fail("matching preview and planted split pea")
 	board._cancel()
 	var digest_texture := MintPlantCombatArt.chomp_pose(2)
-	if board.art.peeks[loaded.get_instance_id()].sprite.texture != digest_texture:
+	var restored_rig = board.art.peeks[loaded.get_instance_id()].get("double_chomper_rig")
+	# The save is from the first tick of the bite. Let the jaw finish
+	# closing before checking the cheek bulge on the restored skeleton.
+	restored.advance(0.30)
+	board.art.update_views(0.30)
+	if restored_rig == null or not restored_rig.visible or restored_rig.heads[0].head.scale.y < 1.08:
 		return _fail("digest pose used after restoring")
 	var fallback: Texture2D = board.art._trimmed("res://assets/portraits_v2/plants/" + loaded.art)
 	if (fallback == digest_texture) == before:
@@ -151,6 +156,7 @@ func _run() -> void:
 		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		panel.add_child(art)
 	if not await _capture(folder, "portraits"): return _fail("portrait screenshot")
+	await preload("res://tests/scene_cleanup.gd").finish(self,panel)
 	print("PASS: lowest art, shop and bag, checkpoint digest, spikeweed ticks, and double split shot counts")
 	quit()
 

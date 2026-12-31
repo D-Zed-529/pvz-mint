@@ -38,6 +38,8 @@ signal tombstone_spawn(cell: Vector2i, zombie: MintZombie)
 signal gold_drop(position: Vector2, amount: int)
 signal zombie_spawned(zombie: MintZombie)
 signal zombie_defeated(zombie: MintZombie)
+# Presentation only. Emit while the actual projectile owner is still available.
+signal projectile_victory(plant: MintPlant, zombie: MintZombie)
 signal pole_vault_jumped(zombie: MintZombie, barred: bool)
 signal miner_phase(zombie: MintZombie, phase: String)
 # Read-only presentation cue; no status queries or range tests in the renderer.
@@ -578,6 +580,7 @@ func hit(zombie: MintZombie, amount: float, reason: String, source: MintPlant = 
 		zombie.corrosion_bonus = maxf(zombie.corrosion_bonus, float(run.passive_value("spore_corrosion")))
 	if landed and alive and zombie.life <= 0.0:
 		_credit_projectile_kill(source)
+		if source != null: projectile_victory.emit(source, zombie)
 	return landed
 
 func plant_bonus_damage_multiplier(plant: MintPlant) -> float:

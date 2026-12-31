@@ -108,6 +108,8 @@ func _test() -> void:
 	# Added shell and ward are local decoration, not the projectile or enemy
 	# layer; their meters stay ordinary status HUD and materials stay isolated.
 	for plant in [p,n]:
+		plant.has_pumpkin_shell=true
+		plant.pumpkin_max=100.0
 		plant.shield=100.0
 		plant.shield_max=100.0
 		plant.mint_until=b.now+10000.0
@@ -145,5 +147,6 @@ func _test() -> void:
 	_expect(not _gray(sv.art.peeks[released.get_instance_id()].sprite),"orbit leaving plant immediately restores colored flight")
 	sv.queue_free()
 	await process_frame
+	await preload("res://tests/scene_cleanup.gd").finish(self)
 	if failures==0: print("PASS plant immortality all 9 palette variants, instance fusion, true fire shots and muzzle glints, attached shields/ward/orbits, detached shot color and damage")
 	quit(failures)
