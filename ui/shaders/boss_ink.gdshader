@@ -1,5 +1,7 @@
 shader_type canvas_item;
 
+#include "res://ui/shaders/zombie_palette.gdshaderinc"
+
 // Existing atlas and authored contours stay in place. A one-octave look-up
 // quiets colour chatter on the surfaces, but never washes out a drawn edge.
 uniform float cutoff : hint_range(0.0, 0.4) = 0.11;
@@ -27,5 +29,5 @@ void fragment() {
 	float lum = dot(color, vec3(0.299, 0.587, 0.114));
 	color = mix(color, vec3(lum) * vec3(0.85, 0.81, 0.80), halo_limit * fringe);
 	float coverage = smoothstep(cutoff, 1.0 - cutoff, ink.a);
-	COLOR = vec4(mix(color * tint.rgb, vec3(1.0), flash), coverage * tint.a);
+	COLOR = vec4(mix(zombie_palette(color) * tint.rgb, vec3(1.0), flash), coverage * tint.a);
 }

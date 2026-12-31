@@ -180,7 +180,7 @@ func _revival_finish(sprite: Sprite2D, view: Dictionary) -> void:
 	sprite.material = revival_materials[key]
 
 func _finish_figure(sprite: Sprite2D, strength: float) -> void:
-	if not BossFinish.ink(sprite, sprite.texture, strength): _flash(sprite, strength)
+	BossFinish.ink(sprite, sprite.texture, strength, true)
 
 const TOMBSTONE_ART := preload("res://assets/combat/tombstone_painted.png")
 const COIN_DROP_ART := preload("res://assets/effects/coin.png")
@@ -1468,7 +1468,7 @@ func _zombie(z: MintZombie) -> void:
 			# now have their own small, darker contact points.
 			if walker.street.ordinary.ground_marks[0].visible: view.shadow.modulate.a *= 0.47
 		if z.id == "newspaper" and walker.figure.visible:
-			BossFinish.ink(walker.figure, walker.figure.texture, glow)
+			_finish_figure(walker.figure, glow)
 		if z.id == "newspaper" and z.action_at < 0.0 and not z.attacking and not finishing_bite and not walker.paper_feeding:
 			view.walk_pitch = MintWalkerVisual.PAPER_RAGE_STEP if z.upgraded else MintWalkerVisual.PAPER_STEP
 		sprite.hide()
@@ -1557,8 +1557,7 @@ func _zombie(z: MintZombie) -> void:
 		if not runner_pose.is_empty():
 			sprite.rotation = 0.0
 		sprite.modulate = Color.WHITE
-		if z.id == "exploder": _finish_figure(sprite, glow)
-		else: _flash(sprite, glow)
+		_finish_figure(sprite, glow)
 	if fracture_mark.is_finite():
 		# Resolve after fit/pose: a butter hit can freeze and crack the same helmet.
 		var release := sprite.to_global(fracture_mark)
@@ -1652,7 +1651,7 @@ func _wild_dog(view: Dictionary, z: MintZombie, bounds: Rect2, lift: float, froz
 	sprite.position = dog_off - Vector2(0, lift)
 	sprite.rotation = 0.0
 	sprite.modulate = Color("#b2cdef") if frozen else Color.WHITE
-	_flash(sprite, glow)
+	_finish_figure(sprite, glow)
 
 # Called for live bodies only. A captured pose (ash, swallow, fall) then owns
 # its transform outright. Pause and campaign overlays stop the same board clock.
@@ -1803,7 +1802,7 @@ func _reel_actor(view: Dictionary, z: MintZombie, span: float, lift: float, froz
 	if is_finite(lead): reach = 1.0 - lead / 810.0
 	skin.draw_pose(float(view.distance) * projection.stretch.x, reach, close, BiteClock.hand(z), frozen,
 		model.now, pulse, BiteClock.since(z, model.now), is_finite(lead))
-	skin.mesh.material = _flash_surface(glow)
+	skin.mesh.material = BossFinish.cel(glow)
 	sprite.hide()
 	var cracked: bool = worn and view.get("helmet_intact", false)
 	view["helmet_intact"] = not worn
@@ -1947,6 +1946,9 @@ func _zombie_status(view: Dictionary, z: MintZombie, lift: float, exposed: bool)
 	var body_sprite: Sprite2D = view.sprite
 	var body_alpha := body_sprite.self_modulate.a if (view.has("pole_set") and view.pole_set.visible) else tint.a
 	body_sprite.self_modulate = Color(tint.r, tint.g, tint.b, body_alpha)
+	# The passenger follows the back joint in world space as a sibling.
+	# Until thrown it should freeze, burn and thaw with its carrier.
+	if z.id == "gargantuar" and view.has("giant_rider"): view.giant_rider.self_modulate = tint
 	if view.has("football_skin"): view.football_skin.modulate = tint
 	var walker: MintWalkerVisual = view.rig
 	if walker != null: walker.modulate = tint
@@ -1994,7 +1996,9 @@ func _status_body(view: Dictionary) -> Rect2:
 func _status_crown(view: Dictionary, z: MintZombie, body: Rect2) -> Vector2:
 	var walker: MintWalkerVisual = view.rig
 	var spot := body.position + body.size * Vector2(0.68 if z.direction() > 0 else 0.34, 0.08)
-	if walker != null and walker.visible and not walker.active_gear.is_empty():
+	if walker != null and walker.visible and walker.street != null and walker.street.visible and walker.street.puppet != null:
+		spot = view.node.to_local(walker.street.puppet.crown_world())
+	elif walker != null and walker.visible and not walker.active_gear.is_empty():
 		spot.x = (walker.transform * walker.gear.position).x
 		spot.y = body.position.y + 5.0
 	elif z.id in ["gargantuar", "winged"]:
@@ -2008,6 +2012,8 @@ func _status_icon(view: Dictionary, key: String, texture: Texture2D, width: floa
 	if not tags.has(key):
 		var piece := Sprite2D.new()
 		piece.texture = texture
+		# A street crown draws at +7 relative to its actor. Keep the pat on top.
+		if key == "butter": piece.z_index = 8
 		if Elements.TAGS.has(key): piece.material = Elements.surface(key)
 		view.node.add_child(piece)
 		tags[key] = piece
@@ -2042,14 +2048,8 @@ func _lob_crown(z: MintZombie, ground: Vector2) -> Vector2:
 	if z == null: return ground
 	var view: Dictionary = peeks.get(z.get_instance_id(), {})
 	if view.is_empty(): return ground + Vector2.UP * z.bounds(model.lawn).size.y * projection.stretch.y
-	var walker: MintWalkerVisual = view.rig
 	var point: Vector2 = view.node.position + _status_crown(view, z, _status_body(view))
-	if walker != null and walker.visible and walker.street != null and walker.street.visible and walker.street.puppet != null:
-		var rig: MintWalkerPuppetRig = walker.street.puppet
-		var top: Sprite2D = rig.hat_sp if rig.hat_sp.visible else rig.head_sp
-		var rect := top.get_rect()
-		point = to_local(top.to_global(rect.position + rect.size * Vector2(0.5, 0.08)))
-	elif view.has("stride_skin") and view.stride_skin.visible and z.id != "winged":
+	if view.has("stride_skin") and view.stride_skin.visible and z.id != "winged":
 		point = to_local(view.stride_skin.crown_world())
 	elif z.id == "football" and view.has("football_skin"):
 		point = to_local(view.football_skin.helmet_world()) + Vector2.UP * 12.0
@@ -2308,7 +2308,8 @@ func _miner(view: Dictionary, z: MintZombie, frozen: bool, glow: float, approach
 		if view.has("miner_mound"):
 			_miner_dirt(view, 0.0, 0.0)
 	sprite.modulate = Color("#b2cdef") if frozen else Color.WHITE
-	_finish_figure(sprite, glow)
+	if z.mining in ["surface", "emerging"]: _finish_figure(sprite, glow)
+	else: _flash(sprite, glow)
 
 func _worker_span(_z: MintZombie, _foot: Vector2) -> float:
 	return BodySize.STREET
@@ -2811,6 +2812,7 @@ func _begin_defeat(view: Dictionary) -> void:
 		sprite.show()
 	elif view.has("football_skin") and not view.has("ash"):
 		view.football_skin.begin_fall()
+		view.football_skin.mesh.material = BossFinish.cel()
 	if view.get("melon_drop", false):
 		var track := MelonHead.new()
 		if track.start(view):
@@ -2833,7 +2835,7 @@ func _begin_defeat(view: Dictionary) -> void:
 						actor.position, -view.defeat_away, true, rig.worn_gear_span())
 					rig.street.release_fitted_crown()
 					rig.gear.hide()
-	if view.defeat_kind in BossFinish.BOSSES or view.defeat_kind in BossFinish.SUPPORT_UNITS:
+	if view.defeat_kind in BossFinish.BOSSES or view.defeat_kind in BossFinish.SUPPORT_UNITS or view.defeat_kind == "wild_dog":
 		_finish_figure(sprite, 0.0)
 	else: _flash(sprite, 0.0)
 	if view.has("ash"):

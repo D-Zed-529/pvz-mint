@@ -53,6 +53,8 @@ func _run() -> void:
 			check(rig!=null and rig.visible,kind,"missing walking rig")
 			if rig == null: continue
 			check(rig.body.self_modulate.a==0.0 and rig.modulate.a>0.0,kind,"missing or double paint")
+			if kind == "gargantuar":
+				check(v.giant_rider.self_modulate == rig.modulate and v.giant_rider.modulate == rig.body.modulate,kind,"rider tint drifted from carrier")
 			if kind != "winged" and t == 2:
 				var count := 4 if kind=="wild_dog" else 2
 				check(rig.legs.size()==count and rig.pieces.size()>=count*3+2,kind,"missing cutouts")

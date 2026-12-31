@@ -1,5 +1,9 @@
 shader_type canvas_item;
 
+#include "res://ui/shaders/zombie_palette.gdshaderinc"
+
+uniform bool painted = false;
+varying vec4 tint;
 uniform vec2 basis_x;
 uniform vec2 basis_y;
 uniform vec2 sprite_origin;
@@ -13,6 +17,7 @@ uniform bool head_fragment;
 varying vec2 portrait_point;
 
 void vertex() {
+	tint = COLOR;
 	portrait_point = sprite_origin + VERTEX.x * basis_x + VERTEX.y * basis_y;
 }
 
@@ -29,6 +34,9 @@ void fragment() {
 	}
 	if (belongs_to_head != head_fragment) {
 		discard;
+	}
+	if (painted) {
+		COLOR.rgb = zombie_palette(texture(TEXTURE, UV).rgb) * tint.rgb;
 	}
 }
 

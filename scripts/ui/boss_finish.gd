@@ -1,13 +1,16 @@
 extends RefCounted
 ## Presentation-only sampling for boss and selected older full-body costumes.
-## Reuse the existing atlas and pivots. Two GPU taps and a small cached material set;
+## Reuse the existing atlas and pivots with a small cached material set;
 ## never decode, redraw or upload a texture for a live actor.
 const FINISH := preload("res://ui/shaders/boss_ink.gdshader")
+const CEL := preload("res://ui/shaders/zombie_cel.gdshader")
 const FILTER := CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 const BOSSES := ["writer", "miner", "dancer", "winged", "gargantuar"]
 const INK := 1
 const WASH := 2
 const SUPPORT_INK := 3
+const PAINT := 4
+const SMALL := 5
 const SOURCE_STYLE := {
 	"writer_walk_porch.png": WASH,
 	"writer_ink_pose.png": INK,
@@ -78,6 +81,7 @@ const REDRAWN_SUPPORT := [
 	"exploder_stride_clean.png", "disco_crew.png", "imp_transfer.png"
 ]
 const SUPPORT_UNITS := ["newspaper", "football", "imp", "exploder", "pole_vault", "backup_dancer", "worker", "worker_grounded"]
+const SMALL_SOURCES := ["mint_imp_walk.png", "mint_imp_eat.png", "mint_imp_exit.png"]
 static var route_cache: Dictionary[String, int] = {}
 static var surfaces: Dictionary[Vector2i, ShaderMaterial] = {}
 
@@ -89,12 +93,21 @@ static func style_for(tex: Texture2D) -> int:
 	if not route_cache.has(path):
 		var name := path.get_file()
 		var style := int(SOURCE_STYLE.get(name, 0))
-		if name in SUPPORT_SOURCES and name not in REDRAWN_SUPPORT: style = SUPPORT_INK
+		if name in SMALL_SOURCES: style = SMALL
+		elif name in REDRAWN_SUPPORT or name.begins_with("mint_football_"): style = PAINT
+		elif name in SUPPORT_SOURCES: style = SUPPORT_INK
 		route_cache[path] = style
 	return route_cache[path]
 
-static func ink(canvas: CanvasItem, tex: Texture2D, flash: float = 0.0) -> bool:
+static func ink(canvas: CanvasItem, tex: Texture2D, flash: float = 0.0, actor := false) -> bool:
 	var style := style_for(tex)
+	if style == 0 and actor: style = PAINT
+	if style == PAINT or style == SMALL:
+		var paint := cel(flash, style)
+		if canvas.material != paint:
+			clear(canvas)
+			canvas.material = paint
+		return true
 	if style == 0:
 		# Miner's moving earth and an unselected folio keep their own sampling.
 		clear(canvas)
@@ -112,7 +125,25 @@ static func ink(canvas: CanvasItem, tex: Texture2D, flash: float = 0.0) -> bool:
 	if canvas.texture_filter != FILTER: canvas.texture_filter = FILTER
 	return true
 
+# The redrawn and skinned figures use a single sample. Preserve their own
+# filter and alpha coverage rather than running the older atlas cleanup.
+static func cel(flash: float = 0.0, style := PAINT) -> ShaderMaterial:
+	var key := Vector2i(style, roundi(flash * 20.0))
+	if not surfaces.has(key):
+		var surface := ShaderMaterial.new()
+		surface.shader = CEL
+		if style == SMALL: surface.set_shader_parameter("small_cel", true)
+		surface.set_shader_parameter("flash", key.y / 20.0)
+		surfaces[key] = surface
+	return surfaces[key]
+
+static func painted(canvas: CanvasItem) -> bool:
+	return canvas.material is ShaderMaterial and (canvas.material.shader == FINISH or canvas.material.shader == CEL)
+
 static func clear(canvas: CanvasItem) -> void:
-	if canvas.material is ShaderMaterial and canvas.material.shader == FINISH:
+	if not canvas.material is ShaderMaterial: return
+	if canvas.material.shader == CEL:
+		canvas.material = null
+	elif canvas.material.shader == FINISH:
 		canvas.material = null
 		canvas.texture_filter = CanvasItem.TEXTURE_FILTER_PARENT_NODE

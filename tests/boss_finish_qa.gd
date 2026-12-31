@@ -9,6 +9,9 @@ func _settle() -> void:
 	await _frames(12)
 
 func _bound(canvas: CanvasItem) -> bool:
+	if canvas.material is ShaderMaterial and canvas.material.shader == Finish.CEL:
+		var style := Finish.style_for(canvas.get("texture"))
+		return style in [Finish.PAINT, Finish.SMALL] and (canvas.material.get_shader_parameter("small_cel") == true) == (style == Finish.SMALL)
 	return canvas.material is ShaderMaterial and canvas.material.shader == Finish.FINISH and canvas.texture_filter == Finish.FILTER
 
 func _run() -> void:
@@ -19,7 +22,7 @@ func _run() -> void:
 		printerr("Refusing a non-isolated save profile")
 		quit(2)
 		return
-	# Asset imports are lossless, resolution-preserving, and only enable mipmaps.
+	# Boss atlas crops and the two-tap filter depend on native dimensions and mipmaps.
 	for sheet: String in Finish.SOURCE_STYLE:
 		var cfg := ConfigFile.new()
 		_expect(cfg.load("res://assets/combat/" + sheet + ".import") == OK and bool(cfg.get_value("params", "mipmaps/generate", false)), "mipmaps on " + sheet)
@@ -125,17 +128,26 @@ func _run() -> void:
 			id + " keeps the finish and its original ground-contact cel")
 	await _support_routes(campaign)
 	if args.has("pixels"): _plate(sample, 1.0 if args.has("small") else 1.5)
-	campaign.queue_free()
-	await _frames(3)
+	await preload("res://tests/scene_cleanup.gd").finish(self, campaign)
 	if not errors: print("PASS: original atlas imports and 5 bosses through title/bestiary, cursor, lawn, shared material, hit flash, doorstep and defeat")
 	quit(int(errors > 0))
 
 func _support_routes(campaign: Control) -> void:
 	var prior_errors := errors
+	var small := Sprite2D.new()
+	for sheet in Finish.SMALL_SOURCES:
+		small.texture = load("res://assets/combat/" + sheet)
+		_expect(Finish.style_for(small.texture) == Finish.SMALL, "small cel " + sheet)
+		Finish.ink(small, small.texture, 0.30)
+		_expect(_bound(small) and small.material == Finish.cel(0.30, Finish.SMALL), "small cel honors hit strength " + sheet)
+		_expect(Finish.cel(0.30) != small.material, "other figures never share small-cel sharpening")
+	Finish.clear(small)
+	_expect(small.material == null, "palette released with the cursor")
+	small.free()
 	for sheet: String in Finish.SUPPORT_SOURCES:
 		var asset := load("res://assets/combat/" + sheet) as Texture2D
 		var redrawn := sheet in Finish.REDRAWN_SUPPORT
-		_expect(asset != null and Finish.style_for(asset) == (0 if redrawn else Finish.SUPPORT_INK), "explicit older-art route for " + sheet)
+		_expect(asset != null and Finish.style_for(asset) == (Finish.PAINT if redrawn else Finish.SUPPORT_INK), "explicit costume route for " + sheet)
 		if not redrawn:
 			var cfg := ConfigFile.new()
 			_expect(cfg.load("res://assets/combat/" + sheet + ".import") == OK and bool(cfg.get_value("params", "mipmaps/generate", false)),

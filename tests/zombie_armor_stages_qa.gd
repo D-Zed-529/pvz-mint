@@ -67,6 +67,10 @@ func _run() -> void:
 		check(puppet.crown_key == z.id+"_heavy" and puppet.hat_sp.get_parent() == puppet.head_bone
 				and puppet.hat_sp.is_visible_in_tree() and absf(puppet.hat_sp.rotation) > 0.15,
 				"loose armor follows the frozen head " + roster[i])
+		if z.id == "buckethead":
+			check(puppet.bucket_back.z_index < puppet.head_sp.z_index and puppet.head_sp.z_index < puppet.bucket_front.z_index
+					and puppet.hat_sp.self_modulate.a == 0.0 and puppet.bucket_front.texture == puppet.hat_sp.texture
+					and puppet.bucket_back.texture == puppet.hat_sp.texture, "only the front lip covers the face " + roster[i])
 		check(w.hit(z,z.life-z.max_life*0.20,"pea"), "actual armor drop threshold")
 	art.update_views(0.016)
 	check(art.helmet_falls.size() == 12, "four actual loose remnants")
@@ -74,6 +78,14 @@ func _run() -> void:
 		var z := actors[i]
 		var rig = art.peeks[z.get_instance_id()].rig
 		check(rig.active_gear.is_empty() and z.life > 0.0, "headgear falls without killing wearer "+roster[i])
+		if z.id == "buckethead":
+			var puppet: MintWalkerPuppetRig = rig.street.puppet
+			check(not puppet.bucket_front.is_visible_in_tree() and not puppet.bucket_back.is_visible_in_tree(), "both rims released " + roster[i])
+			var matched := false
+			for gear: MintHelmetFall in art.helmet_falls:
+				if not gear.chipped and gear.piece.texture == MintWalkerPuppetRig.hat_texture(z.id+"_heavy") and gear.piece.flip_h == z.worker:
+					matched = is_equal_approx(gear.art_width, rig.gear_dropped_span)
+			check(matched, "released bucket keeps worn scale and facing " + roster[i])
 		if z.worker: check(rig.active_item == "pickaxe", "armored worker keeps pickaxe")
 	art.update_views(0.016)
 	check(art.helmet_falls.size() == 12 and art.football_chips.size() == 1, "redraws never duplicate debris")
@@ -97,6 +109,27 @@ func _run() -> void:
 	w.now += 2000.0
 	art.update_views(0.016)
 	check(art.helmet_falls.is_empty() and art.football_chips.is_empty(), "all fragments cleaned up")
+	for kind in ["buckethead", "worker_buckethead"]:
+		var z := w.add_zombie(2, kind, false)
+		if z.worker: z.mining = "surface"
+		z.x = 455.0
+		art.update_views(0.016)
+		var live: Dictionary = art.peeks[z.get_instance_id()]
+		var puppet: MintWalkerPuppetRig = live.rig.street.puppet
+		var worn := puppet.hat_sp.global_position
+		z.butter_until = w.now + 90.0
+		art.update_views(0.016)
+		var contact: Vector2 = art._lob_crown(z, live.node.position)
+		check(live.statuses.butter.z_index > 7 and live.statuses.butter.global_position.distance_to(art.to_global(contact)) < 0.1, "butter lands on worn bucket " + kind)
+		check(w.hit(z, z.life+1.0, "watermelon"), "lethal watermelon " + kind)
+		w._collect_deaths()
+		art.update_views(0.016)
+		check(live.has("melon_head") and puppet.hat_sp.get_parent() == live.melon_head.head
+				and puppet.head_sp.get_parent() == live.melon_head.head and live.rig.get_parent() == live.melon_head.body
+				and puppet.hat_sp.global_position.distance_to(worn) < 0.1, "rim follows captured pose " + kind)
+		w.now += 200.0
+		art.update_views(0.016)
+		check(puppet.bucket_front.is_visible_in_tree() and puppet.hat_sp.global_position.distance_to(worn) > 5.0, "no floating rim " + kind)
 	root.remove_child(view)
 	view.queue_free()
 	await process_frame

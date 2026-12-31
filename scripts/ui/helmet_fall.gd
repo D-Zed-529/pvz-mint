@@ -39,14 +39,15 @@ func start(texture: Texture2D, old_helmet: String, stays_on: bool, release: Vect
 	if chipped: piece.texture = cut if cut != null else _fragment(cone)
 	else: piece.texture = texture
 	art_width = (23.0 if cone else 27.0) if chipped else (34.0 if cone else 41.0)
-	if reusing and not chipped and fitted_span > 0.0: art_width = fitted_span
+	# A puppet supplies the worn size, too, even when the crown is a loose PNG.
+	var fitted := not chipped and fitted_span > 0.0
+	if fitted: art_width = fitted_span
 	if cut != null: art_width = minf(16.0, art_width)
 	if chipped:
 		chip_support = (Contact.CONE if cone else Contact.PAIL)[int(away < 0.0)] * art_width
 	piece.scale = Vector2.ONE * art_width / maxf(piece.texture.get_width(), piece.texture.get_height())
-	if reusing:
-		piece.flip_h = direction > 0.0
-		_read_contour()
+	if reusing or fitted: piece.flip_h = direction > 0.0
+	if reusing: _read_contour()
 	shadow.texture = SHADOW
 	add_child(shadow)
 	add_child(piece)

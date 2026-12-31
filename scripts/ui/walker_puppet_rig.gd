@@ -111,6 +111,27 @@ var torso_sp: Sprite2D
 var head_bone := _joint("Head", NECK_REL, 160.0, -PI / 2.0)
 var head_sp: Sprite2D
 var hat_sp: Sprite2D
+var bucket_front: Polygon2D
+var bucket_back: Polygon2D
+
+# Points follow the black line on the near edge of each painted opening.
+# The damaged rim has a split at the left and a second dent by the hinge.
+const BUCKET_EDGE := [
+	Vector2(0,222), Vector2(15,223), Vector2(22,215), Vector2(27,211),
+	Vector2(40,207), Vector2(60,206), Vector2(80,207), Vector2(100,209),
+	Vector2(120,213), Vector2(140,218), Vector2(160,224), Vector2(180,230),
+	Vector2(200,238), Vector2(220,248), Vector2(240,258), Vector2(250,264),
+	Vector2(266,275), Vector2(280,287), Vector2(290,298), Vector2(300,312), Vector2(336,314)
+]
+const DENTED_EDGE := [
+	Vector2(0,220), Vector2(15,221), Vector2(22,213), Vector2(27,209),
+	Vector2(40,205), Vector2(60,204), Vector2(70,205), Vector2(80,197),
+	Vector2(90,193), Vector2(99,182), Vector2(98,196), Vector2(102,207),
+	Vector2(110,209), Vector2(140,216), Vector2(160,222), Vector2(170,225),
+	Vector2(190,225), Vector2(196,229), Vector2(204,238), Vector2(220,246),
+	Vector2(240,256), Vector2(250,262), Vector2(266,273), Vector2(280,285),
+	Vector2(290,296), Vector2(300,310), Vector2(336,312)
+]
 
 # Far arm (behind torso)
 var arm_far := _joint("FarShoulder", HIP_REST + SH_FAR_REL, UARM_FAR_LEN, UARM_FAR_REST_ANG)
@@ -301,10 +322,46 @@ func set_variant(crown: String, worker: bool) -> void:
 		crown_key = crown
 		_apply_hat()
 
+# Keep the original sprite and socket for falling gear and lob targeting.
+# The skull occludes the inside of the bucket and the far side of the bail.
+func _bucket_layer(label: String, depth: int) -> Polygon2D:
+	var part := Polygon2D.new()
+	part.name = label
+	part.z_index = depth
+	part.use_parent_material = true
+	hat_sp.add_child(part)
+	return part
+
+func _fit_bucket(tex: Texture2D) -> void:
+	if bucket_front == null:
+		bucket_back = _bucket_layer("BucketInside", 0)
+		bucket_front = _bucket_layer("BucketFront", 2)
+	# The loose handle is painted across the opening. Mask it below the
+	# rear rim while worn so it cannot show through the open jaw.
+	var back := PackedVector2Array([
+		Vector2(1,189), Vector2(322,189), Vector2(319,316), Vector2(296,325),
+		Vector2(245,324), Vector2(185,314), Vector2(120,294), Vector2(66,270),
+		Vector2(34,247), Vector2(0,226)])
+	var edge := PackedVector2Array(BUCKET_EDGE if tex == TEX_HAT_BUCKET else DENTED_EDGE)
+	edge.append(Vector2(tex.get_width(), 0))
+	edge.append(Vector2.ZERO)
+	for part in [bucket_back, bucket_front]:
+		var shape := edge if part == bucket_front else back
+		part.texture = tex
+		part.uv = shape
+		part.polygon = shape
+		part.position = -tex.get_size() * 0.5
+		part.show()
+
 func _apply_hat() -> void:
 	var tex := hat_texture(crown_key)
 	hat_sp.texture = tex
 	hat_sp.visible = tex != null
+	hat_sp.z_index = 2
+	hat_sp.self_modulate.a = 1.0
+	if bucket_front != null:
+		bucket_front.hide()
+		bucket_back.hide()
 	if tex == null: return
 	if crown_key.begins_with("conehead"):
 		hat_sp.position = Vector2(-24.0, -210.0)
@@ -312,8 +369,11 @@ func _apply_hat() -> void:
 		hat_sp.rotation = 0.04
 	else:
 		hat_sp.position = Vector2(-34.0, -140.0)
-		hat_sp.scale = Vector2.ONE * 0.67
-		hat_sp.rotation = 0.08
+		hat_sp.scale = Vector2.ONE * 0.76
+		hat_sp.rotation = -0.12
+		hat_sp.z_index = 0
+		hat_sp.self_modulate.a = 0.0
+		_fit_bucket(tex)
 	# The last dent shares the torn artwork. Tip the loose shell about the
 	# forehead, without moving the head or detaching the band when frozen.
 	if crown_key.ends_with("_heavy"):
@@ -322,6 +382,12 @@ func _apply_hat() -> void:
 		var tilt := 0.26 if cone else -0.26
 		hat_sp.position += brim - brim.rotated(tilt) + Vector2(0, 5)
 		hat_sp.rotation += tilt
+
+# Use the same moving socket for the lob and its attached butter.
+func crown_world() -> Vector2:
+	var top := hat_sp if hat_sp.visible else head_sp
+	var rect := top.get_rect()
+	return top.to_global(rect.position + rect.size * Vector2(0.5, 0.08))
 
 func hat_global_position() -> Vector2:
 	return hat_sp.global_position if hat_sp.visible else head_bone.to_global(Vector2(-32.0, -180.0))

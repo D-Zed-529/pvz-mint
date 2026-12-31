@@ -1,6 +1,7 @@
 extends Node2D
 ## Separate the defeated character's own painted cel, preserving crowns, clothing
 ## and hand tools. Only watermelon strikes opt in; legacy defeat routes stay put.
+const Finish := preload("res://scripts/ui/boss_finish.gd")
 const CUT := preload("res://ui/shaders/watermelon_head_cut.gdshader")
 const SHADE := preload("res://assets/combat/ground_shadow.svg")
 const END_MS := 640.0
@@ -53,11 +54,15 @@ func start(view: Dictionary) -> bool:
 	var oval := Vector2.ZERO
 	if kind in ["newspaper", "pole_vault", "exploder", "backup_dancer"]:
 		oval = Vector2(r.z * span, span * (0.255 if kind == "exploder" else 0.37))
+	var rig: MintWalkerVisual = view.get("rig")
+	var puppet: MintWalkerPuppetRig = rig.street.puppet if rig != null and rig.street != null else null
+	var jointed := puppet != null and puppet.head_sp.is_visible_in_tree()
 	var parts: Array[Sprite2D] = []
-	for part: Sprite2D in actor.find_children("*", "Sprite2D", true, false):
-		if part.is_visible_in_tree() and part.texture != null and part.self_modulate.a > 0.0 and part.modulate.a > 0.0:
-			parts.append(part)
-	if parts.is_empty(): return false
+	if not jointed:
+		for part: Sprite2D in actor.find_children("*", "Sprite2D", true, false):
+			if part.is_visible_in_tree() and part.texture != null and part.self_modulate.a > 0.0 and part.modulate.a > 0.0:
+				parts.append(part)
+		if parts.is_empty(): return false
 	body = Node2D.new()
 	head = Node2D.new()
 	shadow = Sprite2D.new()
@@ -68,6 +73,19 @@ func start(view: Dictionary) -> bool:
 	head.z_index = 1
 	shadow.texture = SHADE
 	shadow.scale = Vector2(sweep * 0.53, 8.0) / shadow.texture.get_size()
+	# A puppet already has a clean neck seam. Keep the skull, jaw and both
+	# sides of the crown whole, and avoid clipping every limb into two draws.
+	if jointed:
+		rig.street.material = null
+		puppet.material = null
+		rig.reparent(body, true)
+		head.modulate = rig.modulate
+		head.z_index = puppet.spine.z_index + puppet.head_bone.z_index
+		for part: Sprite2D in [puppet.head_sp, puppet.hat_sp]:
+			part.reparent(head, true)
+			part.position -= anchor
+		advance(0.0)
+		return true
 	var original: Transform2D = actor.global_transform.affine_inverse()
 	for part in parts:
 		var pose := original * part.global_transform
@@ -116,6 +134,7 @@ func _copy(source: Sprite2D, actor: Node2D, pose: Transform2D, neck: Vector2, ed
 	var part := _plain_copy(source, actor, pose)
 	var mask := ShaderMaterial.new()
 	mask.shader = CUT
+	if Finish.painted(source): mask.set_shader_parameter("painted", true)
 	mask.set_shader_parameter("basis_x", pose.x)
 	mask.set_shader_parameter("basis_y", pose.y)
 	mask.set_shader_parameter("sprite_origin", pose.origin)
