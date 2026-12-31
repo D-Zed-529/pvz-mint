@@ -868,19 +868,33 @@ func _statuses() -> void:
 			z.burn_tick += 500.0
 
 func _update_projectiles(delta: float) -> void:
+	if projectiles.is_empty(): return
 	var remaining: Array[MintProjectile] = []
 	var eligible := targets()
-	var lanes := []
-	for row in lawn.shape.y: lanes.append([])
+	# Bound each lane once. A moving target belongs to both lanes. Only
+	# reject clear misses here; the ordered narrow phase still breaks ties.
+	var lanes: Array[Array] = []
+	var coverage: Array[Rect2] = []
+	var field := Rect2()
+	for row in lawn.shape.y:
+		lanes.append([])
+		coverage.append(Rect2())
 	var boxes := {}
 	for z in eligible:
-		var identity := z.get_instance_id()
+		var box := z.bounds(lawn)
+		boxes[z.get_instance_id()] = box
+		var padded := box.grow(1.0)
+		field = field.merge(padded) if field.has_area() else padded
+		coverage[z.row] = coverage[z.row].merge(padded) if not lanes[z.row].is_empty() else padded
 		lanes[z.row].append(z)
 		if z.migration_to_row >= 0:
 			var neighbor: int = z.migration_to_row if z.row == z.migration_from_row else z.migration_from_row
+			coverage[neighbor] = coverage[neighbor].merge(padded) if not lanes[neighbor].is_empty() else padded
 			lanes[neighbor].append(z)
-		boxes[identity] = z.bounds(lawn)
 	var orbit_hits_this_frame := {}
+	var play_area := Rect2(-40, -40, t.WINDOW_WIDTH + 80, t.WINDOW_HEIGHT + 80)
+	var bullet_radius := float(t.BULLET_RADIUS)
+	const NO_TARGETS := []
 	for p in projectiles:
 		if p.orbit_owner != null and p.orbit_owner.health <= 0.0: continue
 		var before := p.position
@@ -888,7 +902,7 @@ func _update_projectiles(delta: float) -> void:
 		var orbiting := p.orbit_owner != null
 		p.advance(delta, t, eligible, lawn)
 		if p.type == "thorn_burst":
-			if not _thorn_impact(p, before, eligible, boxes) and Rect2(-40, -40, t.WINDOW_WIDTH + 80, t.WINDOW_HEIGHT + 80).has_point(p.position):
+			if not _thorn_impact(p, before, eligible, boxes) and play_area.has_point(p.position):
 				remaining.append(p)
 			continue
 		if p.type == "corn":
@@ -898,17 +912,25 @@ func _update_projectiles(delta: float) -> void:
 		if p.type == "watermelon":
 			if p.elapsed < p.flight or _watermelon_impact(p, eligible): remaining.append(p)
 			continue
-		var is_spore := p.type in ["spore_small", "spore_long"]
-		var radius := float(t.BULLET_RADIUS) * (0.6 if p.type == "sunflower_seed" else 1.0)
+		var is_spore := p.type == "spore_small" or p.type == "spore_long"
+		var in_lane := is_spore or p.type == "pea" or p.type == "sunflower_seed"
+		var radius := bullet_radius * (0.6 if p.type == "sunflower_seed" else 1.0)
 		var area := Rect2(before, Vector2.ZERO).expand(p.position).grow(radius)
 		var candidate: MintZombie
 		var best := INF
-		var possible: Array = lanes[p.row] if p.type in ["pea", "sunflower_seed", "spore_small", "spore_long"] else eligible
+		var possible: Array = lanes[p.row] if in_lane else eligible
+		if orbiting:
+			# A satellite may cross its target between samples. Cull against
+			# the full ring, not the chord between consecutive positions.
+			var hub := p.orbit_owner.bounds.get_center()
+			area = Rect2(hub, Vector2.ZERO).grow(p.orbit_radius + MintProjectile.ORBIT_EDGE_PAD)
+		if not area.intersects(coverage[p.row] if in_lane else field): possible = NO_TARGETS
 		for z: MintZombie in possible:
 			var identity := z.get_instance_id()
+			var box: Rect2 = boxes[identity]
+			if not area.intersects(box, orbiting): continue
 			if z.life <= 0.0 or p.hits.has(identity): continue
 			if is_spore and z.id == "winged" and not p.anti_air: continue
-			var box: Rect2 = boxes[identity]
 			var priority: float
 			if orbiting:
 				var pair := [p.orbit_owner.get_instance_id(), identity]
@@ -916,7 +938,6 @@ func _update_projectiles(delta: float) -> void:
 				var hub := p.orbit_owner.bounds.get_center()
 				priority = hub.distance_squared_to(hub.clamp(box.position, box.end))
 			else:
-				if not area.intersects(box): continue
 				# A diagonal star can brush two sides of the swept AABB without touching the corner.
 				if p.type == "star" and is_inf(MintProjectile.segment_entry(before, p.position, box.grow(radius))):
 					continue
@@ -934,7 +955,7 @@ func _update_projectiles(delta: float) -> void:
 				var target: Rect2 = boxes[candidate.get_instance_id()]
 				var contact := p.position.clamp(target.position, target.end)
 				if orbiting: contact = p.orbit_owner.bounds.get_center().clamp(target.position, target.end)
-				elif p.type in ["pea", "sunflower_seed", "spore_small", "spore_long"]: contact.x = target.position.x if p.heading > 0 else target.end.x
+				elif in_lane: contact.x = target.position.x if p.heading > 0 else target.end.x
 				projectile_contact.emit(p.type, p.element, contact, p.position - before, p.small_star)
 			if p.type == "star" and p.split_enabled and not p.split_done:
 				p.split_done = true
@@ -953,7 +974,7 @@ func _update_projectiles(delta: float) -> void:
 			if p.pierce <= 0: continue
 			p.pierce -= 1
 		if p.max_distance > 0.0 and p.traveled >= p.max_distance: continue
-		if Rect2(-40, -40, t.WINDOW_WIDTH + 80, t.WINDOW_HEIGHT + 80).has_point(p.position): remaining.append(p)
+		if play_area.has_point(p.position): remaining.append(p)
 	projectiles = remaining
 
 func _thorn_impact(p: MintProjectile, before: Vector2, enemies: Array[MintZombie], boxes: Dictionary) -> bool:

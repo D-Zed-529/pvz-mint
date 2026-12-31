@@ -101,19 +101,22 @@ static func _pea(p: MintPlant, world) -> void:
 	var first_lane := -1
 	var rear := false
 	var center := p.bounds.get_center().x
-	for z: MintZombie in world.targets():
-		if z.row in rows and z.center_x() > center and (first_lane < 0 or z.row < first_lane):
+	for z: MintZombie in world.zombies:
+		if z.row not in rows or not z.targetable(): continue
+		if z.center_x() > center and (first_lane < 0 or z.row < first_lane):
 			first_lane = z.row
 		if rear_damage > 0.0 and z.row == p.cell.y and z.center_x() < center: rear = true
+		if first_lane == rows[0] and (rear_damage <= 0.0 or rear): break
 	if first_lane < 0 and not rear:
 		if p.absent_since < 0.0: p.absent_since = world.now
 		elif world.now - p.absent_since >= t.PEA_CHARGE_DELAY: p.charged = true
 		return
 	p.absent_since = -1.0
 	var bonus := 0.0
-	for other: MintPlant in world.plants.values():
-		if other.health > 0 and other.id == p.id:
-			bonus += float(run.passive_value("pea_pod"))
+	var pod := float(run.passive_value("pea_pod"))
+	if pod != 0.0:
+		for other: MintPlant in world.plants.values():
+			if other.health > 0 and other.id == p.id: bonus += pod
 	var behind: MintPlant = world.plants.get(p.cell + Vector2i.LEFT)
 	if behind != null and behind.health > 0.0 and behind.id == "sunflower":
 		bonus += float(run.passive_value("princess_knight"))
@@ -550,9 +553,9 @@ static func _star(p: MintPlant, world) -> void:
 	var run: MintRun = world.run
 	var t: Dictionary = world.t
 	var limit: int = run.passive_value("satellite_orbit")
-	if limit <= 0 and world.targets().is_empty(): return
 	var interval: float = float(t.STARFRUIT_ATTACK_INTERVAL) / p.projectile_attack_rate(float(run.passive_value("star_flow")) + _last_stand_attack_bonus(world) + _fertilizer_attack_bonus(p, world.now))
 	if world.now - p.last_shot < interval: return
+	if limit <= 0 and world.targets().is_empty(): return
 	var center := p.bounds.get_center()
 	var damage := p.direct_damage(float(t.STARFRUIT_DAMAGE), float(run.passive_value("star_light_boost")))
 	var used: Array[int] = []

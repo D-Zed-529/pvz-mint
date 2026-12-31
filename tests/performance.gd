@@ -12,7 +12,7 @@ func _run() -> void:
 	var playable := args.has("play")
 	var catalog := MintCatalog.from_baseline()
 	var run := MintRun.new(catalog, 21)
-	run.level = 28
+	run.level = 15 if args.has("night") else 28
 	run.passives = {"gatling_pea": "purple", "threepeater": "purple", "split_pea": "gold"}
 	var contacts := OS.get_cmdline_user_args().has("contacts")
 	if contacts: run.passives.thorn_nut = "gold"
@@ -52,6 +52,10 @@ func _run() -> void:
 		if field and OS.get_cmdline_user_args().has("stagger"): actor.last_bite = -i * 41.0
 	view.set_physics_process(false)
 	view.set_process(false)
+	if args.has("cadence"):
+		if DisplayServer.get_name() != "headless":
+			await RenderingServer.frame_post_draw
+		print("READY ", Time.get_ticks_msec())
 	var times := PackedFloat64Array()
 	var model_ms := PackedFloat64Array()
 	var sprites_ms := PackedFloat64Array()
@@ -116,6 +120,12 @@ func _run() -> void:
 			sprites_ms.append((canvas - sim) / 1000.0)
 			shots.append(world.projectiles.size())
 			scene_nodes.append(get_node_count())
+	if args.has("snapshot"):
+		# Compare deterministic gameplay outside the measured section. Skip
+		# ObjectIDs, which change when presentation nodes are removed.
+		print("FINAL ", world.zombies.map(func(z): return [z.row, z.x, z.life, z.upgraded]),
+			" ", world.plants.values().map(func(p): return [p.health, p.last_shot, p.last_rear]),
+			" ", world.projectiles.map(func(p): return [p.type, p.position, p.heading, p.pierce, p.element]))
 	if field:
 		var grips := 0
 		for visual in view.art.peeks.values():
@@ -131,7 +141,8 @@ func _run() -> void:
 		_report_cadence(times,model_ms,sprites_ms,shots,scene_nodes)
 		# The viewport texture can report a scaled logical size. Read pixels
 		# exactly once after measuring; never use movie frames for cadence.
-		print("MOTION window ",root.size," logical ",root.get_visible_rect().size," transform ",root.get_final_transform().get_scale()," readback ",root.get_texture().get_image().get_size())
+		if DisplayServer.get_name() != "headless":
+			print("MOTION window ",root.size," logical ",root.get_visible_rect().size," transform ",root.get_final_transform().get_scale()," readback ",root.get_texture().get_image().get_size())
 		print("MOTION seed 21 clock ",world.now," RNG ",run.rng.state," KOs ",world.zombies_defeated," coins ",run.coins)
 	times.sort()
 	model_ms.sort()
@@ -139,7 +150,7 @@ func _run() -> void:
 	print("STRESS: %d plants, %d zombies, up to %d projectiles, viewport %s; frame median %.2f ms, p95 %.2f ms; model %.2f ms, sprites %.2f ms median" % [
 		world.plants.size(), world.zombies.size(), peak, str(root.get_texture().get_size()),
 		times[89], times[170], model_ms[89], sprites_ms[89]])
-	await preload("res://tests/scene_cleanup.gd").finish(self, view)
+	await preload("scene_cleanup.gd").finish(self, view)
 	quit()
 
 # Same raw 180 samples as the original stress test. Awaiting another process
