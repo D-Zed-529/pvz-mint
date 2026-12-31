@@ -199,6 +199,7 @@ func _run() -> void:
 		_need(view.get("rims")[new_leaf].visible and view.get("leaf_nodes")[new_leaf].visible, "clickable, glowing new leaf")
 		view.call("_activate", new_leaf)
 		_need(bought == [new_leaf] and int(view.get("points")) == 1, "leaf purchase spends three fertilizer")
+	await preload("res://tests/scene_cleanup.gd").finish(self, view)
 	print("PASS: clickable Wisdom Tree leaf and tooltip")
 	quit(0 if ok else 1)
 func _orbiter(owner: MintPlant) -> MintProjectile:

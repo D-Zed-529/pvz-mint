@@ -274,5 +274,6 @@ func _run() -> void:
 	fight()
 	winged_and_damage()
 	await live_ui()
+	await preload("res://tests/scene_cleanup.gd").finish(self, current_scene)
 	if failed==0: print("PASS conditional shooter, reward/shop/dev/trade/save, actual winged hits, additive speed and shared damage")
 	quit(1 if failed else 0)

@@ -74,6 +74,7 @@ func _run() -> void:
 	if not ok(is_equal_approx(saved_melon.kill_attack_speed, 0.08) and MintItems.remaining_cooldown(reloaded) == 2000.0, "save and reload keeps plant streak and exact item cooldown"): return
 	reloaded.now += 2000.0
 	if not ok(MintItems.activate_in_battle(reloaded, "coin_magnet|white", pos), "second item works at exact two-second boundary"): return
+	await preload("res://tests/scene_cleanup.gd").finish(self, game)
 	print("PASS: title and seed page, real planting, wisdom gate, item CD and hot plant cooldown, splash kills and both save states")
 	quit()
 
