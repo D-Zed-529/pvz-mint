@@ -161,8 +161,7 @@ static func _make_pea(p: MintPlant, world, x: float, lane: int, damage: float, h
 	shot.slow = run.passive_value("ice_pea") if run.has_passive("ice_pea") else (0.5 if "ice_pea" in p.bonus_passives or "ice_fire" in p.bonus_passives else 0.0)
 	world.projectiles.append(shot)
 
-static func _squash(p: MintPlant, world) -> void:
-	if world.now < p.ready_at: return
+static func squash_candidates(p: MintPlant, world) -> Array[MintZombie]:
 	var candidates: Array[MintZombie] = []
 	var center := p.bounds.get_center()
 	var distance: float = world.t.SQUASH_TRIGGER_RANGE
@@ -171,13 +170,21 @@ static func _squash(p: MintPlant, world) -> void:
 		if z.row == p.cell.y and z.x + z.width >= p.bounds.position.x - distance and z.x <= p.bounds.end.x + distance:
 			candidates.append(z)
 	candidates.sort_custom(func(a: MintZombie, b: MintZombie) -> bool: return absf(a.center_x() - center.x) < absf(b.center_x() - center.x))
+	return candidates
+
+static func _squash(p: MintPlant, world) -> void:
+	if world.now < p.ready_at: return
+	# Presentation may sample the same moving target in flight. Damage
+	# still resolves against a fresh list only on the landing tick.
+	if p.state_at >= 0.0 and world.now-p.state_at < world.t.SQUASH_ATTACK_DELAY: return
+	var candidates := squash_candidates(p,world)
+	var center := p.bounds.get_center()
 	if p.state_at < 0.0:
 		if not candidates.is_empty():
 			p.state_at = world.now
 			p.attack_x = candidates[0].center_x()
 			world.plant_fired.emit(p)
 		return
-	if world.now - p.state_at < world.t.SQUASH_ATTACK_DELAY: return
 	var landing := p.attack_x
 	var footprint: Array[Rect2] = []
 	if not candidates.is_empty():

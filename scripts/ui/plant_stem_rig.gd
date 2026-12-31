@@ -2,6 +2,8 @@ extends Skeleton2D
 ## One skeleton per living plant. Work in the painted crop's pixel space, so
 ## a round face stays round even on a very tall or wide atlas tile. The body,
 ## launch sockets and thin mint outline all read this same pose.
+const Sunflower := preload("res://scripts/ui/sunflower_motion.gd")
+var bloom: Sunflower
 var root_bone: Bone2D
 var stem: Bone2D
 var head: Bone2D
@@ -129,10 +131,13 @@ func pose_leaves(p: MintPlant, view: Dictionary, now: float, amount := 1.0) -> v
 	var struck := now - float(view.get("body_struck", -INF))
 	var feeling := float(view.get("feeling", 0.0))
 	var raise := 0.0
-	match view.get("mood", ""):
+	match view.get("display_mood", ""):
 		"hello","bloom","kill","blast","cheer": raise = 0.068 * feeling
 		"lost","dug": raise = -0.052 * feeling
 		"hammer","threat","bite": raise = 0.043 * feeling
+	if bloom:
+		bloom.bind_faces(self,view)
+		raise += bloom.blades
 	var travel := binding.w * amount
 	var lift := 0.032 + raise + 0.071 * _flutter(struck)
 	leaf_left.rotation = travel * clampf(lift + 0.049 * sin(phase) + 0.109 * _flutter(shot - 34.0), -0.055, 0.166)
@@ -152,7 +157,8 @@ func pose_leaves(p: MintPlant, view: Dictionary, now: float, amount := 1.0) -> v
 
 func skin(at: Vector2) -> Vector2:
 	if not active: return at
-	var crown := MintPeaMotion.port(at, bend, split, limb, roll, flex)
+	var pin := bloom.skin(at,split) if bloom else at
+	var crown := MintPeaMotion.port(pin, bend, split, limb, roll, flex)
 	if leaf_bind.w == 0.0 or at.y <= leaf_bind.z: return crown
 	var delta := at - Vector2(leaf_bind.x, leaf_bind.y)
 	var weight := smoothstep(leaf_bind.z, leaf_bind.z + 0.10, at.y) * smoothstep(0.04, 0.29, absf(delta.x))

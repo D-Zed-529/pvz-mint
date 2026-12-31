@@ -1,5 +1,6 @@
 extends SceneTree
 
+const Rig := preload("res://scripts/ui/stride_skin.gd")
 var folder: String
 
 func _initialize() -> void:
@@ -27,6 +28,9 @@ func _run() -> void:
 	root.add_child(view)
 	await create_timer(0.22).timeout
 	if not await _capture("hammer-carry"): return _fail("original walking art")
+	var skeleton: Rig = view.art.peeks[boss.get_instance_id()].stride_skin
+	if not skeleton.visible or skeleton.hammer == null: return _fail("live weapon on walking rig")
+	var club := skeleton.hammer.bone
 	if args.has("stride"):
 		var walking: Sprite2D = view.art.peeks[boss.get_instance_id()].sprite
 		for step in [2, 0, 1]:
@@ -34,15 +38,13 @@ func _run() -> void:
 				return _fail("missing weight transfer")
 			# The hammer head can pass behind the rack. The face, not the crop top,
 			# is the clearance contract now that the body is sized independently.
-			var ruler = load("res://scripts/ui/zombie_proportions.gd")
-			var crown := Vector2(MintZombieVisuals.GIANT_ROOTS[step]) - Vector2(0.0, ruler.GIANT_STRIDE_CROWN[step])
-			if boss.attacking or walking.to_global(walking.get_rect().position + crown).y < 73.0:
-				return _fail("giant scalp must read below the seed rack before contact")
+			if boss.attacking or skeleton.joints[2].to_global(Vector2(-30,-50)).y < 73.0:
+				return _fail("giant face must read below the seed rack before contact")
 			if not await _capture("carry-%d" % step): return _fail("walking cel")
-		var held := walking.global_transform
+		var held := club.global_transform
 		view.paused = true
 		await create_timer(0.12).timeout
-		if walking.global_transform != held: return _fail("pause freezes the stride")
+		if club.global_transform != held: return _fail("pause freezes the stride")
 		view.paused = false
 	var events := []
 	world.hammer_contact.connect(func(giant: MintZombie, hit: MintPlant, destroyed: bool) -> void:
@@ -51,18 +53,23 @@ func _run() -> void:
 	var started := boss.action_at
 	var delay := float(world.t.GARGANTUAR_HAMMER_TIME)
 	await create_timer(0.34).timeout
-	var sprite: Sprite2D = view.art.peeks[boss.get_instance_id()].sprite
-	var brace := MintZombieVisuals.low_hammer_pose(false) if compact else MintZombieVisuals.giant(true)
-	var swing := MintZombieVisuals.low_hammer_pose(true) if compact else MintZombieVisuals.hammer_pose(0)
-	if sprite.texture != brace or not await _capture("hammer-brace"):
-		return _fail("start of the original windup")
-	if compact and (sprite.global_transform * sprite.get_rect()).position.y < 80.0:
+	if not skeleton.visible or skeleton.body.self_modulate.a != 0 or not await _capture("hammer-brace"):
+		return _fail("same skeleton through the windup")
+	if compact and skeleton.joints[2].to_global(Vector2(-30,-50)).y < 73.0:
 		return _fail("the compact charge clears the seed rack")
 	var loaded: MintBattle = MintCheckpoint.restore(run.catalog, MintCheckpoint.pack(world)).battle
 	if loaded.zombies[0].action_at != started or loaded.plants.get(target.cell) == null:
 		return _fail("existing clock and target survive save/load")
-	if not await _wait_for(func() -> bool: return sprite.texture == swing):
+	if not await _wait_for(func() -> bool: return world.now >= started + delay - 470.0):
+		return _fail("raised hammer before contact")
+	var height := skeleton.hammer.ground_world().y
+	if not await _capture("hammer-overhead"): return _fail("overhead pose")
+	if not await _wait_for(func() -> bool: return world.now >= started + delay - 138.0):
 		return _fail("the downswing precedes contact")
+	# The short sideways windup in the top lane has less vertical travel.
+	# Test the fraction of this actor's own arc by the last 138 ms.
+	var turf: float = view.art.peeks[boss.get_instance_id()].node.global_position.y
+	if skeleton.hammer.ground_world().y < lerpf(height,turf,0.28): return _fail("tool actually travels down")
 	if target.health <= 0.0 or not events.is_empty() or not view.art.plant_strikes.hammer_marks.is_empty():
 		return _fail("swing does not release early effects or damage")
 	if not await _capture("hammer-swing"): return _fail("downswing frame")
@@ -71,20 +78,22 @@ func _run() -> void:
 	var cue: Dictionary = view.art.hammer_cues[boss.get_instance_id()]
 	if target.health > 0.0 or neighbor.health != neighbor.max_health or float(cue.at) - started < delay:
 		return _fail("only the actual target is crushed, at the original deadline")
-	if events[0] != [boss.get_instance_id(), target.cell, true] or sprite.texture != MintZombieVisuals.hammer_pose(1):
-		return _fail("actual contact shows a painted impact, not the walking pose")
+	if events[0] != [boss.get_instance_id(), target.cell, true] or not skeleton.visible:
+		return _fail("real contact with the original rig")
+	if view.art.to_local(skeleton.hammer.ground_world()).distance_to(cue.ground) > 0.05:
+		return _fail("actual iron lands on the grass where the dust starts")
 	var stamps: Array = view.art.plant_strikes.hammer_marks
 	if stamps.size() != 1 or stamps[0].ground != cue.ground: return _fail("dust follows the single real target")
 	await create_timer(0.070).timeout
 	if not await _capture("hammer-weight"): return _fail("contact and dust with feet down")
 	var prior := world.now
-	var prior_pose := sprite.texture
+	var prior_pose := club.global_transform
 	view.paused = true
 	await create_timer(0.15).timeout
-	if world.now != prior or sprite.texture != prior_pose: return _fail("the strike freezes while gameplay is paused")
+	if world.now != prior or club.global_transform != prior_pose: return _fail("the strike freezes while gameplay is paused")
 	view.paused = false
-	if not await _wait_for(func() -> bool: return sprite.texture == MintZombieVisuals.hammer_pose(2)):
-		return _fail("distinct follow-through drawing")
+	if not await _wait_for(func() -> bool: return view.art.to_local(skeleton.hammer.ground_world()).y < cue.ground.y-40.0):
+		return _fail("lift the weapon off the lawn after contact")
 	if not await _capture("hammer-return"): return _fail("follow-through frame")
 	if not await _wait_for(func() -> bool: return view.art.hammer_cues.is_empty() and stamps.is_empty()):
 		return _fail("both strike layers clear")

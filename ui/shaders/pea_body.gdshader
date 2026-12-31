@@ -13,6 +13,22 @@ uniform int pea_element = 0;
 uniform float clock_s = 0.0;
 varying vec4 ink;
 
+// A face turns inside the painted outline. Only the inner pigment moves,
+// so the petal silhouette and its ward continue to share stem_source().
+uniform vec4 disc_turn = vec4(0.0);
+vec2 disc_source(vec2 p) {
+	bool right = forked && p.x > 0.5;
+	vec2 center = forked ? (right ? vec2(0.707,0.39) : vec2(0.277,0.285)) : vec2(0.53,0.405);
+	vec2 radii = forked ? vec2(0.17,0.18) : vec2(0.307,0.238);
+	vec2 turn = right ? disc_turn.zw : disc_turn.xy;
+	vec2 ink_point = p;
+	for (int j = 0; j < 3; j++) {
+		float weight = 1.0 - smoothstep(0.66,1.04,length((ink_point-center)/radii));
+		ink_point = p - turn*weight;
+	}
+	return ink_point;
+}
+
 void vertex() {
 	ink = COLOR;
 	VERTEX *= STEM_PAD;
@@ -21,6 +37,7 @@ void vertex() {
 void fragment() {
 	vec2 place = ((UV - tile.xy) / tile.zw - 0.5) * STEM_PAD + 0.5;
 	vec2 source = stem_source(place);
+	if (any(notEqual(disc_turn,vec4(0.0)))) { source = disc_source(source); }
 	vec2 inside = step(vec2(0.0), source) * step(source, vec2(1.0));
 	vec4 paint = texture(TEXTURE, tile.xy + clamp(source, vec2(0.0), vec2(1.0)) * tile.zw);
 	vec3 pigment = leaf_grade > 0.0 ? lower_leaf_pigment(paint.rgb, source, leaf_grade) : paint.rgb;

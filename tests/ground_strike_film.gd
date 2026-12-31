@@ -88,11 +88,15 @@ func _film() -> void:
 		await create_timer(0.095).timeout
 		var actor: Sprite2D = view.art.peeks[source.get_instance_id()].sprite
 		var pose := actor.texture
+		var rig = view.art.peeks[source.get_instance_id()].get("squash_rig")
+		if not before and (not rig or not rig.visible): return _fail("motion skeleton missing")
+		var brace: Vector2 = Vector2.ZERO if before else rig.joints[0].scale
 		if source.state_at < 0.0 or not await _capture(folder, "squash-windup"): return _fail("authentic squash wind-up")
 		while world.now < source.state_at + 205.0: await physics_frame
-		if not await _capture(folder, "squash-flight") or (not before and pose == actor.texture):
+		if not await _capture(folder, "squash-flight") or (not before and (pose != actor.texture or brace == rig.joints[0].scale)):
 			return _fail("separate squash wind-up and flight poses")
-		if args.has("new_art") and (actor.z_index <= 0 or actor.flip_h != (homing or corner) or not (actor.texture is AtlasTexture) or actor.texture.atlas.resource_path.get_file() != "squash_transitions.png"):
+		if args.has("new_art") and (actor.z_index <= 0 or actor.flip_h or (rig.facing < 0.0) != (homing or corner)
+				or not rig.mesh.is_visible_in_tree() or rig.mesh.texture != actor.texture.atlas):
 			return _fail("actual in-flight pose clears walkers and faces the target")
 		var saved: MintBattle = MintCheckpoint.restore(run.catalog, MintCheckpoint.pack(world)).battle
 		if saved.plants[source.cell].state_at != source.state_at or saved.plants[source.cell].attack_x != source.attack_x:
@@ -174,6 +178,7 @@ func _film() -> void:
 			return _fail("second blast keeps its damage multiplier")
 		if not before and isolated.life != 10000.0: return _fail("the echo also leaves the outside zombie unharmed")
 	await create_timer(0.35).timeout
+	await preload("res://tests/scene_cleanup.gd").finish(self,view)
 	print("PASS: %s original hit, timing, footprint and visual route" % mode)
 	quit()
 

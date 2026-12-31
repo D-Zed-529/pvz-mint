@@ -1,12 +1,14 @@
 extends Skeleton2D
 ## Rigid painted cutouts for ground travel. Only the wings use a deforming
 ## atlas mesh. Combat cels remain available for bite, skill and defeat poses.
+const Mallet := preload("res://scripts/ui/giant_hammer_rig.gd")
 const SkinKit := preload("res://scripts/ui/painted_skin.gd")
 const Gait := preload("res://scripts/ui/street_gait.gd")
 const Patterns := preload("res://scripts/ui/stride_parts.gd")
 const CENTER := Vector2(500, 500)
 const GRID := Vector2i(16, 20)
 static var bindings := {}
+var hammer: Mallet
 var mesh: Polygon2D
 var uv_cache := {}
 var body: Sprite2D
@@ -62,6 +64,7 @@ func bind(sprite: Sprite2D, costume: String, span: float) -> void:
 		specs.append(["Arm"+str(specs.size()),1,arm[0],arm[0]+Vector2.DOWN*80])
 	if pattern.has("tail"):
 		specs.append(["Tail",1,pattern.tail[0],pattern.tail[0]+Vector2.RIGHT*90])
+	if key == "gargantuar": Mallet.append_bones(specs)
 	joints = SkinKit.joints_for(self, specs, center)
 	use_parent_material = true
 	for bone in joints: bone.use_parent_material = true
@@ -89,6 +92,9 @@ func bind(sprite: Sprite2D, costume: String, span: float) -> void:
 		_cut(index, arm[0], arm[2], pattern.texture)
 		index += 1
 	if pattern.has("tail"): _cut(index,pattern.tail[0],pattern.tail[1],pattern.texture)
+	if key == "gargantuar":
+		hammer = Mallet.new()
+		hammer.bind(self)
 	if pattern.has("item"): _cut(1,spine,pattern.item,pattern.texture)
 
 func _cut(index: int, pivot: Vector2, outline: Array, source: Texture2D, far := false) -> void:

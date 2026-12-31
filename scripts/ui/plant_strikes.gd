@@ -5,8 +5,7 @@ const PlantFace := preload("res://scripts/ui/plant_expression.gd")
 
 @onready var armed_mine: Texture2D = get_node("/root/Library").plant_art("potato_mine")
 
-const SQUASH := preload("res://assets/combat/squash_motion.png")
-const SQUASH_TRANSITIONS := preload("res://assets/combat/squash_transitions.png")
+const SquashRig := preload("res://scripts/ui/squash_rig.gd")
 const SQUASH_TURF := preload("res://assets/combat/squash_turf_stamp.png")
 const SQUASH_TURF_CROP := Rect2(72, 92, 1098, 1060)
 const DUST := preload("res://assets/combat/ground_strike.png")
@@ -32,9 +31,6 @@ const CHEW := preload("res://assets/combat/chomper_pressure.png")
 const CHEW_JAW := Rect2(56, 174, 739, 553)
 const CHEW_CONTACT := Rect2(1028, 148, 694, 562)
 const CHEW_TIME := 218.0
-const POSES := [Rect2(30, 142, 586, 459), Rect2(735, 5, 455, 601),
-	Rect2(89, 644, 446, 569), Rect2(642, 725, 608, 488)]
-const TRANSITION_POSES := [Rect2(78, 228, 767, 579), Rect2(1019, 104, 594, 712)]
 const DUST_REGIONS := [Rect2(17, 232, 702, 276), Rect2(780, 323, 631, 171), Rect2(1483, 313, 655, 185)]
 const COLORS := [Color("#dfcc77"), Color("#ffd38d"), Color("#e8c88f")]
 const NEIGHBORS := [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]
@@ -55,9 +51,6 @@ func _ready() -> void:
 	add_child(floor_layer)
 	floor_layer.draw.connect(_draw_floor)
 
-static func squash_pose(step: int) -> AtlasTexture:
-	return _crop(SQUASH, POSES[step]) if step < POSES.size() else _crop(SQUASH_TRANSITIONS, TRANSITION_POSES[step - POSES.size()])
-
 static func _crop(atlas: Texture2D, region: Rect2) -> AtlasTexture:
 	var key := [atlas, region]
 	if not cropped.has(key):
@@ -68,7 +61,7 @@ static func _crop(atlas: Texture2D, region: Rect2) -> AtlasTexture:
 		cropped[key] = texture
 	return cropped[key]
 
-func play(kind: String, world_at: Vector2, areas: Array[Rect2], at: float, duration: float, echo: bool, left: bool) -> void:
+func play(kind: String, world_at: Vector2, areas: Array[Rect2], at: float, duration: float, echo: bool, left: bool, spent := {}) -> void:
 	var style := 0 if kind == "squash" else (1 if kind == "cherry" else 2)
 	var field := projection.lawn
 	var all_lawn := not areas.is_empty() and areas[0].encloses(field.rect)
@@ -90,6 +83,20 @@ func play(kind: String, world_at: Vector2, areas: Array[Rect2], at: float, durat
 				edges.append(corners[(side + 1) % 4])
 	var event := {"style": style, "at": at, "duration": duration, "ground": projection.point(world_at),
 		"tiles": tiles.values(), "edges": edges, "all": all_lawn, "echo": echo, "left": left, "nut": kind == "nut_blast"}
+	if not spent.is_empty():
+		# Only consumed plants leave a temporary body. Homing plants play
+		# contact and recovery on their original skeleton without a stamp.
+		var body := Sprite2D.new()
+		body.texture = Library.plant_art("squash")
+		body.scale = Vector2.ONE*(float(spent.height)/body.texture.get_height())
+		body.self_modulate.a = 0.0
+		add_child(body)
+		var rig := SquashRig.new()
+		body.add_child(rig)
+		event.spent = spent
+		spent.body = body
+		spent.rig = rig
+		_compress(event,0)
 	if style == 2: event["mine_tips"] = _mine_tips(tiles)
 	if style == 1 and not echo and not all_lawn:
 		event.fruit = PlantFace.release(self,"cherry_bomb",Library.plant_art("cherry_bomb"))
@@ -98,6 +105,18 @@ func play(kind: String, world_at: Vector2, areas: Array[Rect2], at: float, durat
 	clock = at
 	queue_redraw()
 	floor_layer.queue_redraw()
+
+func _compress(event: Dictionary, age: float) -> void:
+	var body: Sprite2D = event.spent.body
+	if age >= 160:
+		body.queue_free()
+		event.erase("spent")
+		return
+	var point: Vector2 = event.spent.from
+	var blend := SquashRig.contact(event.ground.x-point.x,age)
+	body.position = point.lerp(event.ground,blend)-Vector2(0,event.spent.height*0.5)
+	body.modulate.a = 1.0-smoothstep(52,160,age)
+	event.spent.rig.land(age,event.spent.side,false)
 
 func chew(root: Vector2, hits: Array[Vector2], at: float, facing := 1.0) -> void:
 	# One shared canvas for contact accents only. The mouth, floor and other
@@ -119,6 +138,7 @@ func sync(time: float) -> void:
 	clock = time
 	for index in range(active.size() - 1, -1, -1):
 		var event := active[index]
+		if event.has("spent"): _compress(event,clock-event.at)
 		if event.has("fruit"): _cherry_face(event,_age(event))
 		if clock - event.at >= event.duration: active.remove_at(index)
 	if not pressure.is_empty(): pressure_layer.queue_redraw()
@@ -201,7 +221,6 @@ func _draw() -> void:
 		match event.style:
 			0:
 				_stamp(low_art, at + drift, lerpf(76.0, 146.0, swell), 0.74, dust * 0.94)
-				_stamp(squash_pose(3), at, lerpf(76.0, 84.0, swell), 0.97, 1.0 - smoothstep(0.11, 0.38, time), event.left)
 			1:
 				if event.echo:
 					_cherry_echo(at, time)

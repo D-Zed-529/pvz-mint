@@ -104,7 +104,7 @@ func _badge(kind: String, id: String, rarity := "", raw := "") -> Array:
 		for card in cards:
 			card.configure(id,rarity,art,data.name)
 			if card.portrait.texture!=art: missing.append(id+":portrait")
-			var style := card.visual
+			var style: String = card.visual
 			finish.append(style+":"+_texture(card.surface.texture))
 	return _record(kind+":"+id,"garden:normal+compact",_texture(art),_texture(compact),"|".join(finish),raw)
 
@@ -140,7 +140,7 @@ func _route(key: String) -> Array:
 					return _record("fx:mower","mower_views",_texture(board.MOWER_ATLAS),_texture(board.MOWER_CLIPPINGS),"",raw)
 				"newspaper_shard": return _record("body:newspaper","effect + debris",_texture(lib.effect_art(id)),_texture(MintNewspaperDebris.STOCK),"",raw)
 				"squash_impact":
-					return _record("fx:squash","plant_strikes",_texture(strikes.SQUASH_TURF),_texture(strikes.squash_pose(3)),"",raw)
+					return _record("fx:squash","plant_strikes",_texture(strikes.SQUASH_TURF),_texture(lib.plant_art("squash")),"",raw)
 	match key:
 		"ui:dev-zombies": return _record("ui:dev-zombies","developer_entries list + detail",_texture(thumbnails.get("winged",preview.winged)),_texture(preview.winged))
 		"ui:shop","ui:shop-long": return _record("ui:shop","shop_view: interaction review","")

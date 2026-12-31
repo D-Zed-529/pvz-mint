@@ -97,6 +97,11 @@ func _offer(p: MintPlant, event: String, target: Vector2, delay: float) -> bool:
 		if PRIORITY[event] <= PRIORITY[old]: return false
 		# A shooter can finish a reaction without an extra nod on every kill.
 		if event == "kill" and elapsed >= 0.0: return false
+	# Keep the last rendered tilt and gaze while the new impulse takes
+	# over, including its staggered delay. A second interruption can
+	# start from the blended position without revisiting older events.
+	if old != "" and v.has("pose"):
+		v.departure = {"pose":v.pose,"at":world.now,"mood":v.display_mood,"feeling":v.feeling}
 	v.mood = event
 	v.last_mood = event
 	v.mood_at = world.now + delay
@@ -142,8 +147,12 @@ func sample(p: MintPlant, view: Dictionary) -> Vector2:
 		"threat","kill": emphasis = 0.65
 		"dug": emphasis = 0.85
 	view.feeling = pulse * style.z * emphasis
+	view.display_mood = event
 	if t >= 1.0:
+		view.display_mood = ""
 		view.mood = ""
+		view.pose = Vector4.ZERO
+		view.erase("departure")
 		return Vector2.ZERO
 	var good := event in ["bloom","hello","kill","cheer"]
 	var recoil := -1.0 if event in ["hammer","blast"] else 1.0
@@ -154,4 +163,18 @@ func sample(p: MintPlant, view: Dictionary) -> Vector2:
 	var bounce := sin(PI*smoothstep(0.0,0.65,t))-0.12*sin(PI*smoothstep(0.65,1.0,t))
 	var lift := bounce if good else -pulse
 	if event == "threat" and p.id in ["wallnut","peashooter","corn_thrower"]: lift = bounce
-	return Vector2(lean*pulse,style.y*lift)*emphasis*(0.68 if strong else 0.46)
+	var motion := Vector2(lean*pulse,style.y*lift)*emphasis*(0.68 if strong else 0.46)
+	var pose := Vector4(motion.x,motion.y,side.x*view.feeling,side.y*view.feeling)
+	if view.has("departure"):
+		var old: Dictionary = view.departure
+		var weight := smoothstep(old.at,view.mood_at+118.0,world.now)
+		pose = Vector4(old.pose).lerp(pose,weight)
+		# Release a closed eyelid or a raised leaf before the new look
+		# wins. The old face should not vanish during the new cue's delay.
+		var fading := float(old.feeling)*(1.0-smoothstep(old.at,view.mood_at+42.0,world.now))
+		if fading > view.feeling:
+			view.feeling = fading
+			view.display_mood = old.mood
+		if weight >= 1.0: view.erase("departure")
+	view.pose = pose
+	return Vector2(pose.x,pose.y)

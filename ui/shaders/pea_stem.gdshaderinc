@@ -47,10 +47,13 @@ vec2 stem_shift(vec2 p) {
 	return shift;
 }
 
+#include "res://ui/shaders/scaredy.gdshaderinc"
+
 vec2 stem_source(vec2 point) {
 	vec2 p = point;
 	for (int i = 0; i < 3; i++) {
 		p = point - stem_shift(p);
 	}
+	if (scaredy_joints.y > 0.0 && p.y < 0.89) { return scaredy_source(p); }
 	return p;
 }

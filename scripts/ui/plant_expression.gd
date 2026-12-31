@@ -21,6 +21,7 @@ var worry := 0.0
 var startle := 0.0
 var mood := ""
 var watch := Vector2.ZERO
+var face_index := 0
 var guard := false
 var muted := false
 
@@ -32,10 +33,8 @@ static func hide_all(view: Dictionary) -> void:
 static func sync(world: MintBattle, plant: MintPlant, view: Dictionary, key: String, element: String) -> void:
 	var sprite: Sprite2D = view.sprite
 	var heads: Array = Map.HEADS.get(key,[])
-	# Dedicated painted bloom, flight and bite poses have different faces.
-	var bloom: bool = plant.id == "sunflower" and not key.ends_with("barrage") and (not view.has("stem_rig") or not view.stem_rig.active)
 	var jumping := key == "squash" and (plant.state_at >= 0.0 or sprite.z_index != 0 or sprite.flip_h)
-	if not sprite.visible or bloom or jumping:
+	if not sprite.visible or jumping:
 		hide_all(view)
 		return
 	for i in SLOTS.size():
@@ -77,11 +76,17 @@ func _anchor(piece: Bone2D, at: Vector2, rig: Variant) -> void:
 		pin = rig.skin(pin)
 	piece.position = pin * 250
 	piece.rotation = (right - pin).angle()
+	if kind in ["sunflower","sunflower_twin","coffee_scaredy"] and rig != null and rig.active:
+		var down: Vector2 = rig.skin(at/250.0+Vector2(0,0.04))
+		piece.scale = Vector2(right.distance_to(pin),down.distance_to(pin))/0.04
+	else:
+		piece.scale = Vector2.ONE
 	piece.queue_redraw()
 
 func pose(world: MintBattle, plant: MintPlant, view: Dictionary, key: String, element: String, index: int) -> void:
 	show()
 	kind = key
+	face_index = index
 	sockets = Map.HEADS[key][index]
 	var rect: Rect2 = view.sprite.get_rect()
 	position = rect.position
@@ -103,9 +108,14 @@ func pose(world: MintBattle, plant: MintPlant, view: Dictionary, key: String, el
 	var shot := plant.last_rear if rear else plant.last_shot
 	var age := world.now-shot
 	recoil = smoothstep(0,41,age)*(1.0-smoothstep(54,196,age)) if shot >= 0.0 else 0.0
-	var bloom := world.now - float(view.get("sun_bloom_at",-INF))
-	grin = maxf(0.45+0.23*sin(t*2.1+phase),1.0-smoothstep(400,900,bloom))
-	mood = view.get("mood","")
+	grin = 0.45 + 0.23*sin(t*2.1+phase)
+	if key in ["sunflower","sunflower_twin"] and view.has("stem_rig") and view.stem_rig.bloom:
+		var bloom = view.stem_rig.bloom
+		grin = lerpf(grin,1.0,bloom.smile)
+		var onset := float(bloom.age) - pulse*1000.0
+		if onset >= -325.0 and onset < 310.0: blink = 0.0
+		blink = maxf(blink,bloom.eyelids(index))
+	mood = view.get("display_mood","")
 	var feeling := float(view.get("feeling",0.0))
 	watch = view.get("attention",Vector2.ZERO)
 	guard = plant.id == "wallnut"
@@ -183,6 +193,7 @@ func _eye(eye: Bone2D, side: int) -> void:
 	var socket: Vector4 = sockets[side]
 	var r := Vector2(socket.z,socket.w)
 	if kind == "starfruit": r.x += 2
+	if kind == "sunflower": r += Vector2(0.7,0.7)
 	if kind in ["sunflower_twin","peashooter","peashooter_double"]: r.x += 1
 	var wink := blink
 	# Different temperaments. Shooters wink, flowers and stars beam, a
@@ -227,9 +238,33 @@ func _eye(eye: Bone2D, side: int) -> void:
 		var h := sqrt(maxf(0.0,1.0-x*x))
 		var seam := h * (-0.24 - joy*0.22 + x * (0.20 if side==0 else -0.20)*stress)
 		lower.append(Vector2(x,lerpf(h,seam,shut))*r*1.10)
-	eye.draw_colored_polygon(upper,lid)
-	eye.draw_colored_polygon(lower,lid.lightened(0.10))
+	if kind in ["sunflower","sunflower_twin"]:
+		var patch: Array = LID_LIGHT[0 if kind == "sunflower" else 1+face_index][side]
+		_flower_lid(eye,upper,r,patch)
+		_flower_lid(eye,lower,r,patch)
+	else:
+		eye.draw_colored_polygon(upper,lid)
+		eye.draw_colored_polygon(lower,lid.lightened(0.10))
 	eye.draw_polyline(line,Color(INK,smoothstep(0.04,0.44,shut)),3.6,true)
+
+# Corner colours sampled beside each painted eye, clockwise from top left.
+# A flat fill leaves two conspicuous circles when the flower closes its eyes.
+const LID_LIGHT := [
+	[[0xf4a248,0xe48b32,0xcf7024,0xcf7026],[0xd17627,0xc16a21,0xbf6521,0xca6b23]],
+	[[0xf3ae5e,0xdc8b41,0xcc7833,0xd58236],[0xda8c41,0xce803c,0xbb6726,0xc8712c]],
+	[[0xf8be78,0xe99b4d,0xd47c34,0xd57c34],[0xdf8e42,0xc97530,0xc0712f,0xc37130]]
+]
+
+func _flower_lid(eye: Bone2D, points: PackedVector2Array, r: Vector2, patch: Array) -> void:
+	var colors := PackedColorArray()
+	var tl := _tone(Color.hex((patch[0]<<8)|255))
+	var tr := _tone(Color.hex((patch[1]<<8)|255))
+	var br := _tone(Color.hex((patch[2]<<8)|255))
+	var bl := _tone(Color.hex((patch[3]<<8)|255))
+	for point in points:
+		var uv := point/(r*2.2)+Vector2(0.5,0.5)
+		colors.append(tl.lerp(tr,uv.x).lerp(bl.lerp(br,uv.x),uv.y))
+	eye.draw_polygon(points,colors)
 
 func _brow(brow: Bone2D, side: int) -> void:
 	var expression := maxf(maxf(stress,recoil*0.38),maxf(worry,startle))
@@ -281,13 +316,13 @@ func _mouth(part: Bone2D) -> void:
 		_oval(part,Vector2(0,4+0.52*size.y),size*Vector2(0.50,0.30),Color("#e77a56",gasp))
 	elif kind == "sunflower":
 		# A separate lower lip, tongue and cheek highlights ride the crown.
-		var smile := 5.0 * maxf(grin,joy)
+		var smile := 2.6 * maxf(grin,joy)
 		var arc := PackedVector2Array()
 		for i in 19:
 			var x := i/9.0 - 1.0
 			arc.append(Vector2(x*31,(1.0-x*x)*(28+smile)))
-		part.draw_polyline(arc,INK,5,true)
-		_oval(part,Vector2(0,21+smile*0.6),Vector2(14+grin*3,4+grin*2),Color("#ef7759"))
+		part.draw_polyline(arc,Color(INK,0.68),4,true)
+		_oval(part,Vector2(0,19+smile*0.5),Vector2(11+grin*2,3+grin),Color("#ef7759",0.42))
 		# Close the smile into a gasp, then a trembling lower lip. The
 		# painted corners stay put while the jaw rides the crown bone.
 		var sad := maxf(worry,startle) if mood in ["hammer","lost","dug","blast"] else 0.0

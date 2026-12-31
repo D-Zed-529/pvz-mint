@@ -45,6 +45,7 @@ func _set_cast(index: int) -> void:
 		for i in 3:
 			var p := model.add_plant(["sunflower","wallnut","peashooter"][i], Vector2i(2+i,2))
 			p.born = -2000 - 370 * i
+			if p.id == "sunflower": p.ready_at = INF # No production ticks during idle.
 	elif index >= 0:
 		last = index
 		var plant := model.add_plant(PARTS[index], Vector2i(4 if index == 2 else 3, 2))

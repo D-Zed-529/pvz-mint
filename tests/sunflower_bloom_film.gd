@@ -32,17 +32,19 @@ func _produce(twin: bool) -> bool:
 	await process_frame
 	await process_frame
 	var normal_pose: Texture2D = _actor(view, flower).sprite.texture
-	var prep: Texture2D = MintPlantCombatArt.flower_pose(twin, 0).texture
-	var bloom: Texture2D = MintPlantCombatArt.flower_pose(twin, 1).texture
+	var actor := _actor(view,flower)
+	var rig = actor.stem_rig
+	if not rig.active or rig.bloom.discs.size() != (2 if twin else 1):
+		return _fail("independent flower disc bones")
 	var wilt: Texture2D = MintPlantCombatArt.flower_pose(twin, 2).texture
 	var tag := "twin" if twin else "single"
 	if not await _capture(tag + "-rest"): return _fail("opening still for " + tag)
 	var deadline := flower.ready_at
-	if not await _until(func() -> bool: return _actor(view, flower).sprite.texture == prep, 250):
+	if not await _until(func() -> bool: return rig.bloom.bow > 0.035 and actor.expression.blink > 0.70 and actor.sprite.texture == normal_pose, 250):
 		return _fail("closed-eye anticipation on the true production clock")
 	if not model.suns.is_empty() or model.now >= deadline or not await _capture(tag + "-prep"):
 		return _fail("the flower takes the pose before a pickup is released")
-	if not await _until(func() -> bool: return _actor(view, flower).sprite.texture == bloom and not model.suns.is_empty(), 85):
+	if not await _until(func() -> bool: return rig.bloom.age >= 0 and rig.bloom.age < 120 and actor.sprite.texture == normal_pose and not model.suns.is_empty(), 85):
 		return _fail("opening petals match actual creation of the sun")
 	var art: Sprite2D = _actor(view, flower).sprite
 	var figure_box := art.get_global_transform() * art.get_rect()
@@ -58,11 +60,14 @@ func _produce(twin: bool) -> bool:
 		var visual: Node2D = view.art.peeks[drop.get_instance_id()].node
 		if visual.position != view.projection.point(drop.position) or visual.z_index >= 10:
 			return _fail("the uncollected sun stays aligned but passes behind the petals")
+	if not rig.active or not actor.expression.visible or rig.bloom.smile < 0.8:
+		return _fail("opening remains attached to the living stem")
+	var held := [rig.head.global_transform,rig.bloom.turn,actor.expression.blink]
 	var paused_at := model.now
 	view.paused = true
 	await create_timer(0.21).timeout
-	if model.now != paused_at or art.texture != bloom:
-		return _fail("pause freezes the painted opening and the original drop")
+	if model.now != paused_at or held != [rig.head.global_transform,rig.bloom.turn,actor.expression.blink]:
+		return _fail("pause freezes the articulated opening and the original drop")
 	view.paused = false
 	if not await _until(func() -> bool: return model.suns.all(func(drop: MintSun) -> bool: return drop.state == "waiting"), 150):
 		return _fail("the original drop reaches its pickable resting position")

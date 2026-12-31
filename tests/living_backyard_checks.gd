@@ -72,6 +72,11 @@ func _run() -> void:
 	_check(not FileAccess.file_exists(store.yard_path(2)),"empty slot not created")
 	var actors = yard.players
 	actors.set_process(false)
+	actors._set_cast(-1)
+	actors._process(3.1)
+	var resting: MintPlant = actors.model.plants[Vector2i(2,2)]
+	var idle: Dictionary = actors.cast.peeks[resting.get_instance_id()]
+	_check(is_inf(resting.ready_at) and is_inf(idle.stem_rig.bloom.age) and idle.expression.visible,"idle yard flower never winds up a missing sun")
 	for i in 6:
 		actors._set_cast(i)
 		var triggered := false
